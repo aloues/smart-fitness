@@ -32,6 +32,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
+    // Las pruebas nunca hablan con la nube real.
+    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
     alias: { 'virtual:pwa-register/react': fileURLToPath(new URL('./src/test-pwa-stub.ts', import.meta.url)) },
   },
 })

@@ -18,6 +18,10 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          # Públicas por diseño (URL + clave publicable); la seguridad la ponen las reglas RLS de la base.
+          VITE_SUPABASE_URL: https://kyiusdsmmjcsfmlgkdoq.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_2LRg0PEeDZwbeSOXAw2SYg_F8UvVwyn
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with: { path: dist }

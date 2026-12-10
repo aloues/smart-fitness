@@ -43,6 +43,14 @@
 | Buscar huecos libres en el día | A-05 (parcial) | `src/domain/schedule.test.ts` |
 | Exportar a calendario (.ics) | A-04 (solo exportar) | `src/lib/ics.test.ts` |
 
+### Cuenta y nube
+
+| Qué | Backlog | Evidencia |
+|---|---|---|
+| Login con correo y contraseña (Supabase Auth), pantalla de bienvenida antes del registro, opción «Usar sin cuenta» | S1 | Chrome: error real «Correo o contraseña incorrectos» desde Supabase |
+| Sincronización: el teléfono sigue siendo la fuente principal y funciona sin internet; cada cambio se sube a `public.records` (una fila por registro, borrados marcados) y se descarga lo nuevo de otros dispositivos. Los cambios locales pendientes no se pisan | S2 | `src/data/sync.test.ts` |
+| Base: proyecto `smart-fitness` (São Paulo, plan gratis) en la organización «Aloues Proyects». RLS: cada usuario solo lee/escribe sus filas; anónimos sin acceso | S3 | `supabase/migrations/20261210025000_records_sync.sql`, asesor de seguridad: 0 avisos |
+
 ### Progreso
 
 | Qué | Backlog | Evidencia |
@@ -51,12 +59,13 @@
 | Promedios de nutrición de 7 días (solo días con registros) | N-05 | `src/domain/progress.test.ts` |
 | Tonelaje por semana (8 semanas), series por grupo muscular, mapa de asistencia de 12 semanas | G-07, G-11 (sin mapa corporal) | pruebas + Chrome |
 
-Comandos verificados: `npm test` (37/37), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
+Comandos verificados: `npm test` (40/40), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
 
 ## No funciona todavía
 
-- Sin login: necesita Supabase (el usuario debe conectarlo con `/mcp`).
-- Sin cuenta ni sincronización: los datos viven solo en este navegador (usar Exportar). Supabase falta conectarlo.
+- Recuperar contraseña olvidada: no está hecho.
+- Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
+- Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
 - Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
 - Agenda: importar .ics (A-04), recordatorios/notificaciones.
 - Nutrición: catálogo de alimentos, foto, voz, texto libre, código de barras.
@@ -70,5 +79,5 @@ Comandos verificados: `npm test` (37/37), `npm run typecheck`, `npm run lint`, `
 
 ## Siguiente tarea
 
-1. Conectar Supabase (el usuario debe iniciar sesión con `/mcp` → supabase): migraciones, RLS con pruebas de usuarios A/B, Auth, sincronización.
+1. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
 2. Superseries y unilaterales (G-10); importar .ics (A-04).

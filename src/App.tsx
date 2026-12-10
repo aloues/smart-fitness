@@ -17,6 +17,11 @@ import { Plan } from './features/Plan'
 import { Onboarding, SKIP_KEY } from './features/Onboarding'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './data/db'
+import { AuthForm } from './features/Account'
+import { useSession } from './features/useSession'
+import { cloud } from './data/sync'
+
+const AUTH_SKIP = 'sf-auth'
 
 const TABS = [
   { to: '/', label: 'Hoy', Icon: House },
@@ -29,12 +34,24 @@ const TABS = [
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
   const [skipped, setSkipped] = useState(() => localStorage.getItem(SKIP_KEY) === 'omitido')
+  const [authSkipped, setAuthSkipped] = useState(() => localStorage.getItem(AUTH_SKIP) === 'omitido')
+  const session = useSession()
   const empty = useLiveQuery(async () => !(await db.profile.count()) && !(await db.goals.count()))
-  if (empty === undefined) return null
+  if (empty === undefined || session === undefined) return null
   const needsOnboarding = empty && !skipped
+  // Primero la cuenta (si la nube está configurada); quien ya tiene datos aquí no la ve forzada.
+  const needsAuth = !!cloud && needsOnboarding && session === null && !authSkipped
   return (
     <HashRouter>
-      {needsOnboarding ? (
+      {needsAuth ? (
+        <main className="shell">
+          <div className="onboarding">
+          <h1>Bienvenido a Smart Fitness</h1>
+          <p className="muted">Crea tu cuenta para respaldar tus comidas, entrenos y progreso, y verlos en cualquier dispositivo.</p>
+          <AuthForm onSkip={() => (localStorage.setItem(AUTH_SKIP, 'omitido'), setAuthSkipped(true))} />
+          </div>
+        </main>
+      ) : needsOnboarding ? (
         <main className="shell">
           <Onboarding onDone={() => setSkipped(localStorage.getItem(SKIP_KEY) === 'omitido')} />
         </main>

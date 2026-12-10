@@ -243,3 +243,5 @@ main { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(88px + env(safe-
 .set-row input { font-weight: 700; }
 .check.on { background: var(--c-protein); border-color: var(--c-protein); color: var(--card); }
 .set-badge:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sync-line { display: flex; gap: 8px; align-items: center; }
+.field input[type='email'], .field input[type='password'] { width: 100%; }

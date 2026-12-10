@@ -4,6 +4,7 @@ import { db, exportAll, goalFor, type Goal } from '../data/db'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 import { download } from '../lib/download'
+import { AccountCard } from './Account'
 
 const FIELDS = [
   ['kcal', 'Energía (kcal)'],
@@ -41,6 +42,8 @@ export function Settings() {
       <header className="page-head">
         <h1>Ajustes</h1>
       </header>
+
+      <AccountCard />
 
       <section className="card">
         <h2>Tu perfil y objetivo</h2>
@@ -81,7 +84,7 @@ export function Settings() {
 
       <section className="card">
         <h2>Tus datos</h2>
-        <p className="muted small">Por ahora todo se guarda solo en este dispositivo. Descarga una copia para no perderla.</p>
+        <p className="muted small">Descarga una copia de todo lo que hay en este dispositivo.</p>
         <button className="btn" onClick={exportJson}>
           Exportar (JSON)
         </button>
