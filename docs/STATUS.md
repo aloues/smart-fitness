@@ -57,7 +57,6 @@ Comandos verificados: `npm test` (37/37), `npm run typecheck`, `npm run lint`, `
 
 - Sin login: necesita Supabase (el usuario debe conectarlo con `/mcp`).
 - Sin cuenta ni sincronización: los datos viven solo en este navegador (usar Exportar). Supabase falta conectarlo.
-- No publicada: el flujo de GitHub Actions (`.github/workflows/ci.yml`) está listo pero no hay repositorio en GitHub.
 - Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
 - Agenda: importar .ics (A-04), recordatorios/notificaciones.
 - Nutrición: catálogo de alimentos, foto, voz, texto libre, código de barras.
@@ -66,10 +65,10 @@ Comandos verificados: `npm test` (37/37), `npm run typecheck`, `npm run lint`, `
 ## Avisos
 
 - `npm audit`: 4 avisos moderados en `workbox-build`/`minimatch`, usados solo al compilar (no llegan a la app).
-- Git: commits locales con la cuenta `aloues` (correo noreply de GitHub). Nada se ha subido.
+- Publicada: https://aloues.github.io/smart-fitness/ (repo público github.com/aloues/smart-fitness). Cada push a `main` corre lint, pruebas y build y, si pasan, publica.
+- GitHub Actions avisa que checkout/setup-node/deploy-pages v4 usan Node 20 (obsoleto); funcionan, actualizar cuando salgan sus versiones nuevas.
 
 ## Siguiente tarea
 
-1. Crear el repositorio en GitHub y publicar en Pages (requiere decisión del usuario).
-2. Conectar Supabase (el usuario debe iniciar sesión con `/mcp` → supabase): migraciones, RLS con pruebas de usuarios A/B, Auth, sincronización.
-3. Superseries y unilaterales (G-10); importar .ics (A-04).
+1. Conectar Supabase (el usuario debe iniciar sesión con `/mcp` → supabase): migraciones, RLS con pruebas de usuarios A/B, Auth, sincronización.
+2. Superseries y unilaterales (G-10); importar .ics (A-04).
