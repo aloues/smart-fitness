@@ -39,3 +39,20 @@ export function progress(target: number | null | undefined, consumed: number) {
     ratio: Math.min(1, consumed / target),
   }
 }
+
+/**
+ * Receta → valores por 100 g del plato terminado. Si algún ingrediente no tiene un dato,
+ * ese dato de la receta queda desconocido (no se suma como cero).
+ * yieldG = peso final (cocido); por defecto, la suma de ingredientes.
+ */
+export function recipePer100(ingredients: { per100: Macros; grams: number }[], yieldG?: number) {
+  const total = ingredients.reduce((a, i) => a + i.grams, 0)
+  const finalG = yieldG && yieldG > 0 ? yieldG : total
+  if (!ingredients.length || !(finalG > 0)) return null
+  const out = {} as Macros
+  for (const k of MACROS) {
+    const vals = ingredients.map((i) => (i.per100[k] == null ? null : (i.per100[k]! * i.grams) / 100))
+    out[k] = vals.some((v) => v == null) ? null : ((vals as number[]).reduce((a, v) => a + v, 0) * 100) / finalG
+  }
+  return { per100: out, yieldG: finalG }
+}

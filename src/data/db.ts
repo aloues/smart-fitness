@@ -91,8 +91,11 @@ export interface Food extends Macros {
   id: string
   name: string
   brand?: string
-  source: 'etiqueta' | 'personal'
+  source: 'etiqueta' | 'personal' | 'receta'
   createdAt: string
+  /** Gramos de una porción (recetas). */
+  servingG?: number
+  recipe?: { items: { foodId: string; name: string; grams: number }[]; yieldG: number; servings: number }
 }
 
 /** Snapshot: editar el alimento después no cambia lo ya registrado. */

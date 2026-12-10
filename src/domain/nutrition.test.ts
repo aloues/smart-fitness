@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { progress, scale, sum } from './nutrition'
+import { progress, recipePer100, scale, sum } from './nutrition'
 
 const ficticio = { kcal: 100, protein_g: 10, carbs_g: 20, fat_g: null }
 
@@ -28,5 +28,34 @@ describe('motor nutricional', () => {
   it('rechaza cantidades imposibles', () => {
     expect(() => scale(ficticio, 0)).toThrow(RangeError)
     expect(() => scale(ficticio, -5)).toThrow(RangeError)
+  })
+})
+
+describe('recetas', () => {
+  it('N6: rendimiento 4 porciones, 800 kcal totales → 200 kcal por porción', () => {
+    const r = recipePer100([
+      { per100: { kcal: 100, protein_g: 10, carbs_g: 10, fat_g: 2 }, grams: 600 },
+      { per100: { kcal: 100, protein_g: 0, carbs_g: 25, fat_g: 0 }, grams: 200 },
+    ])!
+    expect(r.yieldG).toBe(800)
+    const porcion = scale(r.per100, r.yieldG / 4)
+    expect(porcion.kcal).toBeCloseTo(200)
+    expect(porcion.protein_g).toBeCloseTo(15)
+  })
+
+  it('peso cocido distinto al crudo cambia la densidad, no el total', () => {
+    const r = recipePer100([{ per100: { kcal: 350, protein_g: 7, carbs_g: 78, fat_g: 1 }, grams: 200 }], 500)!
+    expect(r.per100.kcal).toBeCloseTo(140)
+    expect(scale(r.per100, 500).kcal).toBeCloseTo(700)
+  })
+
+  it('ingrediente sin dato → ese dato de la receta es desconocido', () => {
+    const r = recipePer100([
+      { per100: { kcal: 100, protein_g: null, carbs_g: 10, fat_g: 1 }, grams: 100 },
+      { per100: { kcal: 50, protein_g: 5, carbs_g: 5, fat_g: 0 }, grams: 100 },
+    ])!
+    expect(r.per100.protein_g).toBeNull()
+    expect(r.per100.kcal).toBe(75)
+    expect(recipePer100([])).toBeNull()
   })
 })

@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, logFood, MEAL_TYPES, type Food, type MealType } from '../data/db'
 import { scale } from '../domain/nutrition'
 import { localDate } from '../lib/dates'
+import { RecipeForm } from './RecipeForm'
 import { parseNum } from '../lib/parseNum'
 
 export function AddFood() {
@@ -15,8 +16,14 @@ export function AddFood() {
 
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<Food | null>(null)
-  const [creating, setCreating] = useState(false)
-  const foods = useLiveQuery(() => db.foods.orderBy('name').toArray(), [])
+  const [creating, setCreating] = useState<'alimento' | 'receta' | null>(null)
+  // Usados recientemente primero; luego el resto por nombre.
+  const foods = useLiveQuery(async () => {
+    const [all, items] = await Promise.all([db.foods.orderBy('name').toArray(), db.mealItems.toArray()])
+    const last = new Map<string, string>()
+    for (const i of items) if ((last.get(i.foodId) ?? '') < i.createdAt) last.set(i.foodId, i.createdAt)
+    return all.sort((a, b) => (last.get(b.id) ?? '').localeCompare(last.get(a.id) ?? ''))
+  }, [])
   const q = query.trim().toLowerCase()
   const matches = foods?.filter((f) => `${f.name} ${f.brand ?? ''}`.toLowerCase().includes(q)) ?? []
 
@@ -31,14 +38,9 @@ export function AddFood() {
       {picked ? (
         <Portion food={picked} onCancel={() => setPicked(null)} onSave={(g) => logFood(picked, g, mealType, date).then(done)} />
       ) : creating ? (
-        <NewFood
-          initialName={query}
-          onCancel={() => setCreating(false)}
-          onCreated={(f) => {
-            setCreating(false)
-            setPicked(f)
-          }}
-        />
+        (creating === 'receta' ? <RecipeForm initialName={query} foods={foods ?? []} onCancel={() => setCreating(null)} onCreated={(f) => (setCreating(null), setPicked(f))} /> : (
+          <NewFood initialName={query} onCancel={() => setCreating(null)} onCreated={(f) => (setCreating(null), setPicked(f))} />
+        ))
       ) : (
         <section className="card">
           <label className="field">
@@ -54,14 +56,19 @@ export function AddFood() {
                     {f.name}
                     {f.brand && <span className="muted"> · {f.brand}</span>}
                   </span>
-                  <span className="muted num small">{f.kcal ?? '—'} kcal/100 g</span>
+                  <span className="muted num small">{f.recipe ? `Receta · ${f.kcal != null && f.servingG ? Math.round((f.kcal * f.servingG) / 100) : '—'} kcal/porción` : `${f.kcal ?? '—'} kcal/100 g`}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <button className="btn" onClick={() => setCreating(true)}>
-            Crear alimento nuevo
-          </button>
+          <div className="actions">
+            <button className="btn" onClick={() => setCreating('receta')} disabled={!foods?.length} title={foods?.length ? undefined : 'Primero crea los ingredientes como alimentos'}>
+              Crear receta
+            </button>
+            <button className="btn" onClick={() => setCreating('alimento')}>
+              Crear alimento nuevo
+            </button>
+          </div>
         </section>
       )}
     </>
@@ -69,8 +76,10 @@ export function AddFood() {
 }
 
 function Portion({ food, onSave, onCancel }: { food: Food; onSave: (g: number) => void; onCancel: () => void }) {
-  const [grams, setGrams] = useState('100')
-  const g = parseNum(grams)
+  const [byServing, setByServing] = useState(!!food.servingG)
+  const [grams, setGrams] = useState(food.servingG ? '1' : '100')
+  const n = parseNum(grams)
+  const g = n != null && byServing && food.servingG ? n * food.servingG : n
   const valid = g != null && g > 0 && g <= 5000
   const m = valid ? scale(food, g) : null
   const r = (n: number | null | undefined) => (n == null ? 'sin dato' : Math.round(n))
@@ -78,11 +87,21 @@ function Portion({ food, onSave, onCancel }: { food: Food; onSave: (g: number) =
   return (
     <form className="card" onSubmit={(e) => (e.preventDefault(), valid && onSave(g))}>
       <h2>{food.name}</h2>
+      {food.servingG && (
+        <div className="segmented" role="group" aria-label="Unidad">
+          <button type="button" aria-pressed={byServing} onClick={() => (setByServing(true), setGrams('1'))}>
+            Porciones
+          </button>
+          <button type="button" aria-pressed={!byServing} onClick={() => (setByServing(false), setGrams(String(Math.round(food.servingG!))))}>
+            Gramos
+          </button>
+        </div>
+      )}
       <label className="field">
-        Cantidad (g)
+        {byServing ? `Porciones (1 = ${Math.round(food.servingG!)} g)` : 'Cantidad (g)'}
         <input inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} aria-invalid={!valid} autoFocus />
       </label>
-      {!valid && <p className="error">Ingresa una cantidad entre 1 y 5000 g.</p>}
+      {!valid && <p className="error">Ingresa una cantidad válida (hasta 5000 g).</p>}
       {m && (
         <p className="num">
           {r(m.kcal)} kcal · Proteína {r(m.protein_g)} g · Carbs {r(m.carbs_g)} g · Grasas {r(m.fat_g)} g

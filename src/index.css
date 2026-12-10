@@ -174,3 +174,11 @@ main { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(88px + env(safe-
 .metric-form { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
 .table { table-layout: fixed; }
 .table td { overflow-wrap: anywhere; }
+
+/* Nutrición: recetas, porciones, edición */
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; justify-self: start; }
+.segmented button { min-height: 44px; padding: 0 16px; border: 0; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
+.segmented button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.ingredient { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 44px; gap: 8px; align-items: end; }
+.link.plain { text-decoration: none; color: inherit; text-align: left; min-height: 0; padding: 4px 0; }
+.inline-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: end; }
