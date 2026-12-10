@@ -11,6 +11,7 @@ import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
 import { Agenda } from './features/agenda/Agenda'
 import { EventForm } from './features/agenda/EventForm'
 import { UpdateBanner } from './components/UpdateBanner'
+import { Progress } from './features/Progress'
 
 const TABS = [
   { to: '/', label: 'Hoy', Icon: House },
@@ -19,16 +20,6 @@ const TABS = [
   { to: '/agenda', label: 'Agenda', Icon: CalendarDays },
   { to: '/progreso', label: 'Progreso', Icon: TrendingUp },
 ]
-
-// Pantallas aún no construidas: se dicen como tales, sin botones ficticios.
-const Pending = ({ title }: { title: string }) => (
-  <>
-    <header className="page-head">
-      <h1>{title}</h1>
-    </header>
-    <p className="notice">Esta sección todavía no está construida. Está en el plan (docs/STATUS.md).</p>
-  </>
-)
 
 export default function App() {
   return (
@@ -50,7 +41,7 @@ export default function App() {
             <Route path="/entrenar/ejercicio/:id" element={<ExerciseHistory />} />
             <Route path="/agenda" element={<Agenda />} />
             <Route path="/agenda/evento/:id" element={<EventForm />} />
-            <Route path="/progreso" element={<Pending title="Progreso" />} />
+            <Route path="/progreso" element={<Progress />} />
             <Route path="/ajustes" element={<Settings />} />
             <Route path="*" element={<p className="notice">Página no encontrada. <Link to="/">Ir a Hoy</Link></p>} />
           </Routes>

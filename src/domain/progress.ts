@@ -1,0 +1,52 @@
+// Agregados para Progreso. Funciones puras sobre fechas locales YYYY-MM-DD.
+import { tonnage, type WorkSet } from './training'
+import { weekday } from './schedule'
+
+const dayNum = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86_400_000
+
+/** Media móvil de los registros dentro de los `days` días anteriores (incluido el actual). */
+export function movingAvg(points: { date: string; value: number }[], days = 7) {
+  const sorted = [...points].sort((a, b) => a.date.localeCompare(b.date))
+  return sorted.map((p) => {
+    const win = sorted.filter((q) => dayNum(q.date) <= dayNum(p.date) && dayNum(q.date) > dayNum(p.date) - days)
+    return { date: p.date, value: win.reduce((a, q) => a + q.value, 0) / win.length }
+  })
+}
+
+/** Lunes de la semana (YYYY-MM-DD). */
+export function weekStart(date: string) {
+  const d = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10) - weekday(date)))
+  return d.toISOString().slice(0, 10)
+}
+
+type SessionLike = { localDate: string; items: { exerciseId: string; workSets: WorkSet[] }[] }
+
+/** Tonelaje y sesiones por semana para las últimas `weeks` semanas, terminando en la de `today`. Semanas sin datos = 0. */
+export function weekly(sessions: SessionLike[], today: string, weeks = 8) {
+  const last = weekStart(today)
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = new Date(Date.parse(last) - (weeks - 1 - i) * 7 * 86_400_000).toISOString().slice(0, 10)
+    const inWeek = sessions.filter((s) => weekStart(s.localDate) === start)
+    return { week: start, sessions: inWeek.length, tonnage: inWeek.reduce((a, s) => a + tonnage(s.items.flatMap((it) => it.workSets)), 0) }
+  })
+}
+
+/** Series efectivas completadas por músculo principal (heurística: solo el principal cuenta). */
+export function setsByMuscle(sessions: SessionLike[], muscleOf: (exerciseId: string) => string | undefined) {
+  const out = new Map<string, number>()
+  for (const s of sessions)
+    for (const it of s.items) {
+      const n = it.workSets.filter((w) => w.completedAt && w.type !== 'calentamiento').length
+      const m = muscleOf(it.exerciseId) ?? 'Sin grupo'
+      if (n) out.set(m, (out.get(m) ?? 0) + n)
+    }
+  return [...out].sort((a, b) => b[1] - a[1])
+}
+
+/** Promedio diario solo sobre días con registros (un día sin registrar no es un día de 0 kcal). */
+export function dailyAverage(items: { localDate: string; kcal: number | null; protein_g: number | null }[], dates: string[]) {
+  const logged = dates.filter((d) => items.some((i) => i.localDate === d))
+  if (!logged.length) return { loggedDays: 0, kcal: null, protein_g: null }
+  const sum = (k: 'kcal' | 'protein_g') => items.filter((i) => logged.includes(i.localDate)).reduce((a, i) => a + (i[k] ?? 0), 0) / logged.length
+  return { loggedDays: logged.length, kcal: sum('kcal'), protein_g: sum('protein_g') }
+}

@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from './progress'
+import type { WorkSet } from './training'
+
+const done = (weightKg: number, reps: number, type: WorkSet['type'] = 'efectiva'): WorkSet => ({ type, weightKg, reps, rir: null, completedAt: 'x' })
+
+describe('progreso', () => {
+  it('media móvil de 7 días usa solo los registros de la ventana', () => {
+    const avg = movingAvg([
+      { date: '2026-12-01', value: 80 },
+      { date: '2026-12-03', value: 82 },
+      { date: '2026-12-09', value: 78 },
+    ])
+    expect(avg.map((p) => p.value)).toEqual([80, 81, 80]) // 12-09: ventana 12-03..12-09
+  })
+
+  it('semanas empiezan en lunes y las vacías valen 0', () => {
+    expect(weekStart('2026-12-09')).toBe('2026-12-07')
+    expect(weekStart('2026-12-13')).toBe('2026-12-07') // domingo
+    const w = weekly([{ localDate: '2026-12-08', items: [{ exerciseId: 'a', workSets: [done(50, 10), done(50, 10), done(20, 10, 'calentamiento')] }] }], '2026-12-09', 3)
+    expect(w).toEqual([
+      { week: '2026-11-23', sessions: 0, tonnage: 0 },
+      { week: '2026-11-30', sessions: 0, tonnage: 0 },
+      { week: '2026-12-07', sessions: 1, tonnage: 1000 },
+    ])
+  })
+
+  it('series efectivas por músculo sin calentamientos', () => {
+    const s = [{ localDate: '2026-12-08', items: [{ exerciseId: 'press', workSets: [done(50, 10), done(20, 10, 'calentamiento')] }, { exerciseId: 'remo', workSets: [done(40, 10), done(40, 10)] }] }]
+    expect(setsByMuscle(s, (id) => ({ press: 'Pecho', remo: 'Espalda' })[id])).toEqual([
+      ['Espalda', 2],
+      ['Pecho', 1],
+    ])
+  })
+
+  it('promedio nutricional ignora días sin registro (no son 0 kcal)', () => {
+    const items = [
+      { localDate: '2026-12-08', kcal: 2000, protein_g: 120 },
+      { localDate: '2026-12-09', kcal: 1000, protein_g: null },
+      { localDate: '2026-12-09', kcal: 500, protein_g: 40 },
+    ]
+    expect(dailyAverage(items, ['2026-12-07', '2026-12-08', '2026-12-09'])).toEqual({ loggedDays: 2, kcal: 1750, protein_g: 80 })
+    expect(dailyAverage([], ['2026-12-07']).kcal).toBeNull()
+  })
+})

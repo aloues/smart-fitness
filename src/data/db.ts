@@ -3,6 +3,14 @@ import { scale, type Macros } from '../domain/nutrition'
 import type { WorkSet } from '../domain/training'
 import type { Recurring } from '../domain/schedule'
 
+export interface BodyMetric {
+  id: string
+  localDate: string
+  weightKg: number | null
+  waistCm: number | null
+  recordedAt: string
+}
+
 export type EventType = 'gym' | 'comida' | 'agua' | 'descanso' | 'trabajo' | 'otro'
 
 export interface EventOverride {
@@ -124,6 +132,7 @@ export const db = new Dexie('smart-fitness') as Dexie & {
   routines: EntityTable<Routine, 'id'>
   sessions: EntityTable<Session, 'id'>
   events: EntityTable<CalendarEvent, 'id'>
+  bodyMetrics: EntityTable<BodyMetric, 'id'>
 }
 db.version(1).stores({
   foods: 'id, name',
@@ -140,6 +149,7 @@ db.version(2)
   })
   .upgrade((tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
 db.version(3).stores({ events: 'id, startDate' })
+db.version(4).stores({ bodyMetrics: 'id, localDate' })
 db.on('populate', (tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
 
 export const goalFor = (date: string) => db.goals.where('validFrom').belowOrEqual(date).last()
@@ -163,7 +173,7 @@ export const addWater = (ml: number, localDate: string) =>
   db.waterLogs.add({ id: crypto.randomUUID(), localDate, ml, recordedAt: new Date().toISOString() })
 
 export async function exportAll() {
-  const [foods, mealItems, waterLogs, goals, exercises, routines, sessions, events] = await Promise.all([
+  const [foods, mealItems, waterLogs, goals, exercises, routines, sessions, events, bodyMetrics] = await Promise.all([
     db.foods.toArray(),
     db.mealItems.toArray(),
     db.waterLogs.toArray(),
@@ -172,6 +182,7 @@ export async function exportAll() {
     db.routines.toArray(),
     db.sessions.toArray(),
     db.events.toArray(),
+    db.bodyMetrics.toArray(),
   ])
-  return { schema_version: 3, exported_at: new Date().toISOString(), foods, mealItems, waterLogs, goals, exercises, routines, sessions, events }
+  return { schema_version: 4, exported_at: new Date().toISOString(), foods, mealItems, waterLogs, goals, exercises, routines, sessions, events, bodyMetrics }
 }

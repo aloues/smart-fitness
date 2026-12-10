@@ -1,0 +1,47 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, it } from 'vitest'
+import App from '../App'
+import { db } from '../data/db'
+import { SEED_EXERCISES } from '../data/exercises'
+import { localDate, shiftDate } from '../lib/dates'
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+  await db.exercises.bulkAdd(SEED_EXERCISES)
+  window.location.hash = '#/progreso'
+})
+
+it('peso con tendencia, promedios nutricionales y volumen semanal', async () => {
+  const u = userEvent.setup()
+  const today = localDate()
+  await db.mealItems.bulkAdd([
+    { id: 'm1', localDate: today, mealType: 'almuerzo', foodId: 'f', foodName: 'x', grams: 100, kcal: 2000, protein_g: 150, carbs_g: null, fat_g: null, createdAt: '' },
+  ])
+  await db.sessions.add({
+    id: 's1', routineId: null, name: 'Libre', localDate: today, startedAt: `${today}T10:00:00`, endedAt: `${today}T11:00:00`, status: 'terminada', restEndAt: null,
+    items: [{ exerciseId: 'ex-sentadilla', name: 'Sentadilla', incrementKg: 5, sets: 3, repMin: 5, repMax: 8, restSec: 120, targetRir: null, workSets: [{ type: 'efectiva', weightKg: 100, reps: 5, rir: null, completedAt: 'x' }] }],
+  })
+  render(<App />)
+
+  expect(await screen.findByText('Registra al menos dos días para ver la tendencia.')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: shiftDate(today, -3) } })
+  await u.type(screen.getByLabelText('Peso (kg)'), '80,4')
+  await u.click(screen.getByRole('button', { name: 'Guardar' }))
+  fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: today } })
+  await u.type(screen.getByLabelText('Peso (kg)'), '79,6')
+  await u.click(screen.getByRole('button', { name: 'Guardar' }))
+
+  expect(await screen.findByRole('img', { name: 'Peso corporal: 2 registros, último 79.6 kg' })).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Ver tabla' }))
+  expect(screen.getByText('80.4 kg')).toBeInTheDocument()
+
+  // Valores imposibles no se guardan
+  await u.type(screen.getByLabelText('Peso (kg)'), '900')
+  expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+
+  expect(screen.getByText('2,000 kcal')).toBeInTheDocument()
+  expect(screen.getByText('1 / 7')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Tonelaje por semana, 8 semanas' })).toBeInTheDocument()
+  expect(screen.getByText('Cuádriceps')).toBeInTheDocument()
+})
