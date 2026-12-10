@@ -56,3 +56,22 @@ export function recipePer100(ingredients: { per100: Macros; grams: number }[], y
   }
   return { per100: out, yieldG: finalG }
 }
+
+/** Factores de actividad habituales (estimación editable, no medición). */
+export const ACTIVITY = [
+  { factor: 1.2, label: 'Sedentario' },
+  { factor: 1.375, label: 'Ligero (1–3 días/semana)' },
+  { factor: 1.55, label: 'Moderado (3–5 días/semana)' },
+  { factor: 1.725, label: 'Alto (6–7 días/semana)' },
+] as const
+
+/**
+ * Mifflin–St Jeor (adultos): 10·kg + 6.25·cm − 5·edad + c, con c = +5 o −161 según la
+ * variante de la fórmula que el usuario elija. Devuelve gasto estimado = BMR × actividad.
+ * Solo una hipótesis inicial: no aplica a menores, embarazo ni condiciones clínicas.
+ */
+export function estimateTdee(p: { kg: number; cm: number; age: number; c: 5 | -161; activity: number }) {
+  if (p.kg < 30 || p.kg > 300 || p.cm < 120 || p.cm > 230 || p.age < 18 || p.age > 100) return null
+  const bmr = 10 * p.kg + 6.25 * p.cm - 5 * p.age + p.c
+  return { bmr, tdee: bmr * p.activity, proteinRange: [1.4 * p.kg, 2.0 * p.kg] as const }
+}

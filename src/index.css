@@ -188,3 +188,12 @@ main { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(88px + env(safe-
 .cell.on { background: var(--chart-1); }
 .cell.future { background: transparent; }
 .legend .cell { width: 12px; }
+
+/* Secciones plegables (details) */
+details.card > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after { content: '＋'; color: var(--muted); }
+details.card[open] > summary::after { content: '−'; }
+details.card > summary h2 { font-size: 1rem; }
+.details-body { display: grid; gap: 12px; margin-top: 8px; }
+.details-body .btn { justify-self: start; }

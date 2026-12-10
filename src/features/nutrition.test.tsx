@@ -52,3 +52,21 @@ it('receta en porciones (N6), editar cantidad y copiar de ayer', async () => {
   expect(await within(desayuno).findByText(/50 kcal/)).toBeInTheDocument()
   expect(await db.mealItems.where('localDate').equals(today).count()).toBe(2)
 })
+
+it('estimación de metas (N-02): calcula y copia al formulario sin guardar', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/ajustes'
+    render(<App />)
+    const summary = await screen.findByText('¿No sabes qué meta poner?')
+    await user.click(summary)
+    const est = within(summary.closest('details')!)
+    await user.type(est.getByLabelText('Peso (kg)'), '80')
+    await user.type(est.getByLabelText('Estatura (cm)'), '180')
+    await user.type(est.getByLabelText('Edad (años)'), '30')
+    await user.selectOptions(est.getByLabelText('Actividad'), '1.55')
+    expect(est.getByText('2,759 kcal')).toBeInTheDocument()
+    await user.click(est.getByRole('button', { name: 'Usar en mis metas' }))
+    expect(screen.getAllByLabelText('Energía (kcal)').at(-1)).toHaveValue('2759')
+    expect(screen.getAllByLabelText('Proteína (g)').at(-1)).toHaveValue('112')
+    expect(await db.goals.count()).toBe(0)
+})

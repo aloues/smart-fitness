@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { progress, recipePer100, scale, sum } from './nutrition'
+import { estimateTdee, progress, recipePer100, scale, sum } from './nutrition'
 
 const ficticio = { kcal: 100, protein_g: 10, carbs_g: 20, fat_g: null }
 
@@ -57,5 +57,16 @@ describe('recetas', () => {
     expect(r.per100.protein_g).toBeNull()
     expect(r.per100.kcal).toBe(75)
     expect(recipePer100([])).toBeNull()
+  })
+})
+
+describe('estimación inicial', () => {
+  it('Mifflin–St Jeor × actividad; fuera de rango adulto → null', () => {
+    const r = estimateTdee({ kg: 80, cm: 180, age: 30, c: 5, activity: 1.55 })!
+    expect(r.bmr).toBe(1780) // 800 + 1125 − 150 + 5
+    expect(r.tdee).toBeCloseTo(2759)
+    expect(r.proteinRange).toEqual([112, 160])
+    expect(estimateTdee({ kg: 60, cm: 165, age: 30, c: -161, activity: 1.2 })!.bmr).toBe(1320.25)
+    expect(estimateTdee({ kg: 60, cm: 165, age: 16, c: 5, activity: 1.2 })).toBeNull()
   })
 })
