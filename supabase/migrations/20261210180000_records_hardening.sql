@@ -1,4 +1,4 @@
--- PENDIENTE de aplicar (el 2026-12-10 se rechazó aplicarla desde el agente; requiere aprobación del dueño).
+-- Aplicada por el dueño desde el SQL Editor el 2026-12-10 (verificado: sin DELETE ni TRUNCATE para authenticated).
 -- Endurece public.records tras la revisión de Codex (2026-12-10).
 -- 1) Hora por fila (clock_timestamp) en vez de la del inicio de la transacción: menos empates en el cursor.
 -- 2) Una fila no cambia de dueño, tabla ni id: los borrados se sincronizan con data = null.

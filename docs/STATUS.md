@@ -66,7 +66,6 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 ## No funciona todavía
 
 - Recuperar contraseña olvidada: no está hecho.
-- Migración `20261210180000_records_hardening.sql` (hora por fila, sin borrado físico, claves fijas, permisos mínimos): escrita pero **no aplicada**; se rechazó aplicarla desde el agente. Falta la aprobación del dueño.
 - Riesgos aceptados tras 2 rondas de Codex (poco probables con 3 usuarios; se resuelven moviendo la bandeja a IndexedDB): dos pestañas editando en el mismo milisegundo pueden pisarse la bandeja; una edición hecha durante la primera vinculación puede quedar sin subir hasta la siguiente edición; una escritura que confirma más de 2 min tarde se recupera en la relectura semanal completa.
 - Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, límite de lote por bytes, mover la bandeja de `localStorage` a IndexedDB, avisar si falla el guardado por falta de espacio.
 - Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
