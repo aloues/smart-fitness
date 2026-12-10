@@ -19,7 +19,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './data/db'
 import { AuthForm } from './features/Account'
 import { useSession } from './features/useSession'
-import { cloud } from './data/sync'
+import { cloud, OWNER, wipeLocal } from './data/sync'
 
 const AUTH_SKIP = 'sf-auth'
 
@@ -41,9 +41,36 @@ export default function App() {
   const needsOnboarding = empty && !skipped
   // Primero la cuenta (si la nube está configurada); quien ya tiene datos aquí no la ve forzada.
   const needsAuth = !!cloud && needsOnboarding && session === null && !authSkipped
+  // Los datos locales son de la cuenta que los vinculó: nadie más los ve ni los sube.
+  const owner = cloud ? localStorage.getItem(OWNER) : null
+  const locked = !!owner && session?.user.id !== owner
   return (
     <HashRouter>
-      {needsAuth ? (
+      {locked ? (
+        <main className="shell">
+          <div className="onboarding">
+            <h1>Datos de otra cuenta</h1>
+            {session ? (
+              <>
+                <p className="muted">Este dispositivo guarda los datos de otra cuenta. Cierra esta sesión, o borra esos datos de aquí (siguen en su nube) para usar la tuya.</p>
+                <div className="actions">
+                  <button className="btn" onClick={() => void cloud!.auth.signOut({ scope: 'local' })}>
+                    Cerrar esta sesión
+                  </button>
+                  <button className="btn ghost" onClick={() => confirm('¿Borrar los datos de la otra cuenta de este dispositivo? Lo que no haya subido se pierde.') && void wipeLocal()}>
+                    Borrar datos de aquí
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="muted">Inicia sesión con la cuenta de este dispositivo para ver sus datos.</p>
+                <AuthForm />
+              </>
+            )}
+          </div>
+        </main>
+      ) : needsAuth ? (
         <main className="shell">
           <div className="onboarding">
           <h1>Bienvenido a Smart Fitness</h1>

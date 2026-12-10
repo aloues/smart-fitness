@@ -18,7 +18,32 @@ it('cada cambio local queda pendiente de subir; la biblioteca base no', async ()
   await db.exercises.add({ id: 'base', name: 'X', muscle: 'Pecho', equipment: 'Barra', incrementKg: 2.5, custom: false })
   await db.mealItems.add({ id: 'm1', localDate: '2026-01-01', mealType: 'cena', foodId: 'f1', foodName: 'Pollo', grams: 100, kcal: 120, protein_g: 22, carbs_g: 0, fat_g: 3, createdAt: '' })
   await db.mealItems.delete('m1')
-  expect(JSON.parse(localStorage.getItem('sf-outbox')!)).toEqual({ 'foods|f1': 2, 'goals|2026-01-01': 1, 'mealItems|m1': 2 })
+  const o = JSON.parse(localStorage.getItem('sf-outbox')!)
+  expect(Object.keys(o).sort()).toEqual(['foods|f1', 'goals|2026-01-01', 'mealItems|m1'])
+  expect(o['foods|f1']).toMatch(/^u:/)
+  expect(o['mealItems|m1']).toMatch(/^d:/) // el borrado queda marcado como tal
+})
+
+it('cada edición recibe una versión nueva (otra pestaña no la confunde con la que ya subió)', async () => {
+  await db.foods.add(food)
+  const v1 = JSON.parse(localStorage.getItem('sf-outbox')!)['foods|f1']
+  await db.foods.update('f1', { kcal: 121 })
+  expect(JSON.parse(localStorage.getItem('sf-outbox')!)['foods|f1']).not.toBe(v1)
+})
+
+it('una fila descargada cuyo id no coincide se ignora sin bloquear las demás', async () => {
+  await applyRemote([
+    { tbl: 'foods', id: 'x', data: { ...food, id: 'otro' } },
+    { tbl: 'foods', id: 'ok', data: { ...food, id: 'ok' } },
+  ])
+  expect(await db.foods.get('otro')).toBeUndefined()
+  expect(await db.foods.get('ok')).toBeDefined()
+})
+
+it('una edición local hecha mientras se aplica una descarga sí queda pendiente', async () => {
+  await Promise.all([applyRemote([{ tbl: 'foods', id: 'r1', data: { ...food, id: 'r1' } }]), db.foods.add({ ...food, id: 'local' })])
+  expect(JSON.parse(localStorage.getItem('sf-outbox')!)).toHaveProperty(['foods|local'])
+  expect(JSON.parse(localStorage.getItem('sf-outbox')!)).not.toHaveProperty(['foods|r1'])
 })
 
 it('lo descargado se aplica sin volver a subirse, y no pisa cambios locales pendientes', async () => {

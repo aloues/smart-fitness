@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { useSession } from './useSession'
-import { cloud, onSyncState, pendingCount, syncNow, syncState, type SyncState } from '../data/sync'
+import { cloud, onSyncState, pendingCount, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
 
 function useSyncState() {
   const [s, set] = useState<SyncState>(syncState)
@@ -133,11 +133,18 @@ export function AccountCard() {
         <button className="btn ghost" onClick={() => void syncNow()}>
           <RefreshCw size={18} aria-hidden /> Sincronizar ahora
         </button>
-        <button className="btn" onClick={() => void cloud!.auth.signOut()}>
+        <button
+          className="btn"
+          onClick={() =>
+            void signOutAndWipe((n) => confirm(`Hay ${n} cambios que no se pudieron subir y se perderán. ¿Cerrar sesión igual?`)).catch(() =>
+              alert('No se pudo cerrar la sesión. Inténtalo de nuevo.'),
+            )
+          }
+        >
           Cerrar sesión
         </button>
       </div>
-      <p className="muted small">Al cerrar sesión tus datos siguen en este dispositivo.</p>
+      <p className="muted small">Al cerrar sesión se sube lo pendiente y se borran los datos de este dispositivo; vuelven al entrar.</p>
     </section>
   )
 }

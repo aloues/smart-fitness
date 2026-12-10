@@ -7,7 +7,7 @@ export function useSession() {
   const [session, setSession] = useState<Session | null | undefined>(cloud ? undefined : null)
   useEffect(() => {
     if (!cloud) return
-    cloud.auth.getSession().then(({ data }) => setSession(data.session))
+    // Una sola fuente: el evento INITIAL_SESSION llega al suscribirse y luego cada cambio, en orden.
     const { data } = cloud.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
