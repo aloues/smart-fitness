@@ -59,7 +59,9 @@
 | Promedios de nutrición de 7 días (solo días con registros) | N-05 | `src/domain/progress.test.ts` |
 | Tonelaje por semana (8 semanas), series por grupo muscular, mapa de asistencia de 12 semanas | G-07, G-11 (sin mapa corporal) | pruebas + Chrome |
 
-Comandos verificados: `npm test` (40/40), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
+Comandos verificados: `npm test` (43/43), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
+
+E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desborde en Chromium 320/430/1440 y WebKit 390/768; app sin conexión tras la primera visita (Chromium). Corre en CI (job `e2e`, aún no bloquea la publicación). Encontró y se corrigió: el service worker no se registraba durante la bienvenida.
 
 ## No funciona todavía
 
