@@ -1,0 +1,86 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { db, exportAll, goalFor, type Goal } from '../data/db'
+import { localDate } from '../lib/dates'
+import { parseNum } from '../lib/parseNum'
+
+const FIELDS = [
+  ['kcal', 'Energía (kcal)'],
+  ['protein_g', 'Proteína (g)'],
+  ['carbs_g', 'Carbohidratos (g)'],
+  ['fat_g', 'Grasas (g)'],
+  ['water_ml', 'Agua (ml)'],
+] as const
+type Key = (typeof FIELDS)[number][0]
+
+export function Settings() {
+  const today = localDate()
+  const [vals, setVals] = useState<Record<string, string>>({})
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    goalFor(today).then((g) => g && setVals(Object.fromEntries(FIELDS.map(([k]) => [k, g[k]?.toString() ?? '']))))
+  }, [today])
+
+  const nums = Object.fromEntries(FIELDS.map(([k]) => [k, parseNum(vals[k] ?? '')])) as Record<Key, number | null>
+  const invalid = Object.values(nums).some((n) => Number.isNaN(n))
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (invalid) return
+    const goal: Goal = { validFrom: today, ...nums }
+    await db.goals.put(goal) // desde hoy; los días anteriores conservan su meta
+    setSaved(true)
+  }
+
+  async function download() {
+    const blob = new Blob([JSON.stringify(await exportAll(), null, 2)], { type: 'application/json' })
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `smart-fitness-${today}.json` })
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <>
+      <header className="page-head">
+        <h1>Ajustes</h1>
+      </header>
+
+      <form className="card" onSubmit={save}>
+        <h2>Metas diarias</h2>
+        <p className="muted small">Se aplican desde hoy. Los días anteriores conservan la meta que tenían. Deja en blanco lo que no quieras medir.</p>
+        <div className="grid2">
+          {FIELDS.map(([k, label]) => (
+            <label key={k} className="field">
+              {label}
+              <input
+                inputMode="decimal"
+                value={vals[k] ?? ''}
+                onChange={(e) => (setVals({ ...vals, [k]: e.target.value }), setSaved(false))}
+                aria-invalid={Number.isNaN(nums[k])}
+              />
+            </label>
+          ))}
+        </div>
+        {invalid && <p className="error">Revisa los números: deben ser 0 o mayores.</p>}
+        <div className="actions">
+          <button className="btn primary" disabled={invalid}>
+            Guardar metas
+          </button>
+        </div>
+        {saved && (
+          <p role="status" className="muted">
+            Metas guardadas.
+          </p>
+        )}
+      </form>
+
+      <section className="card">
+        <h2>Tus datos</h2>
+        <p className="muted small">Por ahora todo se guarda solo en este dispositivo. Descarga una copia para no perderla.</p>
+        <button className="btn" onClick={download}>
+          Exportar (JSON)
+        </button>
+      </section>
+    </>
+  )
+}

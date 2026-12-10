@@ -1,0 +1,64 @@
+import type { WorkSet } from '../domain/training'
+import { localDate } from '../lib/dates'
+import { db, type Exercise, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
+
+export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 90, targetRir: 2 }
+
+export const activeSession = () => db.sessions.where('status').equals('activa').first()
+
+/** Sesiones terminadas, de la más reciente a la más antigua. */
+export const finishedSessions = () =>
+  db.sessions
+    .where('status')
+    .equals('terminada')
+    .toArray()
+    .then((s) => s.sort((a, b) => b.startedAt.localeCompare(a.startedAt)))
+
+/** Series de la última sesión terminada que incluyó el ejercicio. */
+export async function lastSetsFor(exerciseId: string): Promise<WorkSet[] | null> {
+  for (const s of await finishedSessions()) {
+    const item = s.items.find((i) => i.exerciseId === exerciseId)
+    if (item) return item.workSets.filter((w) => w.completedAt)
+  }
+  return null
+}
+
+/** Arma un ejercicio de sesión con pesos/reps precargados de la última vez (sin marcar como hechos). */
+export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exerciseId'>): Promise<SessionItem> {
+  const last = (await lastSetsFor(ex.id))?.filter((w) => w.type !== 'calentamiento') ?? []
+  const workSets: WorkSet[] = Array.from({ length: plan.sets }, (_, i) => {
+    const prev = last[i] ?? last.at(-1)
+    return { type: 'efectiva', weightKg: prev?.weightKg ?? null, reps: prev?.reps ?? null, rir: null, completedAt: null }
+  })
+  return { ...plan, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, workSets }
+}
+
+/** Solo una sesión activa: si ya hay una, se devuelve esa. */
+export async function startSession(routine: Routine | null): Promise<Session> {
+  const current = await activeSession()
+  if (current) return current
+  const items: SessionItem[] = []
+  for (const it of routine?.items ?? []) {
+    const ex = await db.exercises.get(it.exerciseId)
+    if (ex) items.push(await sessionItem(ex, it))
+  }
+  const session: Session = {
+    id: crypto.randomUUID(),
+    routineId: routine?.id ?? null,
+    name: routine?.name ?? 'Entreno libre',
+    localDate: localDate(),
+    startedAt: new Date().toISOString(),
+    endedAt: null,
+    status: 'activa',
+    items,
+    restEndAt: null,
+  }
+  await db.sessions.add(session)
+  return session
+}
+
+export const saveItems = (id: string, items: SessionItem[], restEndAt?: number | null) =>
+  db.sessions.update(id, restEndAt === undefined ? { items } : { items, restEndAt })
+
+export const endSession = (id: string, status: 'terminada' | 'cancelada') =>
+  db.sessions.update(id, { status, endedAt: new Date().toISOString(), restEndAt: null })
