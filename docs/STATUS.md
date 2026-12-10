@@ -8,49 +8,65 @@
 
 | Qué | Backlog | Evidencia |
 |---|---|---|
-| PWA instalable: manifest, íconos propios 192/512/maskable/apple, service worker | P1 (parcial) | `npm run build` genera `sw.js`; SW registrado en Chrome |
-| Metas diarias kcal/P/C/G/agua, vigentes desde el día en que se guardan (el pasado conserva su meta) | N-02 (parcial) | `src/App.test.tsx` |
-| Diario por fecha y comida: añadir, eliminar con deshacer, navegar días | N-01 (parcial) | `src/App.test.tsx` |
-| Alimentos propios por 100 g; vacío = desconocido, no cero; coma decimal | N-03 (parcial), N3 | `src/domain/nutrition.test.ts` |
-| Hoy: consumido / meta, restante y exceso separados, aviso de datos faltantes | N2 | pruebas unitarias y de flujo |
-| Agua +250 ml | N-04 (parcial) | revisión en Chrome 390 px |
-| Exportar todos los datos (nutrición y entrenamiento) a JSON | S4 (parcial) | botón en Ajustes |
+| PWA instalable: manifest, íconos propios 192/512/maskable/apple, service worker. Aviso «Hay una versión nueva» con botón Actualizar | P1 (parcial) | `npm run build` genera `sw.js`; banner probado en Chrome |
+| Metas diarias kcal/P/C/G/agua, vigentes desde el día en que se guardan (el pasado conserva su meta) | N-02 | `src/App.test.tsx` |
+| Estimación opcional de metas (Mifflin–St Jeor × actividad, proteína 1,4–2,0 g/kg): solo propone, el usuario decide | N-02 | `src/domain/nutrition.test.ts`, `src/features/nutrition.test.tsx` |
+| Diario por fecha y comida: añadir, editar gramos, eliminar con deshacer, navegar días, «Copiar de ayer» | N-01 | pruebas de flujo |
+| Alimentos propios por 100 g o por porción; vacío = desconocido, no cero; coma decimal; recientes primero | N-03 (parcial), N3 | `src/domain/nutrition.test.ts` |
+| Recetas: ingredientes, peso final cocido, porciones; si a un ingrediente le falta un dato, la receta lo marca como desconocido | N-03, N6 | `src/features/nutrition.test.tsx` |
+| Hoy: consumido / meta, restante y exceso separados, aviso de datos faltantes, «Lo siguiente» de la agenda | N2 | pruebas unitarias y de flujo |
+| Agua +250 ml | N-04 (parcial) | Chrome 390 px |
+| Exportar todos los datos a JSON | S4 (parcial) | botón en Ajustes |
 
 ### Entrenar
 
 | Qué | Backlog | Evidencia |
 |---|---|---|
-| Biblioteca inicial de 24 ejercicios en español (grupo, equipo, salto mínimo de peso) + ejercicios propios | G-01 (parcial), G-02 (parcial) | `src/data/exercises.ts` |
-| Rutinas: crear, editar, reordenar, series/rango de reps/descanso/RIR objetivo, eliminar | G-03 | `src/features/training/training.test.tsx` |
-| Sesión activa: iniciar desde rutina o libre, añadir/quitar/reordenar ejercicios, terminar, descartar. Sobrevive al cerrar y reabrir la app | G-04, G3 (parcial) | prueba de flujo (desmontar y volver a montar la app) |
-| Series: tipo (calentamiento, efectiva, drop, fallo, back-off), kg, reps, RIR. Precarga de la última sesión y de la serie anterior: marcar = 1 toque | G-05 | prueba de flujo + Chrome |
-| Temporizador de descanso por marca de tiempo, +30 s, saltar, vibración al terminar (si el navegador lo permite y la app está abierta) | G-06, G5 | `src/domain/training.test.ts` |
-| Historial: por sesión (duración, series, tonelaje) y por ejercicio (último y mejor peso, mejor e1RM, tabla por sesión) | G-07 (sin gráficas), G-08 (parcial), G1 | pruebas + Chrome |
-| Sugerencia de doble progresión, solo con datos suficientes y explicada | G-13 (base), G4 | `src/domain/training.test.ts` |
+| Biblioteca de 24 ejercicios en español + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
+| Rutinas: crear, editar, reordenar, series/reps/descanso/RIR, eliminar | G-03 | `src/features/training/training.test.tsx` |
+| Sesión activa que sobrevive al cerrar la app; añadir/quitar/reordenar ejercicios | G-04, G3 | prueba de flujo |
+| Series por tipo, kg, reps, RIR; precarga de la última sesión (1 toque) | G-05 | prueba + Chrome |
+| Temporizador de descanso por marca de tiempo, +30 s, saltar, vibración | G-06, G5 | `src/domain/training.test.ts` |
+| Historial por sesión y por ejercicio (último, mejor, e1RM) y récords por repeticiones | G-07, G-08 (parcial), G-09 (parcial), G1 | pruebas + Chrome |
+| Discos por lado para ejercicios con barra (barra de 20 kg) | G-09 | `src/domain/training.test.ts` |
+| Sugerencia de doble progresión, solo con datos suficientes | G-13 (base), G4 | `src/domain/training.test.ts` |
 
-Comandos verificados: `npm test` (12/12, repetido 5 veces sin fallos), `npm run typecheck`, `npm run lint`, `npm run build`.
+### Agenda
 
-## Errores encontrados y corregidos en esta sesión
+| Qué | Backlog | Evidencia |
+|---|---|---|
+| Vista semanal y diaria; eventos de gym, comida, descanso y otros; repetición por días de la semana con fecha de fin | A-01, A-02 | `src/features/agenda/agenda.test.tsx` |
+| Estado derivado: una sesión terminada marca el gym como hecho; una comida registrada marca la comida | A-03 | prueba de flujo |
+| Aviso de choques de horario, +30 min, omitir, deshacer, editar solo ese día | A-03 | prueba + Chrome |
+| Buscar huecos libres en el día | A-05 (parcial) | `src/domain/schedule.test.ts` |
+| Exportar a calendario (.ics) | A-04 (solo exportar) | `src/lib/ics.test.ts` |
 
-- Al borrar y reescribir un peso justo cuando llegaba una actualización, la precarga volvía a llenar el campo y el número se pegaba detrás ("50" pasaba a "5050"). Ahora la precarga solo actúa cuando la serie pasa de sin dato a con dato. Además, los pesos de más de 1000 kg o más de 200 repeticiones no se aceptan.
+### Progreso
+
+| Qué | Backlog | Evidencia |
+|---|---|---|
+| Peso corporal y cintura con media móvil de 7 días; gráfica y vista de tabla | N-05 | `src/features/progress.test.tsx` |
+| Promedios de nutrición de 7 días (solo días con registros) | N-05 | `src/domain/progress.test.ts` |
+| Tonelaje por semana (8 semanas), series por grupo muscular, mapa de asistencia de 12 semanas | G-07, G-11 (sin mapa corporal) | pruebas + Chrome |
+
+Comandos verificados: `npm test` (32/32), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
 
 ## No funciona todavía
 
-- Agenda y Progreso: pantallas marcadas como pendientes.
-- Entrenar: gráficas semanales (G-07), calendario (G-08), récords y calculadora de discos (G-09), superseries y unilaterales (G-10), mapa muscular (G-11), perfiles por gimnasio/máquina (G-02 completo).
-- Las series de máquinas distintas del mismo ejercicio se comparan juntas (falta `equipment_instance` de G-02).
-- Sin cuenta ni sincronización: los datos viven solo en este navegador (usar Exportar).
-- Sin catálogo de alimentos, foto, voz, texto libre ni código de barras.
+- Sin cuenta ni sincronización: los datos viven solo en este navegador (usar Exportar). Supabase falta conectarlo.
+- No publicada: el flujo de GitHub Actions (`.github/workflows/ci.yml`) está listo pero no hay repositorio en GitHub.
+- Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
+- Agenda: importar .ics (A-04), recordatorios/notificaciones.
+- Nutrición: catálogo de alimentos, foto, voz, texto libre, código de barras.
 - No probado en iPhone físico.
 
 ## Avisos
 
 - `npm audit`: 4 avisos moderados en `workbox-build`/`minimatch`, usados solo al compilar (no llegan a la app).
-- Git: no hay commits todavía; falta configurar nombre y correo de Git en este equipo.
+- Git: commits locales con la cuenta `aloues` (correo noreply de GitHub). Nada se ha subido.
 
 ## Siguiente tarea
 
-1. **Agenda (A-01 a A-03):** vista día/semana, eventos manuales, comidas/gym/descanso planificados vs hechos, y que una sesión de gym terminada marque su bloque como hecho.
-2. **Progreso:** peso corporal y medidas (N-05), gráficas de volumen por semana (G-07).
-3. Conectar Supabase (el usuario debe iniciar sesión con `/mcp` → supabase): migraciones, RLS con pruebas de usuarios A/B, Auth.
-4. Publicar en GitHub Pages (requiere repositorio en GitHub).
+1. Crear el repositorio en GitHub y publicar en Pages (requiere decisión del usuario).
+2. Conectar Supabase (el usuario debe iniciar sesión con `/mcp` → supabase): migraciones, RLS con pruebas de usuarios A/B, Auth, sincronización.
+3. Superseries y unilaterales (G-10); importar .ics (A-04).
