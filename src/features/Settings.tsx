@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { db, exportAll, goalFor, type Goal } from '../data/db'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
+import { download } from '../lib/download'
 
 const FIELDS = [
   ['kcal', 'Energía (kcal)'],
@@ -32,12 +33,7 @@ export function Settings() {
     setSaved(true)
   }
 
-  async function download() {
-    const blob = new Blob([JSON.stringify(await exportAll(), null, 2)], { type: 'application/json' })
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `smart-fitness-${today}.json` })
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
+  const exportJson = async () => download(`smart-fitness-${today}.json`, JSON.stringify(await exportAll(), null, 2), 'application/json')
 
   return (
     <>
@@ -77,7 +73,7 @@ export function Settings() {
       <section className="card">
         <h2>Tus datos</h2>
         <p className="muted small">Por ahora todo se guarda solo en este dispositivo. Descarga una copia para no perderla.</p>
-        <button className="btn" onClick={download}>
+        <button className="btn" onClick={exportJson}>
           Exportar (JSON)
         </button>
       </section>

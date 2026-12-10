@@ -2,6 +2,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { fileURLToPath } from 'node:url'
 
 // Base relativa + HashRouter: funciona en GitHub Pages bajo /<repo>/ sin 404 al recargar.
 export default defineConfig({
@@ -9,7 +10,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Smart Fitness',
@@ -31,5 +32,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
+    alias: { 'virtual:pwa-register/react': fileURLToPath(new URL('./src/test-pwa-stub.ts', import.meta.url)) },
   },
 })

@@ -1,0 +1,62 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, it, vi } from 'vitest'
+import App from '../../App'
+import { db } from '../../data/db'
+import { SEED_EXERCISES } from '../../data/exercises'
+import { weekday } from '../../domain/schedule'
+import { localDate, shiftDate } from '../../lib/dates'
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+  await db.exercises.bulkAdd(SEED_EXERCISES)
+  await db.routines.add({ id: 'r1', name: 'Pierna', items: [{ exerciseId: 'ex-sentadilla', sets: 1, repMin: 5, repMax: 8, restSec: 60, targetRir: null }], updatedAt: '' })
+  window.location.hash = '#/agenda'
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+})
+
+it('evento semanal de gym → conflicto → posponer/omitir/deshacer → iniciar y terminar lo marca hecho', async () => {
+  const u = userEvent.setup()
+  const today = localDate()
+  render(<App />)
+
+  // Gym que se repite el día de hoy de la semana
+  await u.click(await screen.findByRole('link', { name: /Nuevo evento/ }))
+  await u.type(screen.getByLabelText('Título'), 'Gym pierna')
+  await u.selectOptions(screen.getByLabelText('Rutina (opcional)'), 'r1')
+  const [start, end] = [screen.getByLabelText('Inicio'), screen.getByLabelText('Fin')]
+  // jsdom no soporta escribir en <input type="time">; se asigna el valor (en Chrome se prueba con Playwright)
+  fireEvent.change(start, { target: { value: '23:00' } })
+  fireEvent.change(end, { target: { value: '23:59' } })
+  await u.click(screen.getByRole('checkbox', { name: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][weekday(today)] }))
+  await u.click(screen.getByRole('button', { name: 'Guardar' }))
+
+  // Evento que se cruza
+  await db.events.add({ id: 'w', title: 'Reunión', type: 'trabajo', startDate: today, start: '23:30', end: '23:45', weekdays: [], until: null, routineId: null, mealType: null, overrides: {}, createdAt: '' })
+  const day = await screen.findByRole('region', { name: 'Eventos del día' })
+  expect(await within(day).findAllByText('Se cruza con otro evento.')).toHaveLength(2)
+
+  // Omitir y deshacer
+  const gymItem = within(day).getByText('Gym pierna').closest('li')!
+  await u.click(within(gymItem as HTMLElement).getByRole('button', { name: 'Omitir' }))
+  expect(await within(day).findByText('Omitido')).toBeInTheDocument()
+  await u.click(within(day).getByRole('button', { name: 'Deshacer' }))
+
+  // La semana siguiente también aparece (recurrencia)
+  expect((await db.events.toArray()).find((e) => e.title === 'Gym pierna')?.weekdays).toEqual([weekday(today)])
+
+  // Iniciar desde la agenda y terminar → hecho automático
+  await u.click(await within(day).findByRole('button', { name: 'Iniciar' }))
+  await u.type(await screen.findByLabelText('Peso serie 1 (kg)'), '60')
+  await u.type(screen.getByLabelText('Repeticiones serie 1'), '5')
+  await u.click(screen.getByRole('button', { name: 'Marcar serie 1 como hecha' }))
+  await screen.findByRole('button', { name: 'Desmarcar serie 1' })
+  await u.click(screen.getByRole('button', { name: 'Terminar sesión' }))
+  await u.click(await screen.findByRole('link', { name: 'Agenda' }))
+  expect(await screen.findByText('Marcado por una sesión terminada.')).toBeInTheDocument()
+
+  // Hueco libre mañana a partir de las 06:00 (no hay nada planificado)
+  window.location.hash = `#/agenda?fecha=${shiftDate(today, 1)}`
+  await u.click(await screen.findByRole('button', { name: 'Buscar' }))
+  expect(await screen.findByText('06:00–07:00')).toBeInTheDocument()
+})

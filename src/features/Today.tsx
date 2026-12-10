@@ -4,6 +4,7 @@ import { MacroBar } from '../components/MacroBar'
 import { addWater, MEAL_TYPES } from '../data/db'
 import { localDate, longDate } from '../lib/dates'
 import { useDay } from './useDay'
+import { UpNext } from './agenda/UpNext'
 
 export function Today() {
   const date = localDate()
@@ -17,6 +18,8 @@ export function Today() {
         <h1>Hoy</h1>
         <p className="muted cap">{longDate(date)}</p>
       </header>
+
+      <UpNext date={date} />
 
       {!goal && (
         <p className="notice">

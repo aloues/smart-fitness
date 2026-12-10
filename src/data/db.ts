@@ -1,6 +1,28 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { scale, type Macros } from '../domain/nutrition'
 import type { WorkSet } from '../domain/training'
+import type { Recurring } from '../domain/schedule'
+
+export type EventType = 'gym' | 'comida' | 'agua' | 'descanso' | 'trabajo' | 'otro'
+
+export interface EventOverride {
+  status?: 'hecho' | 'omitido'
+  start?: string
+  end?: string
+}
+
+/** Evento propio (único o semanal). Los cambios de un solo día van en `overrides[fecha]`. */
+export interface CalendarEvent extends Recurring {
+  id: string
+  title: string
+  type: EventType
+  start: string // HH:MM local
+  end: string
+  routineId: string | null
+  mealType: MealType | null
+  overrides: Record<string, EventOverride>
+  createdAt: string
+}
 import { SEED_EXERCISES } from './exercises'
 
 export interface Exercise {
@@ -101,6 +123,7 @@ export const db = new Dexie('smart-fitness') as Dexie & {
   exercises: EntityTable<Exercise, 'id'>
   routines: EntityTable<Routine, 'id'>
   sessions: EntityTable<Session, 'id'>
+  events: EntityTable<CalendarEvent, 'id'>
 }
 db.version(1).stores({
   foods: 'id, name',
@@ -116,6 +139,7 @@ db.version(2)
     sessions: 'id, status, startedAt',
   })
   .upgrade((tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
+db.version(3).stores({ events: 'id, startDate' })
 db.on('populate', (tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
 
 export const goalFor = (date: string) => db.goals.where('validFrom').belowOrEqual(date).last()
@@ -139,7 +163,7 @@ export const addWater = (ml: number, localDate: string) =>
   db.waterLogs.add({ id: crypto.randomUUID(), localDate, ml, recordedAt: new Date().toISOString() })
 
 export async function exportAll() {
-  const [foods, mealItems, waterLogs, goals, exercises, routines, sessions] = await Promise.all([
+  const [foods, mealItems, waterLogs, goals, exercises, routines, sessions, events] = await Promise.all([
     db.foods.toArray(),
     db.mealItems.toArray(),
     db.waterLogs.toArray(),
@@ -147,6 +171,7 @@ export async function exportAll() {
     db.exercises.where('id').noneOf(SEED_EXERCISES.map((e) => e.id)).toArray(),
     db.routines.toArray(),
     db.sessions.toArray(),
+    db.events.toArray(),
   ])
-  return { schema_version: 2, exported_at: new Date().toISOString(), foods, mealItems, waterLogs, goals, exercises, routines, sessions }
+  return { schema_version: 3, exported_at: new Date().toISOString(), foods, mealItems, waterLogs, goals, exercises, routines, sessions, events }
 }

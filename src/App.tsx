@@ -8,6 +8,9 @@ import { Training } from './features/training/Training'
 import { SessionScreen } from './features/training/Session'
 import { RoutineEdit } from './features/training/RoutineEdit'
 import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
+import { Agenda } from './features/agenda/Agenda'
+import { EventForm } from './features/agenda/EventForm'
+import { UpdateBanner } from './components/UpdateBanner'
 
 const TABS = [
   { to: '/', label: 'Hoy', Icon: House },
@@ -35,6 +38,7 @@ export default function App() {
           <SettingsIcon aria-hidden />
         </Link>
         <main>
+          <UpdateBanner />
           <Routes>
             <Route path="/" element={<Today />} />
             <Route path="/nutricion" element={<Nutrition />} />
@@ -44,7 +48,8 @@ export default function App() {
             <Route path="/entrenar/rutina/:id" element={<RoutineEdit />} />
             <Route path="/entrenar/ejercicios" element={<ExerciseLibrary />} />
             <Route path="/entrenar/ejercicio/:id" element={<ExerciseHistory />} />
-            <Route path="/agenda" element={<Pending title="Agenda" />} />
+            <Route path="/agenda" element={<Agenda />} />
+            <Route path="/agenda/evento/:id" element={<EventForm />} />
             <Route path="/progreso" element={<Pending title="Progreso" />} />
             <Route path="/ajustes" element={<Settings />} />
             <Route path="*" element={<p className="notice">Página no encontrada. <Link to="/">Ir a Hoy</Link></p>} />
