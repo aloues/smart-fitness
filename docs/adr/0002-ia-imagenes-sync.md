@@ -77,3 +77,11 @@ Cálculo de espacio para 3 usuarios × 3 fotos al día:
 - Coste de infraestructura de USD 0 dentro de las cuotas.
 - La IA es opcional y la app funciona completa sin ella.
 - Ningún dato del usuario va a un tercero sin consentimiento explícito.
+
+## Actualización 2026-12-10 (implementado)
+
+- El dueño aceptó usar Gemini gratis sabiendo que Google puede usar las fotos y textos enviados. Cada usuario lo acepta también en la app antes del primer uso.
+- Modelo: `gemini-3.5-flash-lite` (estable y con plan gratis según la página de precios de AI Studio, revisada el 2026-12-10). Se cambia sin desplegar con el secreto `GEMINI_MODEL`.
+- **Cambio respecto a lo propuesto:** la IA también devuelve valores **estimados** por 100 g, porque el catálogo (19 alimentos crudos) no cubre platos cocidos. Si el usuario ya tiene guardado un alimento con el mismo nombre, se usan sus valores. Todo se revisa antes de registrar, y lo que la IA no sabe queda en `null`.
+- Tope: 20 análisis por usuario y día (hora de Lima), con la función atómica `public.ai_take` y la tabla `ai_usage`, que solo usa la Edge Function.
+- Voz: dictado del teclado del teléfono, por ahora sin Web Speech.

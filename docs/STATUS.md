@@ -73,7 +73,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
 - Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
 - Agenda: importar .ics (A-04), recordatorios/notificaciones.
-- Nutrición: catálogo de alimentos, foto, voz, texto libre, código de barras.
+- Nutrición con IA (foto o texto, y voz por dictado del teclado): construida y desplegada (Edge Function `analyze-meal`, tabla `ai_usage`). **No probada de punta a punta** hasta que el dueño guarde el secreto `GEMINI_API_KEY`. Faltan el analizador local de texto y el código de barras.
 - No probado en iPhone físico.
 
 ## Avisos

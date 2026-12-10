@@ -5,6 +5,7 @@ import { db, logFood, MEAL_TYPES, type Food, type MealType } from '../data/db'
 import { scale } from '../domain/nutrition'
 import { localDate } from '../lib/dates'
 import { RecipeForm } from './RecipeForm'
+import { AiMeal } from './AiMeal'
 import { parseNum } from '../lib/parseNum'
 
 export function AddFood() {
@@ -42,6 +43,8 @@ export function AddFood() {
           <NewFood initialName={query} onCancel={() => setCreating(null)} onCreated={(f) => (setCreating(null), setPicked(f))} />
         ))
       ) : (
+        <>
+        <AiMeal foods={foods ?? []} mealType={mealType} date={date} onSaved={done} />
         <section className="card">
           <label className="field">
             Buscar en mis alimentos
@@ -70,6 +73,7 @@ export function AddFood() {
             </button>
           </div>
         </section>
+        </>
       )}
     </>
   )
