@@ -48,7 +48,7 @@
 | Qué | Backlog | Evidencia |
 |---|---|---|
 | Login con correo y contraseña (Supabase Auth), pantalla de bienvenida antes del registro, opción «Usar sin cuenta» | S1 | Chrome: error real «Correo o contraseña incorrectos» desde Supabase |
-| Sincronización: el teléfono sigue siendo la fuente principal y funciona sin internet; cada cambio se sube a `public.records` (una fila por registro, borrados marcados) y se descarga lo nuevo de otros dispositivos. Los cambios locales pendientes no se pisan | S2 | `src/data/sync.test.ts` |
+| Sincronización: el teléfono sigue siendo la fuente principal y funciona sin internet; cada cambio se sube a `public.records` (una fila por registro, borrados marcados) y se descarga lo nuevo de otros dispositivos. Los cambios locales pendientes no se pisan. Tras la revisión de Codex (2026-12-10): datos aislados por cuenta (cerrar sesión sube lo pendiente y borra el dispositivo; otra cuenta ve un bloqueo), descarga filtrada por cuenta, cursor sin saltos, un ciclo entre pestañas, primera vinculación «gana la nube» | S2 | `src/data/sync.test.ts` |
 | Base: proyecto `smart-fitness` (São Paulo, plan gratis) en la organización «Aloues Proyects». RLS: cada usuario solo lee/escribe sus filas; anónimos sin acceso | S3 | `supabase/migrations/20261210025000_records_sync.sql`, asesor de seguridad: 0 avisos |
 
 ### Progreso
@@ -64,6 +64,9 @@ Comandos verificados: `npm test` (40/40), `npm run typecheck`, `npm run lint`, `
 ## No funciona todavía
 
 - Recuperar contraseña olvidada: no está hecho.
+- Migración `20261210180000_records_hardening.sql` (hora por fila, sin borrado físico, claves fijas, permisos mínimos): escrita pero **no aplicada**; se rechazó aplicarla desde el agente. Falta la aprobación del dueño.
+- Riesgos aceptados tras 2 rondas de Codex (poco probables con 3 usuarios; se resuelven moviendo la bandeja a IndexedDB): dos pestañas editando en el mismo milisegundo pueden pisarse la bandeja; una edición hecha durante la primera vinculación puede quedar sin subir hasta la siguiente edición; una escritura que confirma más de 2 min tarde se recupera en la relectura semanal completa.
+- Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, límite de lote por bytes, mover la bandeja de `localStorage` a IndexedDB, avisar si falla el guardado por falta de espacio.
 - Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
 - Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.

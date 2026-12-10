@@ -14,6 +14,8 @@ type Row = { tbl: Tbl; id: string; data: unknown; updated_at?: string }
 
 const OUTBOX = 'sf-outbox'
 export const OWNER = 'sf-owner'
+const LINKED = 'sf-linked' // la primera vinculación terminó para esta cuenta
+const FULL = 'sf-full-pull' // última relectura completa
 const pullKey = (uid: string) => `sf-pull-${uid}`
 const PAGE = 1000
 const OVERLAP_MS = 2 * 60_000 // se vuelve a leer lo de los últimos 2 min por si una escritura confirmó tarde
@@ -124,16 +126,23 @@ async function doSync() {
   const owner = localStorage.getItem(OWNER)
   if (owner && owner !== uid)
     return setState({ status: 'otra-cuenta', message: 'Este dispositivo tiene datos de otra cuenta.' })
+  // El dueño se reserva antes de bajar nada: si algo falla a mitad, los datos ya tienen dueño.
+  if (!owner) localStorage.setItem(OWNER, uid)
+  // Dispositivos vinculados con la versión anterior (tenían dueño y cursor, pero no esta marca).
+  else if (!localStorage.getItem(LINKED) && localStorage.getItem(pullKey(uid))) localStorage.setItem(LINKED, uid)
   setState({ status: 'sincronizando' })
   try {
-    if (!owner) await link(uid)
+    if (localStorage.getItem(LINKED) !== uid) await link(uid)
     await upload(uid)
-    let since = localStorage.getItem(pullKey(uid)) ?? '1970-01-01T00:00:00Z'
+    // Cada 7 días se relee todo: recupera cualquier fila que el cursor se haya saltado.
+    const full = Date.now() - Number(localStorage.getItem(FULL) ?? 0) > 7 * 86_400_000
+    let since = (!full && localStorage.getItem(pullKey(uid))) || '1970-01-01T00:00:00Z'
     await pull(uid, since, async (rows) => {
       await applyRemote(rows)
       since = rows.at(-1)!.updated_at as string
       if (since > (localStorage.getItem(pullKey(uid)) ?? '')) localStorage.setItem(pullKey(uid), since)
     })
+    if (full) localStorage.setItem(FULL, String(Date.now()))
     setState({ status: 'al-dia', at: new Date().toISOString() })
   } catch (e) {
     if (e instanceof AccountChanged) return void (again = true)
@@ -166,7 +175,8 @@ async function link(uid: string) {
   for (const k of local) if (!remote.has(k)) o[k] ??= version('u')
   writeOutbox(o)
   if (last) localStorage.setItem(pullKey(uid), last)
-  localStorage.setItem(OWNER, uid)
+  localStorage.setItem(FULL, String(Date.now()))
+  localStorage.setItem(LINKED, uid)
 }
 
 async function upload(uid: string) {
@@ -208,8 +218,8 @@ export async function signOutAndWipe(confirmLoss: (pending: number) => boolean) 
 
 /** Borra la base local y la bandeja; la app se recarga vacía (con la biblioteca base). */
 export async function wipeLocal() {
-  for (const k of Object.keys(localStorage)) if (k === OUTBOX || k === OWNER || k.startsWith('sf-pull-')) localStorage.removeItem(k)
-  await db.delete()
+  await db.delete() // el dueño se suelta solo cuando ya no quedan datos
+  for (const k of Object.keys(localStorage)) if ([OUTBOX, LINKED, FULL, OWNER].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
   location.reload()
 }
 
