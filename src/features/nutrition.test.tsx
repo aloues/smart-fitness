@@ -20,8 +20,9 @@ it('receta en porciones (N6), editar cantidad y copiar de ayer', async () => {
   render(<App />)
 
   // Receta: 600 g pollo + 200 g arroz = 800 kcal, 4 porciones → 200 kcal/porción
-  await u.click(await screen.findByRole('button', { name: 'Crear receta' }))
-  await u.type(screen.getByLabelText('Nombre'), 'Arroz con pollo')
+  await screen.findByText('Pollo crudo') // esperar a que termine la carga inicial
+  await u.click(screen.getByRole('button', { name: 'Crear receta' }))
+  await u.type(await screen.findByLabelText('Nombre'), 'Arroz con pollo')
   await u.selectOptions(screen.getByLabelText('Ingrediente 1'), 'pollo')
   await u.type(screen.getAllByLabelText('Gramos')[0], '600')
   await u.click(screen.getByRole('button', { name: 'Añadir ingrediente' }))
