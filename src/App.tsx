@@ -46,6 +46,8 @@ export default function App() {
   const locked = !!owner && session?.user.id !== owner
   return (
     <HashRouter>
+      {/* Siempre montado: registra el service worker desde la primera visita (también en bienvenida). */}
+      <UpdateBanner />
       {locked ? (
         <main className="shell">
           <div className="onboarding">
@@ -88,7 +90,6 @@ export default function App() {
           <SettingsIcon aria-hidden />
         </Link>
         <main>
-          <UpdateBanner />
           <Routes>
             <Route path="/" element={<Today />} />
             <Route path="/nutricion" element={<Nutrition />} />

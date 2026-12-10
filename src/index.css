@@ -146,7 +146,11 @@ main { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(88px + env(safe-
 .day-toggle input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .day-toggle input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .field input[type='date'], .field input[type='time'] { padding: 0 6px; }
-.notice.update { display: grid; gap: 8px; }
+.notice.update {
+  display: grid; gap: 8px; position: fixed; z-index: 30;
+  top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%);
+  width: min(calc(100% - 32px), 560px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
 
 /* Progreso y gráficos (paleta validada con dataviz: claro #047857/#2563eb, oscuro #10b981/#4f8ef7) */
 :root { --chart-1: #047857; --chart-2: #2563eb; --grid: #e7e3da; }
