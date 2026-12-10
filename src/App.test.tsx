@@ -44,8 +44,11 @@ it('flujo: metas → crear alimento → registrar → Hoy muestra restante, y se
 
   await u.click(screen.getByRole('link', { name: 'Hoy' }))
   const resumen = await screen.findByRole('region', { name: 'Resumen del día' })
-  expect(await within(resumen).findByText('35 g restantes')).toBeInTheDocument()
-  expect(within(resumen).getByText('2,350 kcal restantes')).toBeInTheDocument()
+  expect(await within(resumen).findByText('35 g')).toBeInTheDocument()
+  expect(within(resumen).getByText('Proteína restante')).toBeInTheDocument()
+  expect(within(resumen).getByText('2,350')).toBeInTheDocument()
+  expect(within(resumen).getByText('kcal restantes')).toBeInTheDocument()
   // Carbs y grasas sin dato: se dice, no se cuenta como cero
-  expect(within(resumen).getAllByText(/Sin meta · 1 registro sin este dato/)).toHaveLength(2)
+  expect(within(resumen).getByText('Carbohidratos · sin meta')).toBeInTheDocument()
+  expect(within(resumen).getAllByText('1 registro sin este dato')).toHaveLength(2)
 })

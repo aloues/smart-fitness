@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { goalsFor, MEAL_SHARE, solveMeal, totals } from './plan'
+import { CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
+import type { MealType } from '../data/db'
+
+const base = { c: 5 as const, age: 30, heightCm: 180, weightKg: 80, activity: 1.55 }
+
+describe('metas por objetivo', () => {
+  it('ajusta kcal y proteína según el objetivo; los macros suman las kcal', () => {
+    const keep = goalsFor({ ...base, objective: 'mantener' })!
+    expect(keep.kcal).toBe(2760) // 1780 × 1.55 = 2759 → 2760
+    expect(keep.protein_g).toBe(128)
+    const cut = goalsFor({ ...base, objective: 'perder' })!
+    expect(cut.kcal).toBe(2210)
+    expect(cut.protein_g).toBe(160)
+    expect(goalsFor({ ...base, objective: 'ganar' })!.kcal).toBe(3030)
+    for (const g of [keep, cut]) expect(g.protein_g * 4 + g.carbs_g * 4 + g.fat_g * 9).toBeCloseTo(g.kcal, -1)
+    expect(keep.water_ml).toBe(2800)
+  })
+  it('nunca baja del metabolismo basal; datos fuera de rango → null', () => {
+    const tiny = goalsFor({ c: -161, age: 60, heightCm: 150, weightKg: 45, activity: 1.2, objective: 'perder' })!
+    expect(tiny.kcal).toBeGreaterThanOrEqual(10 * 45 + 6.25 * 150 - 5 * 60 - 161 - 5)
+    expect(goalsFor({ ...base, age: 15, objective: 'mantener' })).toBeNull()
+  })
+})
+
+describe('plan de comidas', () => {
+  it('cada opción de cada comida queda a ±15 % de su meta de proteína y kcal', () => {
+    const g = goalsFor({ ...base, objective: 'ganar' })!
+    for (const [meal, share] of Object.entries(MEAL_SHARE) as [MealType, number][]) {
+      const target = { protein_g: g.protein_g * share, carbs_g: g.carbs_g * share, fat_g: g.fat_g * share }
+      for (const t of TEMPLATES[meal]) {
+        const got = totals(solveMeal(t, CATALOG_BY_ID, target))
+        expect(Math.abs(got.protein_g / target.protein_g - 1), `${meal} proteína`).toBeLessThan(0.15)
+        expect(Math.abs(got.kcal / (g.kcal * share) - 1), `${meal} kcal`).toBeLessThan(0.15)
+      }
+    }
+  })
+})

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { HashRouter, Link, NavLink, Route, Routes } from 'react-router'
 import { CalendarDays, Dumbbell, House, Settings as SettingsIcon, TrendingUp, Utensils } from 'lucide-react'
 import { Today } from './features/Today'
@@ -12,6 +13,10 @@ import { Agenda } from './features/agenda/Agenda'
 import { EventForm } from './features/agenda/EventForm'
 import { UpdateBanner } from './components/UpdateBanner'
 import { Progress } from './features/Progress'
+import { Plan } from './features/Plan'
+import { Onboarding, SKIP_KEY } from './features/Onboarding'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './data/db'
 
 const TABS = [
   { to: '/', label: 'Hoy', Icon: House },
@@ -22,8 +27,18 @@ const TABS = [
 ]
 
 export default function App() {
+  // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
+  const [skipped, setSkipped] = useState(() => localStorage.getItem(SKIP_KEY) === 'omitido')
+  const empty = useLiveQuery(async () => !(await db.profile.count()) && !(await db.goals.count()))
+  if (empty === undefined) return null
+  const needsOnboarding = empty && !skipped
   return (
     <HashRouter>
+      {needsOnboarding ? (
+        <main className="shell">
+          <Onboarding onDone={() => setSkipped(localStorage.getItem(SKIP_KEY) === 'omitido')} />
+        </main>
+      ) : (
       <div className="shell">
         <Link to="/ajustes" className="icon-btn settings" aria-label="Ajustes">
           <SettingsIcon aria-hidden />
@@ -43,6 +58,8 @@ export default function App() {
             <Route path="/agenda/evento/:id" element={<EventForm />} />
             <Route path="/progreso" element={<Progress />} />
             <Route path="/ajustes" element={<Settings />} />
+            <Route path="/bienvenida" element={<Onboarding />} />
+            <Route path="/plan" element={<Plan />} />
             <Route path="*" element={<p className="notice">Página no encontrada. <Link to="/">Ir a Hoy</Link></p>} />
           </Routes>
         </main>
@@ -55,6 +72,7 @@ export default function App() {
           ))}
         </nav>
       </div>
+      )}
     </HashRouter>
   )
 }

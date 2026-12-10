@@ -10,7 +10,7 @@ import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
 
 const TYPES: SetType[] = ['calentamiento', 'efectiva', 'dropset', 'fallo', 'backoff']
-const TYPE_LABEL: Record<SetType, string> = { calentamiento: 'Calent.', efectiva: 'Efect.', dropset: 'Drop', fallo: 'Fallo', backoff: 'Back-off' }
+const TYPE_LABEL: Record<SetType, string> = { calentamiento: 'Calentamiento (C)', efectiva: 'Efectiva', dropset: 'Drop set (D)', fallo: 'Al fallo (F)', backoff: 'Back-off (B)' }
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 const fmtSet = (w: WorkSet) => `${w.weightKg ?? '—'} kg × ${w.reps ?? '—'}`
 
@@ -205,15 +205,15 @@ function ItemCard({ item, first, last, onChange, onMove, onRemove }: CardProps) 
         </p>
       )}
       <div className="set-head small muted" aria-hidden>
-        <span>#</span>
-        <span>Tipo</span>
-        <span>kg</span>
-        <span>Reps</span>
+        <span>Serie</span>
+        <span>Previa</span>
+        <span>KG</span>
+        <span>Repes</span>
         <span>RIR</span>
-        <span />
+        <Check size={16} />
       </div>
       {item.workSets.map((w, i) => (
-        <SetRow key={i} n={i + 1} set={w} onSave={(next, startRest) => setAt(i, next, startRest ? Date.now() + item.restSec * 1000 : undefined)} />
+        <SetRow key={i} n={i + 1} set={w} prev={prev?.[i]} onSave={(next, startRest) => setAt(i, next, startRest ? Date.now() + item.restSec * 1000 : undefined)} />
       ))}
       <button className="btn ghost" onClick={addSet}>
         <Plus size={18} aria-hidden /> Serie
@@ -223,8 +223,10 @@ function ItemCard({ item, first, last, onChange, onMove, onRemove }: CardProps) 
 }
 
 const str = (n: number | null) => (n == null ? '' : String(n))
+// Letra visible en la insignia de la serie (las efectivas muestran su número).
+const SHORT: Partial<Record<SetType, string>> = { calentamiento: 'C', dropset: 'D', fallo: 'F', backoff: 'B' }
 
-function SetRow({ n, set, onSave }: { n: number; set: WorkSet; onSave: (w: WorkSet, startRest?: boolean) => void }) {
+function SetRow({ n, set, prev, onSave }: { n: number; set: WorkSet; prev?: WorkSet; onSave: (w: WorkSet, startRest?: boolean) => void }) {
   const [kg, setKg] = useState(str(set.weightKg))
   const [reps, setReps] = useState(str(set.reps))
   const [rir, setRir] = useState(str(set.rir))
@@ -251,14 +253,19 @@ function SetRow({ n, set, onSave }: { n: number; set: WorkSet; onSave: (w: WorkS
 
   return (
     <div className={`set-row${done ? ' done' : ''}`}>
-      <span className="num">{n}</span>
-      <select value={set.type} onChange={(e) => onSave({ ...set, ...(bad ? {} : parsed), type: e.target.value as SetType })} aria-label={`Tipo de ${label}`}>
+      <span className={`set-badge t-${set.type}`}>
+        <span aria-hidden>{SHORT[set.type] ?? n}</span>
+        <select value={set.type} onChange={(e) => onSave({ ...set, ...(bad ? {} : parsed), type: e.target.value as SetType })} aria-label={`Tipo de ${label}`}>
         {TYPES.map((t) => (
           <option key={t} value={t}>
             {TYPE_LABEL[t]}
           </option>
         ))}
-      </select>
+        </select>
+      </span>
+      <span className="prev num" title={prev ? 'Misma serie la última vez' : undefined}>
+        {prev?.weightKg != null && prev.reps != null ? `${prev.weightKg}×${prev.reps}` : '–'}
+      </span>
       <input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} onBlur={() => commit()} aria-label={`Peso ${label} (kg)`} aria-invalid={Number.isNaN(parsed.weightKg) || (parsed.weightKg ?? 0) > 1000} />
       <input inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} onBlur={() => commit()} aria-label={`Repeticiones ${label}`} aria-invalid={Number.isNaN(parsed.reps) || (parsed.reps ?? 0) > 200} />
       <input inputMode="numeric" value={rir} onChange={(e) => setRir(e.target.value)} onBlur={() => commit()} aria-label={`RIR ${label}`} aria-invalid={Number.isNaN(parsed.rir) || (parsed.rir ?? 0) > 10} />

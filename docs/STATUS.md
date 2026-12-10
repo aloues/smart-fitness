@@ -10,7 +10,9 @@
 |---|---|---|
 | PWA instalable: manifest, íconos propios 192/512/maskable/apple, service worker. Aviso «Hay una versión nueva» con botón Actualizar | P1 (parcial) | `npm run build` genera `sw.js`; banner probado en Chrome |
 | Metas diarias kcal/P/C/G/agua, vigentes desde el día en que se guardan (el pasado conserva su meta) | N-02 | `src/App.test.tsx` |
-| Estimación opcional de metas (Mifflin–St Jeor × actividad, proteína 1,4–2,0 g/kg): solo propone, el usuario decide | N-02 | `src/domain/nutrition.test.ts`, `src/features/nutrition.test.tsx` |
+| Registro inicial (una pregunta por pantalla, con Atrás y Omitir): objetivo bajar grasa / mantener / ganar músculo, edad, talla, peso, actividad → metas de kcal, macros y agua; se puede rehacer en Ajustes | N-02 | `src/domain/plan.test.ts`, `src/features/onboarding.test.tsx` |
+| Plan de comidas diario según metas y objetivo: 4 comidas, 3 opciones cada una, gramos calculados, «Registrar» lo pasa al diario. Catálogo de 19 alimentos (USDA) | extra | `src/domain/plan.test.ts`, prueba de flujo |
+| Rediseño visual (referencia del usuario): Hoy con anillos de kcal y macros, agua ±250 ml, botón «+» flotante; sesión con columnas Serie / Previa / KG / Repes / RIR | P1 | Chrome 390 px claro y oscuro |
 | Diario por fecha y comida: añadir, editar gramos, eliminar con deshacer, navegar días, «Copiar de ayer» | N-01 | pruebas de flujo |
 | Alimentos propios por 100 g o por porción; vacío = desconocido, no cero; coma decimal; recientes primero | N-03 (parcial), N3 | `src/domain/nutrition.test.ts` |
 | Recetas: ingredientes, peso final cocido, porciones; si a un ingrediente le falta un dato, la receta lo marca como desconocido | N-03, N6 | `src/features/nutrition.test.tsx` |
@@ -49,10 +51,11 @@
 | Promedios de nutrición de 7 días (solo días con registros) | N-05 | `src/domain/progress.test.ts` |
 | Tonelaje por semana (8 semanas), series por grupo muscular, mapa de asistencia de 12 semanas | G-07, G-11 (sin mapa corporal) | pruebas + Chrome |
 
-Comandos verificados: `npm test` (32/32), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
+Comandos verificados: `npm test` (37/37), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
 
 ## No funciona todavía
 
+- Sin login: necesita Supabase (el usuario debe conectarlo con `/mcp`).
 - Sin cuenta ni sincronización: los datos viven solo en este navegador (usar Exportar). Supabase falta conectarlo.
 - No publicada: el flujo de GitHub Actions (`.github/workflows/ci.yml`) está listo pero no hay repositorio en GitHub.
 - Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
