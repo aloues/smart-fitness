@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../data/db'
 import { finishedSessions } from '../../data/training'
-import { bestE1rm, tonnage } from '../../domain/training'
+import { bestE1rm, repRecords, tonnage } from '../../domain/training'
 import { longDate } from '../../lib/dates'
 
 const kg = (n: number | null) => (n == null ? '—' : `${(Math.round(n * 10) / 10).toLocaleString('es-PE')} kg`)
@@ -83,6 +83,18 @@ export function ExerciseHistory() {
               <span className="muted small">Mejor e1RM (estimado)</span>
               <strong className="num">{kg(bestE1rm(work))}</strong>
             </div>
+          </section>
+
+          <section className="card">
+            <h2>Récords por repeticiones</h2>
+            <ul className="list">
+              {repRecords(work).map(([reps, w]) => (
+                <li key={reps} className="list-row">
+                  <span>{reps} {reps === 1 ? 'repetición' : 'repeticiones'}</span>
+                  <strong className="num">{kg(w)}</strong>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section className="card">

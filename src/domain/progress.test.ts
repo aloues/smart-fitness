@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from './progress'
+import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from './progress'
 import type { WorkSet } from './training'
 
 const done = (weightKg: number, reps: number, type: WorkSet['type'] = 'efectiva'): WorkSet => ({ type, weightKg, reps, rir: null, completedAt: 'x' })
@@ -41,5 +41,16 @@ describe('progreso', () => {
     ]
     expect(dailyAverage(items, ['2026-12-07', '2026-12-08', '2026-12-09'])).toEqual({ loggedDays: 2, kcal: 1750, protein_g: 80 })
     expect(dailyAverage([], ['2026-12-07']).kcal).toBeNull()
+  })
+})
+
+describe('asistencia', () => {
+  it('cuadrícula por semana, lunes primero, futuro nulo', () => {
+    const g = attendance(['2026-12-08', '2026-12-08', '2026-12-01'], '2026-12-09', 2)
+    expect(g[0][0]).toEqual({ date: '2026-11-30', count: 0 })
+    expect(g[0][1]).toEqual({ date: '2026-12-01', count: 1 })
+    expect(g[1][1]).toEqual({ date: '2026-12-08', count: 2 })
+    expect(g[1][2]).toEqual({ date: '2026-12-09', count: 0 })
+    expect(g[1][3].count).toBeNull() // jueves 10: futuro
   })
 })

@@ -4,7 +4,7 @@ import { Trash2 } from 'lucide-react'
 import { BarChart, TrendChart } from '../components/Charts'
 import { db } from '../data/db'
 import { finishedSessions } from '../data/training'
-import { dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from '../domain/progress'
+import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from '../domain/progress'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 
@@ -24,7 +24,14 @@ export function Progress() {
     ])
     const muscle = new Map(exercises.map((e) => [e.id, e.muscle]))
     const thisWeek = sessions.filter((s) => weekStart(s.localDate) === weekStart(today))
-    return { metrics, weeks: weekly(sessions, today, 8), muscles: setsByMuscle(thisWeek, (id) => muscle.get(id)), nutrition: dailyAverage(items, last7), goal }
+    return {
+      metrics,
+      weeks: weekly(sessions, today, 8),
+      grid: attendance(sessions.map((s) => s.localDate), today, 12),
+      muscles: setsByMuscle(thisWeek, (id) => muscle.get(id)),
+      nutrition: dailyAverage(items, last7),
+      goal,
+    }
   })
   const [table, setTable] = useState(false)
 
@@ -139,6 +146,8 @@ export function Progress() {
         )}
       </section>
 
+      <Attendance grid={data.grid} />
+
       <section className="card">
         <h2>Series efectivas por músculo · esta semana</h2>
         {data.muscles.length === 0 ? (
@@ -195,5 +204,34 @@ function MetricForm({ today }: { today: string }) {
       </button>
       {(badW || badC) && <p className="error">Revisa los valores: peso entre 20 y 400 kg, cintura entre 30 y 250 cm.</p>}
     </form>
+  )
+}
+
+function Attendance({ grid }: { grid: { date: string; count: number | null }[][] }) {
+  const days = grid.flat().filter((c) => c.count)
+  return (
+    <section className="card">
+      <h2>Asistencia · 12 semanas</h2>
+      <p className="muted small">
+        {days.length} {days.length === 1 ? 'día' : 'días'} con entrenamiento. Cada columna es una semana (lunes arriba).
+      </p>
+      <div className="heat" role="img" aria-label={`${days.length} días entrenados en las últimas 12 semanas`}>
+        {grid.map((week) => (
+          <div key={week[0].date} className="heat-col">
+            {week.map((c) => (
+              <span key={c.date} className={c.count == null ? 'cell future' : c.count ? 'cell on' : 'cell'} title={c.count == null ? undefined : `${short(c.date)}: ${c.count ? `${c.count} sesión${c.count > 1 ? 'es' : ''}` : 'sin sesión'}`} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="legend small" aria-hidden>
+        <span>
+          <i className="cell on" /> Entrenaste
+        </span>
+        <span>
+          <i className="cell" /> Sin sesión
+        </span>
+      </div>
+    </section>
   )
 }

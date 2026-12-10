@@ -52,3 +52,26 @@ export function suggestNext(lastSessionSets: WorkSet[], rule: ProgressionRule) {
 
 /** Temporizador por marca de tiempo: sigue siendo correcto aunque la app se suspenda. */
 export const restRemaining = (endAt: number, now = Date.now()) => Math.max(0, Math.ceil((endAt - now) / 1000))
+
+/**
+ * Discos por lado para llegar a `totalKg` con una barra de `barKg`. Greedy con los discos disponibles
+ * (sirve para juegos estándar). `remainder` > 0 = no se puede exacto con esos discos.
+ */
+export function platesPerSide(totalKg: number, barKg = 20, plates = [25, 20, 15, 10, 5, 2.5, 1.25]) {
+  let side = (totalKg - barKg) / 2
+  if (side < 0) return null
+  const out: number[] = []
+  for (const p of plates)
+    while (side >= p - 1e-9) {
+      out.push(p)
+      side -= p
+    }
+  return { perSide: out, remainder: Math.round(side * 2 * 100) / 100 }
+}
+
+/** Mejor peso logrado por número de repeticiones (series efectivas completadas). */
+export function repRecords(sets: WorkSet[]) {
+  const best = new Map<number, number>()
+  for (const s of sets.filter(loaded)) if ((best.get(s.reps) ?? 0) < s.weightKg) best.set(s.reps, s.weightKg)
+  return [...best].sort((a, b) => a[0] - b[0])
+}

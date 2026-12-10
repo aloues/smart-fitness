@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from 'lucide-react'
-import { type Session, type SessionItem } from '../../data/db'
+import { db, type Session, type SessionItem } from '../../data/db'
 import { activeSession, endSession, lastSetsFor, saveItems, sessionItem } from '../../data/training'
-import { restRemaining, suggestNext, type SetType, type WorkSet } from '../../domain/training'
+import { platesPerSide, restRemaining, suggestNext, type SetType, type WorkSet } from '../../domain/training'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
@@ -147,6 +147,9 @@ function ItemCard({ item, first, last, onChange, onMove, onRemove }: CardProps) 
   const prev = useLiveQuery(() => lastSetsFor(item.exerciseId).then((x) => x ?? []), [item.exerciseId])
   const prevWork = prev?.filter((w) => w.type !== 'calentamiento') ?? []
   const tip = prevWork.length ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg }) : null
+  const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
+  const nextKg = item.workSets.find((w) => !w.completedAt && w.type !== 'calentamiento')?.weightKg
+  const plates = isBar && nextKg != null ? platesPerSide(nextKg) : null
 
   // Al completar una serie, las siguientes vacías copian su peso y reps (marcar = 1 toque).
   const setAt = (i: number, w: WorkSet, restEndAt?: number | null) =>
@@ -190,6 +193,12 @@ function ItemCard({ item, first, last, onChange, onMove, onRemove }: CardProps) 
         <br />
         {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
       </p>
+      {plates && (
+        <p className="muted small">
+          Discos por lado para {nextKg} kg (barra de 20 kg): {plates.perSide.length ? plates.perSide.join(' + ') : 'solo la barra'}
+          {plates.remainder > 0 && ` · faltan ${plates.remainder} kg para ser exacto`}
+        </p>
+      )}
       {tip && (
         <p className="tip small">
           Sugerencia: {tip.weightKg} kg. {tip.reason}

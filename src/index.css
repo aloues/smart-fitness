@@ -182,3 +182,9 @@ main { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(88px + env(safe-
 .ingredient { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 44px; gap: 8px; align-items: end; }
 .link.plain { text-decoration: none; color: inherit; text-align: left; min-height: 0; padding: 4px 0; }
 .inline-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: end; }
+.heat { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.heat-col { display: grid; gap: 3px; }
+.cell { display: inline-block; aspect-ratio: 1; min-width: 12px; border-radius: 3px; background: var(--grid); }
+.cell.on { background: var(--chart-1); }
+.cell.future { background: transparent; }
+.legend .cell { width: 12px; }

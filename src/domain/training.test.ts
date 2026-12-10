@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestE1rm, e1rm, restRemaining, suggestNext, tonnage, type WorkSet } from './training'
+import { bestE1rm, e1rm, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet } from './training'
 
 const set = (weightKg: number | null, reps: number | null, extra: Partial<WorkSet> = {}): WorkSet => ({
   type: 'efectiva',
@@ -41,5 +41,22 @@ describe('entrenamiento', () => {
     const now = 1_000_000
     expect(restRemaining(now + 90_000, now)).toBe(90)
     expect(restRemaining(now + 90_000, now + 200_000)).toBe(0)
+  })
+})
+
+describe('récords y discos', () => {
+  it('discos por lado con barra de 20 kg', () => {
+    expect(platesPerSide(100)).toEqual({ perSide: [25, 15], remainder: 0 })
+    expect(platesPerSide(62.5)).toEqual({ perSide: [20, 1.25], remainder: 0 })
+    expect(platesPerSide(20)).toEqual({ perSide: [], remainder: 0 })
+    expect(platesPerSide(61)?.remainder).toBe(1) // no se puede exacto
+    expect(platesPerSide(10)).toBeNull()
+  })
+
+  it('mejor peso por repeticiones, sin calentamientos', () => {
+    expect(repRecords([set(60, 10), set(70, 5), set(65, 10), set(100, 5, { type: 'calentamiento' }), set(72.5, 5)])).toEqual([
+      [5, 72.5],
+      [10, 65],
+    ])
   })
 })

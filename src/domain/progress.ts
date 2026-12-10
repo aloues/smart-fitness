@@ -50,3 +50,16 @@ export function dailyAverage(items: { localDate: string; kcal: number | null; pr
   const sum = (k: 'kcal' | 'protein_g') => items.filter((i) => logged.includes(i.localDate)).reduce((a, i) => a + (i[k] ?? 0), 0) / logged.length
   return { loggedDays: logged.length, kcal: sum('kcal'), protein_g: sum('protein_g') }
 }
+
+/** Cuadrícula semanas × 7 días (lunes primero) con sesiones por día; días futuros = null. */
+export function attendance(sessionDates: string[], today: string, weeks = 12) {
+  const counts = new Map<string, number>()
+  for (const d of sessionDates) counts.set(d, (counts.get(d) ?? 0) + 1)
+  const firstMonday = Date.parse(weekStart(today)) - (weeks - 1) * 7 * 86_400_000
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => {
+      const date = new Date(firstMonday + (w * 7 + d) * 86_400_000).toISOString().slice(0, 10)
+      return { date, count: date > today ? null : (counts.get(date) ?? 0) }
+    }),
+  )
+}
