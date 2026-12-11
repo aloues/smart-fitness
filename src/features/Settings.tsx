@@ -108,7 +108,7 @@ export function Settings() {
         <h2>Entrenamiento</h2>
         <label className="field">
           Descanso entre series
-          <select value={restSec ?? ''} onChange={(e) => setPrefs({ restSec: Number(e.target.value) })}>
+          <select value={restSec ?? ''} onChange={(e) => setPrefs(() => ({ restSec: Number(e.target.value) }))}>
             {REST_PRESETS.map((s) => (
               <option key={s} value={s}>
                 {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')} min

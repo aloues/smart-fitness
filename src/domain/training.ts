@@ -39,8 +39,11 @@ export function nextInGroup(items: { group?: string; workSets: WorkSet[] }[], cu
 export function toggleGroup<T extends { group?: string }>(items: T[], i: number, id = crypto.randomUUID() as string) {
   if (i < 1) return items
   const joined = items[i].group && items[i].group === items[i - 1].group
-  const group = joined ? undefined : (items[i - 1].group ?? items[i].group ?? id)
-  return items.map((x, j) => (j === i || (!joined && j === i - 1) ? { ...x, group } : x))
+  const old = items[i].group
+  const group = joined ? id : (items[i - 1].group ?? old ?? id)
+  // Al separar, lo que sigue se va con él: si no, los de los extremos quedarían unidos saltándose el medio.
+  const out = items.map((x, j) => (joined ? j >= i && x.group === old : j === i || j === i - 1) ? { ...x, group } : x)
+  return out.map((x) => (x.group && out.filter((y) => y.group === x.group).length < 2 ? { ...x, group: undefined } : x))
 }
 
 /** e1RM (Epley). 1 rep = carga real; solo 1–10 reps. Es estimación, no un test de máximo. */
@@ -68,7 +71,8 @@ export interface ProgressionRule {
  * >= objetivo. Si faltan datos, no sugiere nada (null).
  */
 export function suggestNext(lastSessionSets: WorkSet[], rule: ProgressionRule) {
-  const work = lastSessionSets.filter(loaded)
+  // Con ayuda, 0 kg es un dato: se hizo sin ayuda.
+  const work = rule.assist ? lastSessionSets.filter((s): s is WorkSet & { weightKg: number; reps: number } => counts(s) && s.weightKg != null && !!s.reps) : lastSessionSets.filter(loaded)
   if (!work.length || rule.incrementKg <= 0) return null
   const w = work[0].weightKg
   if (work.some((s) => s.weightKg !== w)) return null

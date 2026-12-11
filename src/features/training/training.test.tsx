@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { db, prefs } from '../../data/db'
-import { defaultItem, endRest, shiftRest, toggleRest } from '../../data/training'
+import { defaultItem, endRest, finishSet, setPrefs, shiftRest, toggleRest } from '../../data/training'
 import { SEED_EXERCISES } from '../../data/exercises'
 
 beforeEach(async () => {
@@ -164,4 +164,14 @@ it('superserie: alterna sin descanso, descansa al cerrar la ronda y cada barra r
   await u.click(screen.getByRole('button', { name: 'Marcar serie 1 como hecha' }))
   expect(await screen.findByRole('region', { name: 'Press de banca' })).toBeInTheDocument()
   expect((await db.sessions.get('s1'))!.restEndAt).toBeGreaterThan(Date.now())
+})
+
+it('un doble toque no repite la serie y dos pestañas no se pisan el peso de la barra', async () => {
+  const set = { type: 'efectiva' as const, weightKg: 40, reps: 8, rir: null, completedAt: null }
+  const item = { exerciseId: 'e', name: 'x', sets: 2, repMin: 1, repMax: 1, restSec: 60, targetRir: null, incrementKg: 1, workSets: [set, set] }
+  await db.sessions.add({ id: 's1', routineId: null, name: 'x', localDate: '2026-12-01', startedAt: '2026-12-01', endedAt: null, status: 'activa', items: [item], restEndAt: null })
+  await Promise.all([finishSet('s1', () => 0, 0, {}, 1000), finishSet('s1', () => 0, 0, {}, 5000)])
+  expect((await db.sessions.get('s1'))!.restEndAt).toBe(61_000)
+  await Promise.all([setPrefs((p) => ({ barKg: { ...p.barKg, a: 10 } })), setPrefs((p) => ({ barKg: { ...p.barKg, b: 15 } }))])
+  expect((await prefs.get('prefs'))!.barKg).toEqual({ a: 10, b: 15 })
 })

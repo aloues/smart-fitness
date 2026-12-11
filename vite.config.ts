@@ -14,9 +14,8 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png'],
       // La tipografía también se guarda: sin ella la app cambiaría de cara sin conexión.
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2}'],
-        // El lector de códigos (1 MB) se guarda la primera vez que se usa, no al instalar.
-        runtimeCaching: [{ urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'lector-codigos', expiration: { maxEntries: 1 } } }],
+        // El .wasm es el lector de códigos (1 MB): va con cada versión para que también lea sin conexión lo ya guardado.
+        globPatterns: ['**/*.{js,css,html,woff2,wasm}'],
       },
       manifest: {
         name: 'Smart Fitness',

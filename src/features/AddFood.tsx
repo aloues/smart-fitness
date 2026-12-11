@@ -46,7 +46,9 @@ export function AddFood() {
   const [time, setTime] = useState(() => (date === localDate(now) ? toHHMM(now.getHours() * 60 + now.getMinutes()) : ''))
   const [plate, setPlate] = useState<Staged[]>([])
   const [open, setOpen] = useState(false)
-  const [looking, setLooking] = useState(false)
+  const [pendingAi, setPendingAi] = useState(0) // se cuentan: uno que termina no debe dar por terminado a otro
+  const looking = pendingAi > 0
+  const setLooking = (b: boolean) => setPendingAi((n) => n + (b ? 1 : -1))
   const saving = useRef(false)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState<'alimento' | 'receta' | null>(null)
@@ -168,7 +170,7 @@ export function AddFood() {
           </div>
         </>
       ) : mode === 'codigo' ? (
-        <BarcodeScan key={plate.length} onFood={created} onDraft={(product, fromOff) => setDraft({ product, fromOff })} onBusy={setLooking} />
+        <BarcodeScan key={plate.length} onFood={created} onDraft={(product, fromOff) => setDraft({ product, fromOff })} />
       ) : (
         <AiMeal key={mode} mode={mode} onItems={addAi} onBusy={setLooking} />
       )}

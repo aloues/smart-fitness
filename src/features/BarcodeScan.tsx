@@ -3,39 +3,35 @@ import { ImageUp } from 'lucide-react'
 import { db, type Food } from '../data/db'
 import { lookupProduct } from '../data/products'
 import { normalizeBarcode, type Product } from '../domain/barcode'
-import { readBarcode } from '../lib/readBarcode'
+import { loadReader, readBarcode } from '../lib/readBarcode'
 
 const EMPTY: Omit<Product, 'barcode'> = { name: '', brand: '', servingG: null, kcal: null, protein_g: null, carbs_g: null, fat_g: null }
-type Props = { onFood: (f: Food) => void; onDraft: (p: Product, fromOff: boolean) => void; onBusy: (b: boolean) => void }
+type Props = { onFood: (f: Food) => void; onDraft: (p: Product, fromOff: boolean) => void }
 
 /** Escanear un producto: primero se busca entre los alimentos propios y luego en Open Food Facts. Nada se guarda sin revisarlo. */
-export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
+export function BarcodeScan({ onFood, onDraft }: Props) {
   const [code, setCode] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const [camera, setCamera] = useState<'abriendo' | 'lista' | 'sin permiso' | 'no hay'>('abriendo')
+  const [camera, setCamera] = useState<'abriendo' | 'lista' | 'sin permiso' | 'no hay' | 'sin lector'>('abriendo')
   const video = useRef<HTMLVideoElement>(null)
-  const here = useRef(true)
-  useEffect(() => {
-    here.current = true
-    return () => void (here.current = false)
-  }, [])
+  // Solo cuenta el último intento: ni una foto lenta ni una pantalla ya cerrada abren otro producto.
+  const attempt = useRef(0)
+  useEffect(() => () => void attempt.current++, [])
 
   async function search(c: string) {
+    const me = ++attempt.current
     setCode(c)
     setProblem(null)
-    onBusy(true)
     try {
       const own = await db.foods.filter((f) => f.barcode === c).first()
       const product = own ? null : await lookupProduct(c)
-      if (!here.current) return // ya cambió de modo: no se le abre un formulario por sorpresa
+      if (me !== attempt.current) return
       if (own) return onFood(own)
       if (product) return onDraft(product, true)
       setProblem('Este producto no está en Open Food Facts. Copia su etiqueta una vez y la próxima lo reconocerá al instante.')
     } catch (e) {
-      if (here.current) setProblem(`${e instanceof Error ? e.message : 'No se pudo buscar.'} Puedes copiar los datos de la etiqueta.`)
-    } finally {
-      onBusy(false)
+      if (me === attempt.current) setProblem(`${e instanceof Error ? e.message : 'No se pudo buscar.'} Puedes copiar los datos de la etiqueta.`)
     }
   }
 
@@ -51,6 +47,10 @@ export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
       if (off || !v) return stop()
       v.srcObject = stream
       await v.play()
+      if (off) return
+      await loadReader().catch(() => {
+        throw new Error('lector')
+      })
       if (off) return
       setCamera('lista')
       const canvas = document.createElement('canvas')
@@ -73,7 +73,7 @@ export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
     }
     run().catch((e: unknown) => {
       stop()
-      if (!off) setCamera(e instanceof Error && e.name === 'NotAllowedError' ? 'sin permiso' : 'no hay')
+      if (!off) setCamera(e instanceof Error && e.message === 'lector' ? 'sin lector' : e instanceof Error && e.name === 'NotAllowedError' ? 'sin permiso' : 'no hay')
     })
     return () => {
       off = true
@@ -84,9 +84,11 @@ export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
   }, [code])
 
   async function fromPhoto(f: File) {
-    const seen = await readBarcode(f).catch(() => null)
-    if (!here.current) return
+    const me = ++attempt.current
+    const seen = await readBarcode(f).catch(() => undefined)
+    if (me !== attempt.current) return
     if (seen) void search(seen)
+    else if (seen === undefined) setProblem('No pude leer esa foto. Prueba con otra o escribe los números.')
     else setProblem('No encontré un código en la foto. Acércate más, o escribe los números.')
   }
   function submit(e: FormEvent) {
@@ -95,7 +97,7 @@ export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
     if (c) void search(c)
     else setProblem('Ese código no es válido. Revisa los 8, 12 o 13 números que están bajo las barras.')
   }
-  const again = () => (setCode(null), setProblem(null), setTyped(''), setCamera('abriendo'))
+  const again = () => (attempt.current++, setCode(null), setProblem(null), setTyped(''), setCamera('abriendo'))
 
   if (code)
     return (
@@ -121,11 +123,15 @@ export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
       </section>
     )
 
-  const blocked = camera === 'sin permiso' || camera === 'no hay'
+  const blocked = {
+    'sin permiso': 'La cámara está bloqueada para esta app. Actívala en los ajustes del navegador, toma una foto del código o escribe los números.',
+    'no hay': 'No pude abrir la cámara. Toma una foto del código o escribe los números.',
+    'sin lector': 'No se pudo descargar el lector de códigos. Revisa tu conexión o escribe los números.',
+  }[camera as string]
   return (
     <>
       {blocked ? (
-        <p className="notice">{camera === 'sin permiso' ? 'La cámara está bloqueada para esta app. Actívala en los ajustes del navegador, toma una foto del código o escribe los números.' : 'No pude abrir la cámara. Toma una foto del código o escribe los números.'}</p>
+        <p className="notice">{blocked}</p>
       ) : (
         <div className="visor ancho-visor">
           <video ref={video} muted playsInline aria-label="Cámara para el código de barras" />

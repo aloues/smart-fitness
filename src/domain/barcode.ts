@@ -16,7 +16,7 @@ export type Product = Nutrients & { barcode: string; name: string; brand: string
 /** Número razonable por 100 g, o null: la ficha la llena el público y puede venir vacía o mal. */
 const num = (v: unknown, max: number, factor = 1) => {
   const n = typeof v === 'string' && v.trim() ? Number(v) : v
-  return typeof n === 'number' && n >= 0 && n * factor <= max ? Math.round(n * factor * 100) / 100 : null
+  return typeof n === 'number' && n >= 0 && n * factor <= max ? Number((n * factor).toPrecision(6)) : null
 }
 const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 80) : '')
 

@@ -1,4 +1,4 @@
-import type { WorkSet } from '../domain/training'
+import { completeSet, nextInGroup, type WorkSet } from '../domain/training'
 import { localDate } from '../lib/dates'
 import { db, prefs, type Exercise, type Prefs, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
@@ -11,8 +11,12 @@ export async function defaultItem() {
   return { ...DEFAULT_ITEM, ...(p?.restSec && { restSec: p.restSec }) }
 }
 
-/** Cambia una preferencia sin perder las demás. */
-export const setPrefs = (p: Partial<Omit<Prefs, 'id'>>) => db.transaction('rw', db.profile, async () => void (await prefs.put({ ...(await prefs.get('prefs')), ...p, id: 'prefs' })))
+/** Cambia una preferencia sin perder las demás, ni lo que otra pestaña acabe de guardar. */
+export const setPrefs = (fn: (p: Partial<Prefs>) => Partial<Prefs>) =>
+  db.transaction('rw', db.profile, async () => {
+    const p = (await prefs.get('prefs')) ?? {}
+    await prefs.put({ ...p, ...fn(p), id: 'prefs' })
+  })
 
 export const activeSession = () => db.sessions.where('status').equals('activa').first()
 
@@ -75,6 +79,24 @@ export const patchItems = (id: string, fn: (items: SessionItem[]) => SessionItem
   db.transaction('rw', db.sessions, async () => {
     const s = await db.sessions.get(id)
     if (s) await saveItems(id, fn(s.items), restEndAt)
+  })
+
+/**
+ * Marca una serie como hecha y pone el descanso que toca, sobre lo último guardado: un doble toque no la repite.
+ * Devuelve a qué ejercicio de la superserie pasar, o null.
+ */
+export const finishSet = (id: string, locate: (items: SessionItem[]) => number, i: number, p: Partial<WorkSet>, now = Date.now()) =>
+  db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(id)
+    const at = s ? locate(s.items) : -1
+    const set = s?.items[at]?.workSets[i]
+    if (!s || !set || set.completedAt) return null
+    const items = s.items.map((x, j) => (j === at ? { ...x, workSets: completeSet(x.workSets, i, p, new Date(now).toISOString()) } : x))
+    const warm = set.type === 'calentamiento'
+    const hop = warm ? null : nextInGroup(items, at) // en superserie se descansa solo al cerrar la ronda
+    const over = items.every((x) => x.workSets.every((w) => w.completedAt))
+    await saveItems(id, items, warm ? undefined : over || hop?.rest === false ? null : now + items[at].restSec * 1000)
+    return hop && hop.to !== at ? hop.to : null
   })
 
 /** Cambia solo el descanso, leyendo lo último guardado: ni pisa series ni pierde toques seguidos. */

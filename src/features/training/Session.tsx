@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Link2, Link2Off, Pause, Play, Plus, Repeat2, Trash2, X } from 'lucide-react'
 import { db, prefs, type Exercise, type Session, type SessionItem } from '../../data/db'
-import { activeSession, defaultItem, endRest, endSession, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
-import { completeSet, nextInGroup, platesPerSide, restRemaining, suggestNext, toggleGroup, type SetType, type WorkSet } from '../../domain/training'
+import { activeSession, defaultItem, endRest, endSession, finishSet, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
+import { platesPerSide, restRemaining, suggestNext, toggleGroup, type SetType, type WorkSet } from '../../domain/training'
 import { clock, useNow } from '../../lib/clock'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
@@ -123,6 +123,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
   const barKg = useLiveQuery(() => prefs.get('prefs').then((p) => p?.barKg), [])
   const bar = barKg?.[item.exerciseId] ?? 20
+  const setBar = (kg: number) => setPrefs((p) => ({ barKg: { ...p.barKg, [item.exerciseId]: kg } }))
   const [rirFor, setRirFor] = useState<number | null>(null)
   const menu = useRef<HTMLDialogElement>(null)
   const check = useRef<HTMLButtonElement>(null)
@@ -140,13 +141,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const patchSet = (i: number, p: Partial<WorkSet>) => patch((it) => ({ ...it, workSets: it.workSets.map((w, j) => (j === i ? { ...w, ...p } : w)) }))
   async function complete(i: number, p: Partial<WorkSet>) {
     setRirFor(null)
-    const warm = item.workSets[i].type === 'calentamiento'
-    const lastOne = s.items.every((it, n) => it.workSets.every((w, j) => w.completedAt || (n === cur && j === i)))
-    const at = new Date().toISOString()
-    // En superserie se pasa al compañero sin descansar; el descanso llega al cerrar la ronda.
-    const hop = warm ? null : nextInGroup(s.items.map((it, n) => (n === cur ? { ...it, workSets: completeSet(it.workSets, i, p, at) } : it)), cur)
-    await patch((it) => ({ ...it, workSets: completeSet(it.workSets, i, p, at) }), warm ? undefined : lastOne || hop?.rest === false ? null : Date.now() + item.restSec * 1000)
-    if (hop && hop.to !== cur) onGo(hop.to)
+    const to = await finishSet(s.id, at, i, p)
+    if (to != null) onGo(to)
   }
 
   // La serie recién hecha es la que se recuerda: ahí se pregunta cuántas repeticiones más se podían.
@@ -276,7 +272,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
         {isBar && (
           <label className="field" style={{ marginTop: 12 }}>
             Peso de la barra
-            <select value={bar} onChange={(e) => void setPrefs({ barKg: { ...barKg, [item.exerciseId]: Number(e.target.value) } })}>
+            <select value={bar} onChange={(e) => void setBar(Number(e.target.value))}>
               {[5, 7.5, 10, 12.5, 15, 20, 25].map((n) => (
                 <option key={n} value={n}>
                   {n} kg
