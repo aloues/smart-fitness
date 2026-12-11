@@ -16,7 +16,12 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### Listo en la rama `s10/pendientes` (sale de la anterior), sin publicar
+### En la rama `s11/batido-e-importar`, sin publicar
+
+- La IA daba kcal y proteína sin carbohidratos ni grasas (visto en un batido real): el esquema de `analyze-meal` no los exigía. Corregido en el código; **falta desplegar la función**. Lo ya registrado así no cambia.
+- Importar: los ids salen del propio dato, así que el mismo archivo en dos teléfonos sin conexión ya no duplica; en Hevy la clave incluye la hora de fin, así que dos entrenos del mismo minuto se distinguen.
+
+### Publicado el 2026-12-11 (PR #7)
 
 - Agenda por mes, con un punto en los días que tienen algo.
 - Rutinas a medida: objetivo, con qué entrenas, días, tiempo y si empiezas. Reglas fijas, sin IA; se ven antes de guardar y se pueden poner en la agenda.
@@ -28,11 +33,11 @@ No necesita migración de Supabase. La base local pasa a la versión 9 (tabla `p
 
 **Sin probar:** un archivo real de Hevy o de Strong (el formato se armó con lo que documentan otros; las columnas se buscan por nombre), las fotos en un iPhone y el aviso en un calendario real.
 
-Revisado por Codex en 2 rondas; los dos arreglos de la última no tuvieron otra revisión. Quedan dos casos raros: importar el mismo archivo sin conexión en dos teléfonos duplica esos entrenos (se prefirió a que «Deshacer» en uno borre los del otro), y dos entrenos que empezaron en el mismo minuto, importados por separado, cuentan como uno.
+Revisado por Codex en 2 rondas; los dos arreglos de la última no tuvieron otra revisión. Efecto de los ids estables: «Deshacer» en un teléfono borra también lo que el otro importó del mismo archivo.
 
 **Faltan los avisos propios con la app cerrada.** Necesitan una tabla nueva, una función programada en Supabase, claves VAPID como secretos y un iPhone con la app instalada para probarlos: hace falta permiso del dueño.
 
-### Listo en la rama `s9/favoritas-y-programa`, sin publicar
+### Publicado el 2026-12-11 (PR #6)
 
 - Comidas favoritas: se guardan desde «Tu plato» o desde una comida del diario y se registran con un toque en «+», con deshacer. Usan los valores corregidos de cada alimento. Trae un ejemplo listo: batido de avena, plátano y algarrobina.
 - Rutinas listas: programa de 5 días (Pechito; Espalda y bíceps; Pierna y abs; Torso; Glúteos, isquios y abs) que se copia a las rutinas propias y, si se quiere, a la agenda cada semana. Añadirlo otra vez no duplica ni pisa lo editado.
@@ -172,7 +177,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. El dueño decide si se publican `s9` (PR #6) y `s10`.
+1. Publicar `s11` y desplegar `analyze-meal`.
 2. Google (inicio de sesión y calendario): el dueño crea el proyecto en Google Cloud. Antes hay que cambiar `delete_my_account()`.
 3. Avisos con la app cerrada, si el dueño aprueba la tabla, la función y las claves.
 4. Probar en iPhone, en dos dispositivos y con un archivo real de Hevy o Strong.

@@ -116,6 +116,9 @@ export function matchExercise(name: string, all: Exercise[]) {
 /** Qué hacer con cada nombre del archivo: un id, `nuevo:<músculo>` u `omitir`. */
 export type Choices = Record<string, string>
 
+/** El mismo dato da el mismo id en cualquier teléfono: importar dos veces sin conexión no duplica al sincronizar. 100 es el tope de la nube. */
+const stableId = (s: string) => [...`imp ${s}`].slice(0, 100).join('')
+
 /** Claves de los entrenos que ya se trajeron. */
 export const importedKeys = async () => new Set((await db.sessions.toArray()).map((s) => s.imported))
 
@@ -128,7 +131,9 @@ export const saveWorkouts = (csv: CsvImport, choices: Choices, unit: 'kg' | 'lb'
     const target = (name: string) => {
       const c = choices[name] ?? 'omitir'
       if (!c.startsWith('nuevo:')) return byId.get(c)
-      if (!made.has(name)) made.set(name, { id: crypto.randomUUID(), name, muscle: c.slice(6) || 'Sin grupo', equipment: 'Sin especificar', incrementKg: 2.5, custom: true })
+      const id = stableId(name)
+      if (byId.has(id)) return byId.get(id)
+      if (!made.has(name)) made.set(name, { id, name, muscle: c.slice(6) || 'Sin grupo', equipment: 'Sin especificar', incrementKg: 2.5, custom: true })
       return made.get(name)
     }
     const sessions: Session[] = []
@@ -152,7 +157,7 @@ export const saveWorkouts = (csv: CsvImport, choices: Choices, unit: 'kg' | 'lb'
       }
       if (!items.length) continue
       const endedAt = w.minutes ? new Date(+start + w.minutes * 6e4).toISOString() : null
-      sessions.push({ id: crypto.randomUUID(), imported: w.key, routineId: null, name: w.name, localDate: w.date, startedAt: at, endedAt, status: 'terminada', items, restEndAt: null })
+      sessions.push({ id: stableId(w.key), imported: w.key, routineId: null, name: w.name, localDate: w.date, startedAt: at, endedAt, status: 'terminada', items, restEndAt: null })
     }
     const used = new Set(sessions.flatMap((s) => s.items.map((i) => i.exerciseId)))
     const fresh = [...made.values()].filter((e) => used.has(e.id))

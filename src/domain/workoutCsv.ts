@@ -10,7 +10,7 @@ export interface CsvSet {
   rir: number | null
 }
 export interface CsvWorkout {
-  /** Reconoce el entreno al importar otra vez: la app y su inicio. Sin el título, que se puede renombrar. */
+  /** Reconoce el entreno al importar otra vez: la app, su inicio y (Hevy, que no da segundos) su fin. Sin el título, que se puede renombrar. */
   key: string
   name: string
   date: string // YYYY-MM-DD, tal como lo escribió la otra app
@@ -130,12 +130,13 @@ export function readWorkouts(text: string): CsvImport {
     if (!reps || !Number.isInteger(reps)) continue
     counted.add(name)
     const title = short(r[c.title] || 'Entreno')
-    const start = `${r[c.date]}|${title}`
+    const start = `${r[c.date]}|${hevy ? r[c.end] : ''}|${title}`
     let w = byStart.get(start)
     if (!w) {
       const end = hevy ? parseWhen(r[c.end] ?? '') : null
       const span = end ? (Date.parse(`${end.date}T${end.time}`) - Date.parse(`${when.date}T${when.time}`)) / 6e4 : null
-      byStart.set(start, (w = { key: `${hevy ? 'hevy' : 'strong'} ${short(r[c.date])}`, name: title, ...when, minutes: hevy ? (span && span > 0 ? span : null) : minutesOf(r[c.end]), items: [] }))
+      const key = `${hevy ? 'hevy' : 'strong'} ${short(r[c.date])}${end ? ` a ${end.date} ${end.time}` : ''}`
+      byStart.set(start, (w = { key, name: title, ...when, minutes: hevy ? (span && span > 0 ? span : null) : minutesOf(r[c.end]), items: [] }))
     }
     if (w.items.reduce((n, i) => n + i.sets.length, 0) >= MAX_SETS) {
       bad++
@@ -146,6 +147,13 @@ export function readWorkouts(text: string): CsvImport {
     if (!item) w.items.push((item = { name, sets: [], ...(group && { group }) }))
     const rpe = num(r[c.rpe])
     item.sets.push({ type: TYPES[kind] ?? 'efectiva', weight: num(r[weight]), reps, rir: rpe != null && rpe >= 5 && rpe <= 10 ? Math.round(10 - rpe) : null })
+  }
+  // Si aun así dos coinciden, se numeran: cada uno necesita su propio id.
+  const times = new Map<string, number>()
+  for (const w of byStart.values()) {
+    const n = (times.get(w.key) ?? 0) + 1
+    times.set(w.key, n)
+    if (n > 1) w.key += ` #${n}`
   }
   return { app: hevy ? 'Hevy' : 'Strong', unit, workouts: [...byStart.values()], timed: [...seen].filter((n) => !counted.has(n)), bad }
 }

@@ -24,7 +24,8 @@ const SCHEMA = {
       items: {
         type: 'OBJECT',
         properties: { name: { type: 'STRING' }, grams: { type: 'NUMBER' }, kcal: n, protein_g: n, carbs_g: n, fat_g: n, confidence: { type: 'NUMBER' } },
-        required: ['name', 'grams', 'confidence'],
+        // Los cuatro macros son obligatorios (pueden ser null): si son opcionales, el modelo se salta algunos.
+        required: ['name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'confidence'],
       },
     },
   },
