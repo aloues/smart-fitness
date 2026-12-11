@@ -95,6 +95,12 @@ main { flex: 1; min-width: 0; padding: calc(env(safe-area-inset-top) + 14px) 16p
 .acciones > * { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; font-size: .9rem; text-align: center; text-decoration: none; cursor: pointer; border-radius: 16px; }
 .acciones i { width: 62px; height: 62px; border-radius: 20px; background: var(--sup2); display: grid; place-items: center; }
 .acciones input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.favoritas { margin-top: 22px; }
+.favoritas-cab { display: grid; gap: 6px; }
+.card .ej { padding-inline: 0; }
+.ya { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.inline-edit.alto > .btn:only-of-type { grid-column: 1 / -1; }
+.fila-fav { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
 .acciones label:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
 
 /* Piezas comunes */
@@ -222,6 +228,9 @@ input[type='number']::-webkit-inner-spin-button { display: none; }
 .ing { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 8px 0; }
 .dos { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .inline-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: end; grid-column: 1 / -1; }
+/* Con un texto largo que escribir: el campo ocupa la fila y los botones van debajo. */
+.inline-edit.alto { grid-template-columns: 1fr 1fr; gap: 10px; }
+.inline-edit.alto .field { grid-column: 1 / -1; }
 .riel { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--c) 26%, var(--bg)); overflow: hidden; }
 .riel i { display: block; height: 100%; border-radius: 6px; background: var(--c); transform-origin: left; transform: scaleX(var(--v)); transition: transform .5s var(--out); }
 .nutri { display: grid; gap: 5px; }

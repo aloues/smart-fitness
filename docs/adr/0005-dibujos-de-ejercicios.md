@@ -14,7 +14,7 @@ El dueño pidió fotos por ejercicio para reconocer cuál es cuál, y también q
 | `hasaneyldrm/exercises-dataset` | Descartada: los dibujos son de Gym visual, no libres |
 | wger | Descartada: licencias mezcladas por imagen y catálogo incompleto |
 | Fotos generadas con IA | Descartada: una postura mal dibujada enseña mal el ejercicio |
-| **Workout Guide** (Bryl Lim, sobre Everkinetic) | Elegida: CC BY-SA 4.0 clara y cubre los 60 ejercicios |
+| **Workout Guide** (Bryl Lim, sobre Everkinetic) | Elegida: CC BY-SA 4.0 clara y cubre los 60 ejercicios (114 desde el 2026-12-11) |
 
 ## Decisión
 

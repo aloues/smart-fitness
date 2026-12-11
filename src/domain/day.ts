@@ -7,6 +7,9 @@ import { toHHMM, toMin } from './schedule'
 /** Hora habitual de cada comida: solo ordena lo que no tiene hora conocida, nunca se muestra como dato. */
 const USUAL: Record<MealType, number> = { desayuno: 480, almuerzo: 780, snack: 1020, cena: 1200 }
 
+/** Comida que toca según la hora. */
+export const mealByHour = (h: number): MealType => (h < 11 ? 'desayuno' : h < 16 ? 'almuerzo' : h < 19 ? 'snack' : 'cena')
+
 export type Entry =
   | { kind: 'comida'; key: string; at: number; time: string | null; mealType: MealType; items: MealItem[] }
   | { kind: 'falta'; key: string; at: number; mealType: MealType }

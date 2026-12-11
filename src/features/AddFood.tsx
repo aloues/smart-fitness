@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Camera, Check, ChevronUp, MessageSquareText, Plus, ScanBarcode, Search, X } from 'lucide-react'
+import { Camera, Check, ChevronUp, MessageSquareText, Plus, ScanBarcode, Search, Trash2, X } from 'lucide-react'
+import { FavoriteText, SaveFavorite } from '../components/Favorite'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { toast } from '../components/Toast'
-import { db, MEAL_TYPES, type Food, type MealItem, type MealType } from '../data/db'
+import { db, favorites, foodLabel, MEAL_TYPES, type Favorite, type Food, type MealItem } from '../data/db'
+import { IDEA, listFavorites, saveIdea } from '../data/favorites'
 import { matchOwnFood, type AiItem } from '../domain/aiMeal'
 import type { Product } from '../domain/barcode'
-import { rankFoods } from '../domain/day'
-import { progress, scale, sum, type Nutrients } from '../domain/nutrition'
+import { mealByHour, rankFoods } from '../domain/day'
+import { progress, scale, sum, times, type Nutrients } from '../domain/nutrition'
 import { toHHMM } from '../domain/schedule'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
@@ -28,9 +30,6 @@ const MODES = [
   { id: 'texto', label: 'Describir', Icon: MessageSquareText },
   { id: 'buscar', label: 'Buscar', Icon: Search },
 ] as const
-
-/** Comida sugerida según la hora. */
-const mealByHour = (h: number): MealType => (h < 11 ? 'desayuno' : h < 16 ? 'almuerzo' : h < 19 ? 'snack' : 'cena')
 
 /** Tu plato: se juntan alimentos de una foto, un texto o la lista propia, y se guarda una sola vez. */
 export function AddFood() {
@@ -59,12 +58,14 @@ export function AddFood() {
     const [foods, items] = await Promise.all([db.foods.toArray(), db.mealItems.toArray()])
     return { foods, items }
   }, [])
+  const favs = useLiveQuery(listFavorites, [])
   const foods = data?.foods ?? []
   const q = query.trim().toLowerCase()
+  const shownFavs = (favs ?? []).filter((f) => `${f.name} ${f.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(q))
   const matches = data ? rankFoods(foods, data.items, mealType).filter(({ food: f }) => `${f.name} ${f.brand ?? ''}`.toLowerCase().includes(q)) : []
 
   const add = (food: Food, grams: number) =>
-    setPlate((p) => [...p, { key: crypto.randomUUID(), foodId: food.id, name: food.brand ? `${food.name} (${food.brand})` : food.name, per100: food, grams: String(grams), step: food.servingG ? Math.round(food.servingG) : 10, note: food.servingG ? `1 porción son ${Math.round(food.servingG)} g` : undefined }])
+    setPlate((p) => [...p, { key: crypto.randomUUID(), foodId: food.id, name: foodLabel(food), per100: food, grams: String(grams), step: food.servingG ? Math.round(food.servingG) : 10, note: food.servingG ? `1 porción son ${Math.round(food.servingG)} g` : undefined }])
   const addAi = (items: AiItem[]) => {
     setPlate((p) => [
       ...p,
@@ -75,9 +76,18 @@ export function AddFood() {
     ])
     setOpen(true)
   }
+  const addFavorite = (f: Favorite) => {
+    setPlate((p) => [...p, ...f.items.map((i) => ({ key: crypto.randomUUID(), foodId: i.foodId, name: i.name, per100: i, grams: String(i.grams), step: 10 }))])
+    setOpen(true)
+  }
+  const dropFavorite = async (f: Favorite) => {
+    await favorites.delete(f.id)
+    toast(`Favorita eliminada: ${f.name}`, () => favorites.put(f))
+  }
+  const keepIdea = async () => toast(`Favorita guardada: ${IDEA.name}`, await saveIdea())
   const closeForm = () => (setCreating(null), setDraft(null), setFixing(null))
   const created = (f: Food) => (closeForm(), setQuery(''), add(f, Math.round(f.servingG ?? 100)), setOpen(true))
-  const fixed = (f: Food) => (closeForm(), setPlate((p) => p.map((s) => (s.foodId === f.id ? { ...s, per100: f, name: f.brand ? `${f.name} (${f.brand})` : f.name } : s))))
+  const fixed = (f: Food) => (closeForm(), setPlate((p) => p.map((s) => (s.foodId === f.id ? { ...s, per100: f, name: foodLabel(f) } : s))))
 
   const leave = () => (fresh ? navigate(`/nutricion?fecha=${date}`) : navigate(-1))
   const rows = plate.map((s) => {
@@ -135,6 +145,37 @@ export function AddFood() {
             <span className="sr-only">Buscar en mis alimentos</span>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en mis alimentos" enterKeyHint="search" style={{ background: 'var(--card)' }} />
           </label>
+          {favs && (favs.length ? shownFavs.length > 0 : !q) && (
+            <section className="favoritas-cab" aria-label="Favoritas">
+              <h2>Favoritas</h2>
+              <ul className="list">
+                {shownFavs.map((f) => (
+                  <li key={f.id} className="fila-fav">
+                    <button className="list-row pick" onClick={() => addFavorite(f)} aria-label={`Poner ${f.name} en el plato`}>
+                      <FavoriteText fav={f} />
+                      <span className="icon-btn lleno" aria-hidden>
+                        <Plus size={20} />
+                      </span>
+                    </button>
+                    <button className="icon-btn" onClick={() => void dropFavorite(f)} aria-label={`Eliminar la favorita ${f.name}`}>
+                      <Trash2 size={18} aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {favs.length === 0 && (
+                <>
+                  <p className="muted small">Guarda lo que comes seguido y regístralo con un toque desde «+». Arma un plato y pulsa «Guardar como favorita», o empieza con este:</p>
+                  <div className="list-row">
+                    <FavoriteText fav={IDEA} />
+                    <button className="btn" onClick={() => void keepIdea()} aria-label={`Guardar ${IDEA.name} como favorita`}>
+                      Guardar
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
           {data && matches.length === 0 && <p className="muted">{foods.length ? 'Ningún alimento tuyo se llama así. Puedes crearlo abajo.' : 'Todavía no tienes alimentos guardados. Crea el primero o usa una foto.'}</p>}
           <ul className="list">
             {matches.slice(0, 60).map(({ food: f, grams }) => {
@@ -246,6 +287,7 @@ export function AddFood() {
               </div>
             </>
           )}
+          {open && valid && <SaveFavorite where="este plato" items={rows.map(({ s, g }) => ({ foodId: s.foodId, name: s.name, grams: g!, ...times(s.per100, 1) }))} />}
           <button className="btn primary block" disabled={!valid || looking} onClick={() => void save()}>
             {looking ? 'Buscando alimentos…' : `Guardar ${mealLabel(mealType).toLowerCase()}`}
           </button>

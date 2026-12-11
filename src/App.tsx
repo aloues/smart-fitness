@@ -7,6 +7,7 @@ import { Settings } from './features/Settings'
 import { Training } from './features/training/Training'
 import { SessionScreen } from './features/training/Session'
 import { Summary } from './features/training/Summary'
+import { Program } from './features/training/Program'
 import { RoutineEdit } from './features/training/RoutineEdit'
 import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
 import { Agenda } from './features/agenda/Agenda'
@@ -132,6 +133,7 @@ function Screens() {
           <Route path="/entrenar/sesion" element={<SessionScreen />} />
           <Route path="/entrenar/resumen/:id" element={<Summary />} />
           <Route path="/entrenar/rutina/:id" element={<RoutineEdit />} />
+          <Route path="/entrenar/programa" element={<Program />} />
           <Route path="/entrenar/ejercicios" element={<ExerciseLibrary />} />
           <Route path="/entrenar/ejercicio/:id" element={<ExerciseHistory />} />
           <Route path="/agenda" element={<Agenda />} />

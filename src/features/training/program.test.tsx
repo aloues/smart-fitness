@@ -1,0 +1,73 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, it } from 'vitest'
+import App from '../../App'
+import { occurrencesOn } from '../../data/agenda'
+import { db } from '../../data/db'
+import { SEED_EXERCISES } from '../../data/exercises'
+import { addProgram, PROGRAM } from '../../data/programs'
+import { endSession, patchItems, startSession } from '../../data/training'
+
+beforeEach(async () => {
+  cleanup()
+  await Promise.all(db.tables.map((t) => t.clear()))
+  await db.exercises.bulkAdd(SEED_EXERCISES)
+})
+
+it('cada ejercicio del programa existe y ninguno se repite el mismo día', () => {
+  const ids = new Set(SEED_EXERCISES.map((e) => e.id))
+  for (const p of PROGRAM) {
+    expect(p.items.filter((i) => !ids.has(i.exerciseId))).toEqual([])
+    expect(new Set(p.items.map((i) => i.exerciseId)).size).toBe(p.items.length)
+    expect(p.items.every((i) => i.targetRir === 2 && i.repMin <= i.repMax)).toBe(true)
+  }
+})
+
+it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos', async () => {
+  const u = userEvent.setup()
+  window.location.hash = '#/entrenar/programa'
+  render(<App />)
+  await u.click(await screen.findByRole('button', { name: 'Añadir Pechito' }))
+  await u.click(await screen.findByRole('button', { name: 'Añadir las 4 que faltan' }))
+  await u.click(await screen.findByRole('button', { name: 'Añadir a la agenda' }))
+  await expect.poll(() => db.events.count()).toBe(5)
+  const next = (wd: number) => Array.from({ length: 14 }, (_, i) => new Date(Date.now() + i * 864e5)).find((d) => (d.getDay() + 6) % 7 === wd)!.toLocaleDateString('en-CA')
+  expect((await occurrencesOn(next(0))).map((o) => o.ev.title)).toEqual(['Pechito'])
+  expect(await occurrencesOn(next(6))).toEqual([])
+
+  await u.click(await screen.findByRole('link', { name: 'Ir a entrenar' }))
+  // Sin historial van en el orden de la semana.
+  const start = await screen.findAllByRole('button', { name: /^Iniciar / })
+  expect(start.map((b) => b.getAttribute('aria-label'))).toEqual(PROGRAM.map((p) => `Iniciar ${p.name}`))
+  await u.click(start[0])
+  expect(await screen.findByLabelText('Peso serie 1 (kg)')).toHaveValue('45')
+  const s = (await db.sessions.toArray())[0]
+  expect(s.items.slice(0, 4).map((i) => [i.workSets[0].weightKg, i.workSets[0].reps])).toEqual([[45, 10], [20, 10], [12, 10], [null, null]])
+})
+
+it('el peso inicial solo vale la primera vez', async () => {
+  await addProgram(['prog5-pechito'])
+  const routine = (await db.routines.get('prog5-pechito'))!
+  const s = await startSession(routine)
+  await patchItems(s.id, (items) => items.map((i) => ({ ...i, workSets: i.workSets.map((w) => ({ ...w, weightKg: 50, reps: 8, completedAt: '2026-12-11T10:00:00Z' })) })))
+  await endSession(s.id, 'terminada')
+  expect((await startSession(routine)).items[0].workSets[0]).toMatchObject({ weightKg: 50, reps: 8 })
+})
+
+it('volver a añadir no duplica ni pisa lo editado, y el peso inicial acepta decimales', async () => {
+  const u = userEvent.setup()
+  await addProgram(['prog5-pechito'])
+  window.location.hash = '#/entrenar/rutina/prog5-pechito'
+  render(<App />)
+  const kg = (await screen.findAllByLabelText('Inicio, kg'))[1]
+  expect(kg).toHaveValue('20')
+  await u.clear(kg)
+  await u.type(kg, 'x')
+  expect(screen.getByRole('button', { name: 'Guardar rutina' })).toBeDisabled()
+  await u.clear(kg)
+  await u.type(kg, '22,5')
+  await u.click(screen.getByRole('button', { name: 'Guardar rutina' }))
+  await screen.findByRole('button', { name: 'Iniciar Pechito' })
+  expect(await addProgram(PROGRAM.map((p) => p.id))).toHaveLength(4)
+  expect((await db.routines.get('prog5-pechito'))!.items[1].weightKg).toBe(22.5)
+})

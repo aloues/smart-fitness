@@ -22,8 +22,13 @@ it('la biblioteca se busca sin tildes, se filtra por músculo y equipo, y abre l
   window.location.hash = '#/entrenar/ejercicios'
   render(<App />)
   await u.type(await screen.findByRole('searchbox', { name: 'Buscar ejercicio' }), 'jalon')
-  expect(screen.getAllByRole('link', { name: /Jalón/ })).toHaveLength(2)
+  expect(screen.getAllByRole('link', { name: /Jalón/ })).toHaveLength(3)
   expect(screen.queryByRole('link', { name: /Sentadilla/ })).not.toBeInTheDocument()
+
+  // Por el nombre que se usa en el gimnasio, aunque la app lo llame de otra forma.
+  await u.clear(screen.getByRole('searchbox'))
+  await u.type(screen.getByRole('searchbox'), 'peck deck')
+  expect(screen.getAllByRole('link', { name: /Aperturas en máquina/ })).toHaveLength(1)
 
   await u.clear(screen.getByRole('searchbox'))
   await u.selectOptions(screen.getByLabelText('Músculo'), 'Espalda')

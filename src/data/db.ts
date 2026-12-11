@@ -59,6 +59,8 @@ export interface RoutineItem {
   repMax: number
   restSec: number
   targetRir: number | null
+  /** Peso con el que empezar la primera vez; después manda lo que se hizo. */
+  weightKg?: number | null
   /** Ejercicios con el mismo grupo se alternan como superserie. */
   group?: string
 }
@@ -109,6 +111,14 @@ export interface Prefs {
 export interface Note {
   id: `nota:${string}` // nota:<ejercicio>
   text: string
+}
+
+/** Comida que se repite: sus alimentos con los valores de cuando se guardó. Una fila por favorita. */
+export interface Favorite {
+  id: `fav:${string}`
+  name: string
+  items: ({ foodId: string; name: string; grams: number } & Nutrients)[] // valores por 100 g
+  createdAt: string
 }
 
 /** Opción elegida para una comida de un día. Una fila por elección: dos teléfonos no se pisan. */
@@ -226,6 +236,7 @@ export function createDb() {
   db.version(6).stores({ outbox: 'key' })
   // La biblioteca creció y ahora trae músculos de apoyo; lo creado por la persona no se toca.
   db.version(7).upgrade((tx) => tx.table('exercises').bulkPut(SEED_EXERCISES))
+  db.version(8).upgrade((tx) => tx.table('exercises').bulkPut(SEED_EXERCISES)) // 60 → 114 ejercicios
   db.on('populate', (tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
 
   db.use({
@@ -319,6 +330,7 @@ export function createDb() {
 export const db = createDb()
 export const prefs = db.table<Prefs, 'prefs'>('profile')
 export const notes = db.table<Note, string>('profile')
+export const favorites = db.table<Favorite, string>('profile')
 export const planPicks = db.table<PlanPick, string>('profile')
 export const boughtItems = db.table<Bought, string>('profile')
 export const checkIns = db.table<CheckInLog, string>('profile')
@@ -326,6 +338,9 @@ export const checkIns = db.table<CheckInLog, string>('profile')
 export const pendingEntries = () => db.outbox.where('key').below('|')
 
 export const goalFor = (date: string) => db.goals.where('validFrom').belowOrEqual(date).last()
+
+/** Nombre con su marca, como se lee en el diario. */
+export const foodLabel = (f: Food) => (f.brand ? `${f.name} (${f.brand})` : f.name)
 
 export async function logFood(food: Food, grams: number, mealType: MealType, localDate: string, extra?: Pick<MealItem, 'plan'>) {
   const item: MealItem = {
@@ -335,7 +350,7 @@ export async function logFood(food: Food, grams: number, mealType: MealType, loc
     localDate,
     mealType,
     foodId: food.id,
-    foodName: food.brand ? `${food.name} (${food.brand})` : food.name,
+    foodName: foodLabel(food),
     grams,
     createdAt: new Date().toISOString(),
   }

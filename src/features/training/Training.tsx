@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Pencil, Play, Plus } from 'lucide-react'
+import { ChevronRight, ClipboardList, Pencil, Play, Plus } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db, type Routine, type Session } from '../../data/db'
@@ -29,7 +29,7 @@ export function Training() {
   const { active, done, names } = data
   const last = (id: string) => done.find((s) => s.routineId === id)
   // Primero la rutina que lleva más tiempo sin hacerse: es la que toca.
-  const routines = [...data.routines].sort((a, b) => (last(a.id)?.startedAt ?? '').localeCompare(last(b.id)?.startedAt ?? ''))
+  const routines = [...data.routines].sort((a, b) => (last(a.id)?.startedAt ?? '').localeCompare(last(b.id)?.startedAt ?? '') || a.updatedAt.localeCompare(b.updatedAt))
 
   const start = async (routineId: string | null) => {
     await startSession(routineId ? ((await db.routines.get(routineId)) ?? null) : null)
@@ -57,7 +57,7 @@ export function Training() {
         </section>
       )}
 
-      {routines.length === 0 && <p className="notice">Aún no tienes rutinas. Crea una o empieza un entreno libre y añade ejercicios sobre la marcha.</p>}
+      {routines.length === 0 && <p className="notice">Aún no tienes rutinas. Añade las que ya están listas, crea una tuya o empieza un entreno libre.</p>}
       {routines.map((r) => {
         const l = last(r.id)
         return (
@@ -97,6 +97,9 @@ export function Training() {
           Entreno libre
         </button>
       </div>
+      <Link className={`btn block${routines.length ? '' : ' primary'}`} to="/entrenar/programa">
+        <ClipboardList size={18} aria-hidden /> Rutinas listas para 5 días
+      </Link>
 
       <section className="card">
         <h2>Historial</h2>

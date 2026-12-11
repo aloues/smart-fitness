@@ -39,12 +39,14 @@ export async function lastSetsFor(exerciseId: string): Promise<WorkSet[] | null>
 
 /** Arma un ejercicio de sesión con pesos/reps precargados de la última vez (sin marcar como hechos). */
 export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exerciseId'>): Promise<SessionItem> {
+  const { weightKg: startKg = null, ...rest } = plan // el peso inicial es de este ejercicio: no pasa a otro al cambiarlo
   const last = (await lastSetsFor(ex.id))?.filter((w) => w.type !== 'calentamiento') ?? []
   const workSets: WorkSet[] = Array.from({ length: plan.sets }, (_, i) => {
     const prev = last[i] ?? last.at(-1)
-    return { type: 'efectiva', weightKg: prev?.weightKg ?? null, reps: prev?.reps ?? null, rir: null, completedAt: null }
+    const start = prev ?? { weightKg: startKg, reps: startKg == null ? null : plan.repMax }
+    return { type: 'efectiva', weightKg: start.weightKg, reps: start.reps, rir: null, completedAt: null }
   })
-  return { ...plan, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, perSide: ex.perSide, assist: ex.assist, workSets }
+  return { ...rest, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, perSide: ex.perSide, assist: ex.assist, workSets }
 }
 
 /** Solo una sesión activa: si ya hay una, se devuelve esa. */

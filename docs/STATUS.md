@@ -16,6 +16,17 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### Listo en la rama `s9/favoritas-y-programa`, sin publicar
+
+- Comidas favoritas: se guardan desde «Tu plato» o desde una comida del diario y se registran con un toque en «+», con deshacer. Usan los valores corregidos de cada alimento. Trae un ejemplo listo: batido de avena, plátano y algarrobina.
+- Rutinas listas: programa de 5 días (Pechito; Espalda y bíceps; Pierna y abs; Torso; Glúteos, isquios y abs) que se copia a las rutinas propias y, si se quiere, a la agenda cada semana. Añadirlo otra vez no duplica ni pisa lo editado.
+- Peso de inicio por ejercicio en cada rutina: solo vale la primera vez; después manda lo último que se hizo.
+- 54 ejercicios más (114), con dibujo e indicaciones, y búsqueda por los nombres de gimnasio.
+
+No necesita migración. La leche light del ejemplo usa valores genéricos (USDA, 1 % de grasa): hay que corregirlos con la etiqueta.
+
+**Google:** no está hecho ni el inicio de sesión con Google ni la conexión con Google Calendar. Los dos necesitan que el dueño cree un proyecto en Google Cloud. Hoy el calendario se pasa con archivos .ics. Antes de activar el inicio con Google hay que cambiar `delete_my_account()`, que exige haber entrado con contraseña en el último minuto.
+
 ### Publicado el 2026-12-11 (segunda tanda)
 
 Migración `20261211210000_consents.sql` aplicada por el dueño en el editor SQL, función `analyze-meal` versión 3 y PR #4 en `main` (incluye #2 y #3). Comprobado después: tabla, reglas y 33 registros intactos; la función rechaza a quien no tiene sesión; la web abre en Chromium y WebKit sin errores.
@@ -84,7 +95,7 @@ Para ver los prototipos: `npx vite --port 5199` y abrir `/prototypes/a.html` o `
 
 | Qué | Backlog | Evidencia |
 |---|---|---|
-| Biblioteca de 60 ejercicios en español + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
+| Biblioteca de 114 ejercicios en español, con los nombres de gimnasio en el buscador («peck deck») + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
 | Rutinas: crear, editar, reordenar, series/reps/descanso/RIR, eliminar | G-03 | `src/features/training/training.test.tsx` |
 | Sesión activa que sobrevive al cerrar la app; añadir/quitar/reordenar ejercicios | G-04, G3 | prueba de flujo |
 | Series por tipo, kg, reps, RIR; precarga de la última sesión (1 toque) | G-05 | prueba + Chrome |
