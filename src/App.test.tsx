@@ -29,7 +29,7 @@ it('flujo: metas → crear alimento → registrar → Hoy muestra restante, y se
   await u.type(screen.getByLabelText('Proteína (g)'), '70')
   await u.click(screen.getByRole('button', { name: 'Guardar alimento' }))
 
-  const qty = screen.getByLabelText('Cantidad (g)')
+  const qty = await screen.findByLabelText('Cantidad (g)')
   await u.clear(qty)
   await u.type(qty, '150')
   await u.click(screen.getByRole('button', { name: 'Guardar' }))

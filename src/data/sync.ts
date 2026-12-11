@@ -1,18 +1,17 @@
 // Sincronización con la nube: el teléfono es la fuente principal (funciona sin internet);
 // cada cambio local se anota en una "bandeja de salida" y se sube cuando hay sesión.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import Dexie, { type Table, type Transaction } from 'dexie'
-import { db } from './db'
+import Dexie, { liveQuery, type Table } from 'dexie'
+import { db, LEGACY_OUTBOX, outboxVersion, pendingEntries, remoteTx, SYNCED } from './db'
+import { SEED_EXERCISES } from './exercises'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 export const cloud: SupabaseClient | null = url && key ? createClient(url, key) : null
 
-export const SYNCED = ['foods', 'mealItems', 'waterLogs', 'goals', 'exercises', 'routines', 'sessions', 'events', 'bodyMetrics', 'profile'] as const
 type Tbl = (typeof SYNCED)[number]
 type Row = { tbl: Tbl; id: string; data: unknown; updated_at?: string }
 
-const OUTBOX = 'sf-outbox'
 export const OWNER = 'sf-owner'
 const LINKED = 'sf-linked' // la primera vinculación terminó para esta cuenta
 const FULL = 'sf-full-pull' // última relectura completa
@@ -20,48 +19,22 @@ const pullKey = (uid: string) => `sf-pull-${uid}`
 const PAGE = 1000
 const OVERLAP_MS = 2 * 60_000 // se vuelve a leer lo de los últimos 2 min por si una escritura confirmó tarde
 
-// Bandeja: "tabla|id" → versión única de la edición ("u:…" guardar, "d:…" borrar).
-// Única para que otra pestaña no confunda una edición nueva con la que ya subió.
-type Outbox = Record<string, string | number>
-const readOutbox = (): Outbox => JSON.parse(localStorage.getItem(OUTBOX) ?? '{}')
-const writeOutbox = (o: Outbox) => localStorage.setItem(OUTBOX, JSON.stringify(o))
-export const pendingCount = () => Object.keys(readOutbox()).length
-const version = (op: 'u' | 'd') => `${op}:${crypto.randomUUID()}`
-
-// Transacciones que aplican lo descargado: sus cambios no se vuelven a subir.
-const remoteTx = new WeakSet<Transaction>()
-let onLocalChange: (() => void) | null = null
-
-function enqueue(tx: Transaction, op: 'u' | 'd', tbl: Tbl, id: unknown, obj?: { custom?: boolean }) {
-  if (remoteTx.has(tx) || id == null) return
-  if (tbl === 'exercises' && obj && obj.custom === false) return // la biblioteca base ya viene en cada instalación
-  const o = readOutbox()
-  o[`${tbl}|${id}`] = version(op)
-  writeOutbox(o)
-  onLocalChange?.()
-}
-
+export const pendingCount = () => pendingEntries().count()
 const table = (t: Tbl) => db.table(t) as Table<Record<string, unknown>, string>
-
-for (const t of SYNCED) {
-  const tb = table(t)
-  const pk = tb.schema.primKey.keyPath as string
-  tb.hook('creating', (_k, obj, tx) => enqueue(tx, 'u', t, obj[pk], obj))
-  tb.hook('updating', (_m, k, obj, tx) => enqueue(tx, 'u', t, k, obj))
-  tb.hook('deleting', (k, _obj, tx) => enqueue(tx, 'd', t, k))
-}
 
 /** Aplica lo descargado. Sin `force`, lo que tiene cambios locales pendientes se respeta (se subirá después). */
 export async function applyRemote(rows: Row[], force = false) {
-  await db.transaction('rw', SYNCED.map((t) => db.table(t)), async () => {
-    remoteTx.add(Dexie.currentTransaction)
-    const pending = force ? {} : readOutbox() // se lee dentro de la transacción: ve las ediciones ya anotadas
+  await db.transaction('rw', [...SYNCED, db.outbox], async () => {
+    remoteTx.add(Dexie.currentTransaction.idbtrans)
     for (const r of rows) {
-      if (!SYNCED.includes(r.tbl) || pending[`${r.tbl}|${r.id}`]) continue
+      const key = `${r.tbl}|${r.id}`
+      if (!SYNCED.includes(r.tbl) || (!force && await db.outbox.get(key))) continue
       const data = r.data as Record<string, unknown> | null
       const pk = table(r.tbl).schema.primKey.keyPath as string
       if (data == null) await table(r.tbl).delete(r.id)
-      else if (String(data[pk]) === r.id) await table(r.tbl).put(data) // fila mal formada: se ignora en vez de bloquear la descarga
+      else if (String(data[pk]) === r.id) await table(r.tbl).put(data)
+      else continue
+      if (force) await db.outbox.delete(key)
     }
   })
 }
@@ -89,8 +62,8 @@ export function syncNow(): Promise<void> {
 }
 
 class AccountChanged extends Error {}
-async function currentUid() {
-  const { data } = await cloud!.auth.getSession()
+async function currentUid(client = cloud!) {
+  const { data } = await client.auth.getSession()
   return data.session?.user.id
 }
 
@@ -123,15 +96,18 @@ async function doSync() {
   if (!cloud) return
   const uid = await currentUid()
   if (!uid) return setState({ status: 'sin-cuenta' })
-  const owner = localStorage.getItem(OWNER)
-  if (owner && owner !== uid)
-    return setState({ status: 'otra-cuenta', message: 'Este dispositivo tiene datos de otra cuenta.' })
-  // El dueño se reserva antes de bajar nada: si algo falla a mitad, los datos ya tienen dueño.
-  if (!owner) localStorage.setItem(OWNER, uid)
-  // Dispositivos vinculados con la versión anterior (tenían dueño y cursor, pero no esta marca).
-  else if (!localStorage.getItem(LINKED) && localStorage.getItem(pullKey(uid))) localStorage.setItem(LINKED, uid)
-  setState({ status: 'sincronizando' })
   try {
+    // La reserva en IndexedDB también protege navegadores sin Web Locks.
+    const owner = await db.transaction('rw', db.outbox, async () => {
+      const owner = (await db.outbox.get('|owner'))?.version ?? localStorage.getItem(OWNER) ?? uid
+      await db.outbox.put({ key: '|owner', version: owner })
+      return owner
+    })
+    if (owner !== uid)
+      return setState({ status: 'otra-cuenta', message: 'Este dispositivo tiene datos de otra cuenta.' })
+    localStorage.setItem(OWNER, uid)
+    if (!localStorage.getItem(LINKED) && localStorage.getItem(pullKey(uid))) localStorage.setItem(LINKED, uid)
+    setState({ status: 'sincronizando' })
     if (localStorage.getItem(LINKED) !== uid) await link(uid)
     await upload(uid)
     // Cada 7 días se relee todo: recupera cualquier fila que el cursor se haya saltado.
@@ -162,44 +138,75 @@ async function link(uid: string) {
     for (const r of rows) remote.add(`${r.tbl}|${r.id}`)
     last = rows.at(-1)!.updated_at as string
   })
-  const local = new Set<string>()
-  for (const t of SYNCED) {
-    const tb = table(t)
-    const pk = tb.schema.primKey.keyPath as string
-    for (const r of await tb.toArray()) if (!(t === 'exercises' && r.custom === false)) local.add(`${t}|${r[pk]}`)
-  }
-  // Leer y escribir la bandeja sin esperas en medio: no se pierde una edición hecha durante el inventario.
-  // Lo que la nube ya tenía ganó al aplicarse arriba, así que su pendiente local se descarta.
-  const o = readOutbox()
-  for (const k of Object.keys(o)) if (remote.has(k)) delete o[k]
-  for (const k of local) if (!remote.has(k)) o[k] ??= version('u')
-  writeOutbox(o)
+  await db.transaction('rw', [...SYNCED, db.outbox], async () => {
+    for (const t of SYNCED) {
+      const tb = table(t)
+      const pk = tb.schema.primKey.keyPath as string
+      for (const row of await tb.toArray()) {
+        const key = `${t}|${row[pk]}`
+        if (!remote.has(key) && !(t === 'exercises' && row.custom === false) && !(await db.outbox.get(key))) {
+          await db.outbox.add({ key, version: outboxVersion('u') })
+        }
+      }
+    }
+  })
   if (last) localStorage.setItem(pullKey(uid), last)
   localStorage.setItem(FULL, String(Date.now()))
   localStorage.setItem(LINKED, uid)
 }
 
-async function upload(uid: string) {
-  const snapshot = readOutbox()
-  const keys = Object.keys(snapshot)
-  for (let i = 0; i < keys.length; i += 200) {
-    const chunk = keys.slice(i, i + 200)
-    const batch: Row[] = []
-    for (const k of chunk) {
-      const [tbl, id] = k.split(/\|(.*)/s) as [Tbl, string]
-      const row = await table(tbl).get(id)
-      const isDelete = typeof snapshot[k] === 'number' || String(snapshot[k]).startsWith('d:')
-      // Guardado que no existe: la transacción local se abortó; se descarta en vez de volverlo borrado remoto.
-      if (row || isDelete) batch.push({ tbl, id, data: row ?? null })
+const BATCH_ROWS = 200
+const BATCH_BYTES = 500_000
+const encoder = new TextEncoder()
+const seedIds = new Set(SEED_EXERCISES.map(({ id }) => id))
+
+export async function upload(uid: string, client = cloud!) {
+  const snapshot = await pendingEntries().toArray()
+  for (let i = 0; i < snapshot.length; i += BATCH_ROWS) {
+    const chunk = snapshot.slice(i, i + BATCH_ROWS)
+    const records = await db.transaction('r', [...SYNCED, db.outbox], async () => {
+      const current = await db.outbox.bulkGet(chunk.map((entry) => entry.key))
+      return Promise.all(chunk.map(async (entry, index) => {
+        if (current[index]?.version !== entry.version) return null
+        const separator = entry.key.indexOf('|')
+        const tbl = entry.key.slice(0, separator) as Tbl
+        const id = entry.key.slice(separator + 1)
+        const row = await table(tbl).get(id)
+        const isDelete = typeof entry.version === 'number' || entry.version.startsWith('d:')
+        const data = row || isDelete ? { tbl, id, data: row ?? null, user_id: uid } : null
+        return { entry, data: tbl === 'exercises' && (row?.custom === false || (!row && seedIds.has(id))) ? null : data }
+      }))
+    })
+    let batch: (Row & { user_id: string })[] = []
+    let confirmed: typeof chunk = []
+    let bytes = 2
+    async function flush() {
+      if (batch.length) {
+        if ((await currentUid(client)) !== uid) throw new AccountChanged()
+        const { error } = await client.from('records').upsert(batch)
+        if (error) throw error
+      }
+      await db.transaction('rw', db.outbox, async () => {
+        const keys = confirmed.map((entry) => entry.key)
+        const current = await db.outbox.bulkGet(keys)
+        await db.outbox.bulkDelete(keys.filter((_, index) => current[index]?.version === confirmed[index].version))
+      })
+      batch = []
+      confirmed = []
+      bytes = 2
     }
-    if (batch.length) {
-      const { error } = await cloud!.from('records').upsert(batch.map((b) => ({ ...b, user_id: uid })))
-      if (error) throw error
+    for (const record of records) {
+      if (!record) continue
+      const { entry, data } = record
+      if (data) {
+        const size = encoder.encode(JSON.stringify(data)).length
+        if (batch.length && bytes + 1 + size > BATCH_BYTES) await flush()
+        bytes += size + (batch.length ? 1 : 0)
+        batch.push(data)
+      }
+      confirmed.push(entry)
     }
-    // Se confirma por lote: si falla el siguiente, este no se vuelve a subir.
-    const now = readOutbox()
-    for (const k of chunk) if (now[k] === snapshot[k]) delete now[k]
-    writeOutbox(now)
+    if (confirmed.length) await flush()
   }
 }
 
@@ -210,7 +217,7 @@ async function upload(uid: string) {
 export async function signOutAndWipe(confirmLoss: (pending: number) => boolean) {
   if (!cloud) return
   await syncNow()
-  const pending = pendingCount()
+  const pending = await pendingCount()
   if (pending && !confirmLoss(pending)) return
   await cloud.auth.signOut({ scope: 'local' })
   await wipeLocal()
@@ -219,7 +226,7 @@ export async function signOutAndWipe(confirmLoss: (pending: number) => boolean) 
 /** Borra la base local y la bandeja; la app se recarga vacía (con la biblioteca base). */
 export async function wipeLocal() {
   await db.delete() // el dueño se suelta solo cuando ya no quedan datos
-  for (const k of Object.keys(localStorage)) if ([OUTBOX, LINKED, FULL, OWNER].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
+  for (const k of Object.keys(localStorage)) if ([LEGACY_OUTBOX, LINKED, FULL, OWNER].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
   location.reload()
 }
 
@@ -227,7 +234,17 @@ export async function wipeLocal() {
 export function startSync() {
   if (!cloud) return
   let t: ReturnType<typeof setTimeout> | undefined
-  onLocalChange = () => (clearTimeout(t), (t = setTimeout(syncNow, 3000)))
+  liveQuery(() => pendingEntries().toArray()).subscribe({
+    next(entries) {
+      if (entries.length) {
+        clearTimeout(t)
+        t = setTimeout(syncNow, 3000)
+      }
+    },
+    error(error: unknown) {
+      setState({ status: 'error', message: error instanceof Error ? error.message : 'No se pudo leer la bandeja.' })
+    },
+  })
   cloud.auth.onAuthStateChange((ev) => {
     if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(syncNow) // fuera del callback de auth, que no debe esperar
     if (ev === 'SIGNED_OUT') setState({ status: 'sin-cuenta' })
