@@ -1,6 +1,6 @@
 import { estimateMin } from '../domain/training'
-import { toHHMM, toMin } from '../domain/schedule'
-import { localDate } from '../lib/dates'
+import { toHHMM, toMin, weekday } from '../domain/schedule'
+import { localDate, shiftDate } from '../lib/dates'
 import { db, type CalendarEvent, type Routine, type RoutineItem } from './db'
 
 const x = (id: string, sets: number, repMin: number, repMax: number, restSec: number, weightKg: number | null = null): RoutineItem => ({ exerciseId: `ex-${id}`, sets, repMin, repMax, restSec, targetRir: 2, weightKg })
@@ -83,44 +83,52 @@ export const PROGRAM: { id: string; name: string; weekday: number; why: string; 
   },
 ]
 
-/** Copia los días pedidos a las rutinas propias. Lo que ya está (quizá editado) no se toca. Devuelve lo añadido. */
+/** Las rutinas propias que salieron del programa, por día. */
+export const myProgram = async () => new Map((await db.routines.toArray()).flatMap((r) => (r.program ? [[r.program, r] as const] : [])))
+
+/**
+ * Copia los días pedidos a las rutinas propias. Lo que ya está (quizá editado) no se toca. Devuelve los ids añadidos.
+ * El id es nuevo cada vez: con uno fijo, otro teléfono sin conexión pisaría al sincronizar la rutina ya editada.
+ */
 export const addProgram = (ids: string[]) =>
   db.transaction('rw', db.routines, async () => {
     const now = Date.now()
-    const have = await db.routines.bulkGet(PROGRAM.map((p) => p.id))
+    const mine = await myProgram()
     const added: Routine[] = PROGRAM.flatMap((p, i) =>
       // Un instante más por día: sin historial, «Entrenar» las muestra en este orden.
-      ids.includes(p.id) && !have[i] ? { id: p.id, name: p.name, items: p.items, updatedAt: new Date(now + i).toISOString() } : [],
+      ids.includes(p.id) && !mine.has(p.id) ? { id: crypto.randomUUID(), program: p.id, name: p.name, items: p.items, updatedAt: new Date(now + i).toISOString() } : [],
     )
     await db.routines.bulkAdd(added)
     return added.map((r) => r.id)
   })
 
-const eventId = (id: string) => `ev-${id}`
-export const scheduledProgram = async () => (await db.events.bulkGet(PROGRAM.map((p) => eventId(p.id)))).flatMap((e) => e ?? [])
+/** Rutinas del programa que todavía no se repiten en la agenda. */
+export async function unscheduled() {
+  const [mine, events] = await Promise.all([myProgram(), db.events.toArray()])
+  return PROGRAM.flatMap((p) => {
+    const r = mine.get(p.id)
+    return r && !events.some((e) => e.routineId === r.id && e.weekdays.length) ? { routine: r, weekday: p.weekday } : []
+  })
+}
 
-/** Pone cada rutina añadida en su día, todas las semanas. Lo que ya está en la agenda no se toca. */
+/** Pone cada una en su día, todas las semanas, desde la primera fecha que cae en ese día. */
 export const scheduleProgram = (start: string) =>
   db.transaction('rw', db.routines, db.events, async () => {
-    const added: CalendarEvent[] = []
-    for (const p of PROGRAM) {
-      const r = await db.routines.get(p.id)
-      if (!r || (await db.events.get(eventId(p.id)))) continue
-      added.push({
-        id: eventId(p.id),
-        title: r.name,
-        type: 'gym',
-        startDate: localDate(),
-        start,
-        end: toHHMM(Math.min(1439, toMin(start) + estimateMin(r.items))),
-        weekdays: [p.weekday],
-        until: null,
-        routineId: r.id,
-        mealType: null,
-        overrides: {},
-        createdAt: new Date().toISOString(),
-      })
-    }
+    const today = localDate()
+    const added: CalendarEvent[] = (await unscheduled()).map(({ routine, weekday: wd }) => ({
+      id: crypto.randomUUID(),
+      title: routine.name,
+      type: 'gym',
+      startDate: shiftDate(today, (wd - weekday(today) + 7) % 7),
+      start,
+      end: toHHMM(Math.min(1439, toMin(start) + estimateMin(routine.items))),
+      weekdays: [wd],
+      until: null,
+      routineId: routine.id,
+      mealType: null,
+      overrides: {},
+      createdAt: new Date().toISOString(),
+    }))
     await db.events.bulkAdd(added)
     return added.map((e) => e.id)
   })

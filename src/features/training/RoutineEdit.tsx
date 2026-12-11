@@ -30,6 +30,7 @@ export function RoutineEdit() {
   const [items, setItems] = useState<(RoutineItem & { k: string })[]>([])
   const [picking, setPicking] = useState(false)
   const [loaded, setLoaded] = useState(isNew)
+  const [program, setProgram] = useState<string>()
   const names = useLiveQuery(() => db.exercises.toArray().then((all) => new Map(all.map((e) => [e.id, e.name]))), [])
 
   useEffect(() => {
@@ -37,6 +38,7 @@ export function RoutineEdit() {
     db.routines.get(id!).then((r) => {
       if (r) {
         setName(r.name)
+        setProgram(r.program)
         setItems(r.items.map((it) => ({ ...it, k: crypto.randomUUID() })))
       }
       setLoaded(true)
@@ -60,7 +62,7 @@ export function RoutineEdit() {
 
   async function save() {
     if (!valid) return
-    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items: plain(), updatedAt: new Date().toISOString() })
+    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items: plain(), updatedAt: new Date().toISOString(), ...(program && { program }) })
     navigate('/entrenar')
   }
 

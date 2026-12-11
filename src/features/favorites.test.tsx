@@ -36,9 +36,10 @@ it('el batido de ejemplo se guarda y luego se registra con un toque desde «+»,
 
 it('una favorita usa los valores corregidos, conserva lo desconocido y no se duplica por el nombre', async () => {
   await saveIdea()
-  await db.foods.update('ref-leche-light', { protein_g: 3, kcal: null })
+  const id = (await db.foods.filter((f) => f.name === 'Leche light').first())!.id
+  await db.foods.update(id, { protein_g: 3, kcal: null })
   const [fav] = await listFavorites()
-  const milk = (await logFavorite(fav, new Date(2026, 11, 11, 8, 5))).find((i) => i.foodId === 'ref-leche-light')!
+  const milk = (await logFavorite(fav, new Date(2026, 11, 11, 8, 5))).find((i) => i.foodId === id)!
   expect(milk).toMatchObject({ mealType: 'desayuno', localDate: '2026-12-11', time: '08:05', kcal: null })
   expect(milk.protein_g).toBeCloseTo(3.09)
 
@@ -47,6 +48,11 @@ it('una favorita usa los valores corregidos, conserva lo desconocido y no se dup
   expect((await listFavorites())[0].items).toHaveLength(1)
   await undo()
   expect((await listFavorites())[0].items).toHaveLength(4)
+
+  // Volver a guardar el ejemplo no repite sus alimentos ni borra la corrección.
+  await saveIdea()
+  expect(await db.foods.count()).toBe(4)
+  expect((await db.foods.get(id))!.protein_g).toBe(3)
 })
 
 it('una comida ya registrada se guarda como favorita y al ponerla en el plato trae lo mismo', async () => {

@@ -70,6 +70,8 @@ export interface Routine {
   name: string
   items: RoutineItem[]
   updatedAt: string
+  /** De qué día de «Rutinas listas» se copió: así no se ofrece dos veces. */
+  program?: string
 }
 
 export interface SessionItem extends RoutineItem {

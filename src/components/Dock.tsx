@@ -143,7 +143,7 @@ function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | n
           <ul className="list">
             {favs.map((f) => (
               <li key={f.id}>
-                <button className="list-row pick" onClick={() => void logNow(f)} aria-label={`Registrar ${f.name} ahora`}>
+                <button className="list-row pick" onClick={() => void logNow(f)} aria-label={`Registrar ${f.name} ahora`} aria-describedby={f.id}>
                   <FavoriteText fav={f} />
                   <span className="icon-btn lleno" aria-hidden>
                     <Plus size={20} />

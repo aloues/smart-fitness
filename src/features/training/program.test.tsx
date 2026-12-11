@@ -5,6 +5,7 @@ import App from '../../App'
 import { occurrencesOn } from '../../data/agenda'
 import { db } from '../../data/db'
 import { SEED_EXERCISES } from '../../data/exercises'
+import { weekday } from '../../domain/schedule'
 import { addProgram, PROGRAM } from '../../data/programs'
 import { endSession, patchItems, startSession } from '../../data/training'
 
@@ -34,6 +35,8 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
   const next = (wd: number) => Array.from({ length: 14 }, (_, i) => new Date(Date.now() + i * 864e5)).find((d) => (d.getDay() + 6) % 7 === wd)!.toLocaleDateString('en-CA')
   expect((await occurrencesOn(next(0))).map((o) => o.ev.title)).toEqual(['Pechito'])
   expect(await occurrencesOn(next(6))).toEqual([])
+  // Cada serie arranca en un día suyo: así otros calendarios leen bien el .ics.
+  expect((await db.events.toArray()).every((e) => e.weekdays[0] === weekday(e.startDate))).toBe(true)
 
   await u.click(await screen.findByRole('link', { name: 'Ir a entrenar' }))
   // Sin historial van en el orden de la semana.
@@ -46,18 +49,22 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
 })
 
 it('el peso inicial solo vale la primera vez', async () => {
-  await addProgram(['prog5-pechito'])
-  const routine = (await db.routines.get('prog5-pechito'))!
+  const [id] = await addProgram(['prog5-pechito'])
+  const routine = (await db.routines.get(id))!
   const s = await startSession(routine)
   await patchItems(s.id, (items) => items.map((i) => ({ ...i, workSets: i.workSets.map((w) => ({ ...w, weightKg: 50, reps: 8, completedAt: '2026-12-11T10:00:00Z' })) })))
   await endSession(s.id, 'terminada')
+  // Un día que solo se calentó no borra ese recuerdo.
+  const warm = await startSession(routine)
+  await patchItems(warm.id, (items) => items.map((i) => ({ ...i, workSets: [{ type: 'calentamiento', weightKg: 10, reps: 10, rir: null, completedAt: '2026-12-12T10:00:00Z' }] })))
+  await endSession(warm.id, 'terminada')
   expect((await startSession(routine)).items[0].workSets[0]).toMatchObject({ weightKg: 50, reps: 8 })
 })
 
 it('volver a añadir no duplica ni pisa lo editado, y el peso inicial acepta decimales', async () => {
   const u = userEvent.setup()
-  await addProgram(['prog5-pechito'])
-  window.location.hash = '#/entrenar/rutina/prog5-pechito'
+  const [id] = await addProgram(['prog5-pechito'])
+  window.location.hash = `#/entrenar/rutina/${id}`
   render(<App />)
   const kg = (await screen.findAllByLabelText('Inicio, kg'))[1]
   expect(kg).toHaveValue('20')
@@ -69,5 +76,5 @@ it('volver a añadir no duplica ni pisa lo editado, y el peso inicial acepta dec
   await u.click(screen.getByRole('button', { name: 'Guardar rutina' }))
   await screen.findByRole('button', { name: 'Iniciar Pechito' })
   expect(await addProgram(PROGRAM.map((p) => p.id))).toHaveLength(4)
-  expect((await db.routines.get('prog5-pechito'))!.items[1].weightKg).toBe(22.5)
+  expect((await db.routines.get(id))!.items[1].weightKg).toBe(22.5)
 })

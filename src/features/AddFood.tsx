@@ -151,7 +151,7 @@ export function AddFood() {
               <ul className="list">
                 {shownFavs.map((f) => (
                   <li key={f.id} className="fila-fav">
-                    <button className="list-row pick" onClick={() => addFavorite(f)} aria-label={`Poner ${f.name} en el plato`}>
+                    <button className="list-row pick" onClick={() => addFavorite(f)} aria-label={`Poner ${f.name} en el plato`} aria-describedby={f.id}>
                       <FavoriteText fav={f} />
                       <span className="icon-btn lleno" aria-hidden>
                         <Plus size={20} />

@@ -8,13 +8,13 @@ import { fmt } from './Plate'
 import { toast } from './Toast'
 
 /** Nombre, energía y qué lleva, para reconocerla de un vistazo. */
-export function FavoriteText({ fav }: { fav: Pick<Favorite, 'name' | 'items'> }) {
+export function FavoriteText({ fav }: { fav: Pick<Favorite, 'name' | 'items'> & { id?: string } }) {
   const { kcal } = sum(fav.items.map((i) => scale(i, i.grams)))
   return (
     <span>
       <b>{fav.name}</b>
       <br />
-      <span className="muted small">
+      <span className="muted small" id={fav.id}>
         {kcal.missing === fav.items.length ? 'kcal sin dato' : `${fmt(kcal.value)} kcal${kcal.missing ? ' o más' : ''}`}, {fav.items.map((i) => `${i.name} ${fmt(i.grams)} g`).join(', ')}
       </span>
     </span>

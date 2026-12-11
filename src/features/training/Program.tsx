@@ -6,7 +6,7 @@ import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { toast } from '../../components/Toast'
 import { db } from '../../data/db'
-import { addProgram, PROGRAM, scheduledProgram, scheduleProgram } from '../../data/programs'
+import { addProgram, myProgram, PROGRAM, scheduleProgram, unscheduled } from '../../data/programs'
 import { estimateMin } from '../../domain/training'
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -14,17 +14,16 @@ const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
 export function Program() {
   const [start, setStart] = useState('18:30')
   const data = useLiveQuery(async () => {
-    const [mine, scheduled, exercises] = await Promise.all([db.routines.bulkGet(PROGRAM.map((p) => p.id)), scheduledProgram(), db.exercises.toArray()])
-    return { mine: new Set(mine.flatMap((r) => r?.id ?? [])), scheduled: new Set(scheduled.map((e) => e.routineId)), names: new Map(exercises.map((e) => [e.id, e.name])) }
+    const [mine, toSchedule, exercises] = await Promise.all([myProgram(), unscheduled(), db.exercises.toArray()])
+    return { mine, toSchedule: toSchedule.length, names: new Map(exercises.map((e) => [e.id, e.name])) }
   }, [])
   if (!data) return <p className="muted" data-carga>Cargando…</p>
-  const { mine, scheduled, names } = data
+  const { mine, toSchedule, names } = data
   const missing = PROGRAM.filter((p) => !mine.has(p.id)).map((p) => p.id)
-  const toSchedule = PROGRAM.filter((p) => mine.has(p.id) && !scheduled.has(p.id)).length
 
   const add = async (ids: string[]) => {
     const added = await addProgram(ids)
-    if (added.length) toast(added.length === 1 ? `Añadida: ${PROGRAM.find((p) => p.id === added[0])!.name}` : `${added.length} rutinas añadidas`, () => db.routines.bulkDelete(added))
+    if (added.length) toast(added.length === 1 ? `Añadida: ${PROGRAM.find((p) => p.id === ids[0])!.name}` : `${added.length} rutinas añadidas`, () => db.routines.bulkDelete(added))
   }
   const schedule = async () => {
     const added = await scheduleProgram(start)

@@ -113,5 +113,5 @@ export const HOWTO: Record<string, [how: string, cue: string]> = {
   lenador: ['De lado a la polea alta, baja el agarre en diagonal hacia la cadera contraria.', 'Los brazos van casi rectos: gira el tronco.'],
   'curl-invertido': ['Con las palmas hacia abajo, sube la barra hasta los hombros.', 'Usa menos peso que en el curl normal y mantén rectas las muñecas.'],
   'extension-muneca': ['Con el antebrazo apoyado y la palma hacia abajo, sube el dorso de la mano.', 'Movimiento corto y lento.'],
-  'paseo-granjero': ['Camina con una mancuerna en cada mano, con el cuerpo recto y pasos cortos.', 'Anota los pasos o los segundos en lugar de repeticiones.'],
+  'paseo-granjero': ['Camina con una mancuerna en cada mano, con el cuerpo recto y pasos cortos.', 'Anota cada paso como una repetición.'],
 }

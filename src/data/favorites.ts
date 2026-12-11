@@ -53,16 +53,21 @@ export const IDEA = {
   name: 'Batido de avena, plátano y algarrobina',
   items: [
     ref('cat-avena', 80),
-    item('ref-algarrobina', 20, 'Algarrobina', 368, 5.2, 85.5, 0.2), // 1 cucharada
+    item('', 20, 'Algarrobina', 368, 5.2, 85.5, 0.2), // 1 cucharada
     ref('cat-platano', 118), // 1 mediano
-    item('ref-leche-light', 103, 'Leche light', 42, 3.4, 5, 1), // 100 ml
+    item('', 103, 'Leche light', 42, 3.4, 5, 1), // 100 ml
   ],
 }
 
 /** Guarda el ejemplo y deja sus alimentos en la lista propia, para poder corregir sus valores. */
 export const saveIdea = () =>
   db.transaction('rw', db.foods, db.profile, async () => {
-    const createdAt = new Date().toISOString()
-    for (const { foodId, grams: _g, ...f } of IDEA.items) if (!(await db.foods.get(foodId))) await db.foods.add({ ...f, id: foodId, source: 'referencia', createdAt })
-    return saveFavorite(IDEA.name, IDEA.items)
+    const mine = await db.foods.toArray()
+    const items = IDEA.items.map((i) => {
+      const own = mine.find((f) => f.id === i.foodId || (f.name === i.name && f.source === 'referencia'))
+      // Id nuevo para lo que no es del catálogo: con uno fijo, otro teléfono pisaría al sincronizar los valores ya corregidos.
+      return { ...i, foodId: own?.id ?? (i.foodId || crypto.randomUUID()), own }
+    })
+    await db.foods.bulkAdd(items.filter((i) => !i.own).map(({ foodId, grams: _g, own: _o, ...f }) => ({ ...f, id: foodId, source: 'referencia', createdAt: new Date().toISOString() })))
+    return saveFavorite(IDEA.name, items.map(({ own: _o, ...i }) => i))
   })
