@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
+import { Camera, Trash2 } from 'lucide-react'
 import { BodyMap, MuscleList } from '../components/BodyMap'
 import { BarChart, TrendChart } from '../components/Charts'
 import { checkIns, db, type Goal } from '../data/db'
@@ -97,6 +98,10 @@ export function Progress() {
           </>
         )}
       </section>
+
+      <Link className="btn block" to="/progreso/fotos">
+        <Camera size={18} aria-hidden /> Fotos de progreso
+      </Link>
 
       <section className="card">
         <h2>Nutrición en los últimos 7 días</h2>

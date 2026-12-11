@@ -16,6 +16,22 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### Listo en la rama `s10/pendientes` (sale de la anterior), sin publicar
+
+- Agenda por mes, con un punto en los días que tienen algo.
+- Rutinas a medida: objetivo, con qué entrenas, días, tiempo y si empiezas. Reglas fijas, sin IA; se ven antes de guardar y se pueden poner en la agenda.
+- Traer el historial de Hevy o Strong (.csv): vista previa, pregunta la unidad si el archivo no la dice, deja elegir a qué ejercicio va cada nombre, no duplica y se deshace.
+- Fotos de progreso para comparar dos fechas. Solo en el dispositivo: ni nube ni copia. Al cerrar sesión avisa de que se pierden.
+- El .ics puede llevar un aviso de 5 a 60 min antes: lo da el calendario del teléfono, con la app cerrada.
+
+No necesita migración de Supabase. La base local pasa a la versión 9 (tabla `photos`, que no se sincroniza).
+
+**Sin probar:** un archivo real de Hevy o de Strong (el formato se armó con lo que documentan otros; las columnas se buscan por nombre), las fotos en un iPhone y el aviso en un calendario real.
+
+Revisado por Codex en 2 rondas; los dos arreglos de la última no tuvieron otra revisión. Quedan dos casos raros: importar el mismo archivo sin conexión en dos teléfonos duplica esos entrenos (se prefirió a que «Deshacer» en uno borre los del otro), y dos entrenos que empezaron en el mismo minuto, importados por separado, cuentan como uno.
+
+**Faltan los avisos propios con la app cerrada.** Necesitan una tabla nueva, una función programada en Supabase, claves VAPID como secretos y un iPhone con la app instalada para probarlos: hace falta permiso del dueño.
+
 ### Listo en la rama `s9/favoritas-y-programa`, sin publicar
 
 - Comidas favoritas: se guardan desde «Tu plato» o desde una comida del diario y se registran con un toque en «+», con deshacer. Usan los valores corregidos de cada alimento. Trae un ejemplo listo: batido de avena, plátano y algarrobina.
@@ -156,6 +172,8 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. El dueño da los datos del responsable y autoriza la publicación (orden exacto arriba).
-2. Con la migración puesta: probar en la nube real la aceptación, el borrado de cuenta y la recuperación de contraseña, con una cuenta de prueba.
-3. Probar en iPhone y en dos dispositivos.
+1. El dueño decide si se publican `s9` (PR #6) y `s10`.
+2. Google (inicio de sesión y calendario): el dueño crea el proyecto en Google Cloud. Antes hay que cambiar `delete_my_account()`.
+3. Avisos con la app cerrada, si el dueño aprueba la tabla, la función y las claves.
+4. Probar en iPhone, en dos dispositivos y con un archivo real de Hevy o Strong.
+5. Probar en la nube real, con una cuenta de prueba, el borrado de cuenta y la recuperación de contraseña.

@@ -8,6 +8,8 @@ import { Training } from './features/training/Training'
 import { SessionScreen } from './features/training/Session'
 import { Summary } from './features/training/Summary'
 import { Program } from './features/training/Program'
+import { Generate } from './features/training/Generate'
+import { ImportWorkouts } from './features/training/ImportWorkouts'
 import { RoutineEdit } from './features/training/RoutineEdit'
 import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
 import { Agenda } from './features/agenda/Agenda'
@@ -15,6 +17,7 @@ import { EventForm } from './features/agenda/EventForm'
 import { Dock } from './components/Dock'
 import { UpdateBanner } from './components/UpdateBanner'
 import { Progress } from './features/Progress'
+import { Photos } from './features/Photos'
 import { Plan } from './features/Plan'
 import { Onboarding, SKIP_KEY } from './features/Onboarding'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -71,7 +74,7 @@ export default function App() {
                   <button className="btn" onClick={() => void cloud!.auth.signOut({ scope: 'local' })}>
                     Cerrar esta sesión
                   </button>
-                  <button className="btn ghost" onClick={() => confirm('¿Borrar los datos de la otra cuenta de este dispositivo? Lo que no haya subido se pierde.') && void wipeLocal()}>
+                  <button className="btn ghost" onClick={() => confirm('¿Borrar los datos de la otra cuenta de este dispositivo? Lo que no haya subido y sus fotos de progreso se pierden.') && void wipeLocal()}>
                     Borrar datos de aquí
                   </button>
                 </div>
@@ -134,11 +137,14 @@ function Screens() {
           <Route path="/entrenar/resumen/:id" element={<Summary />} />
           <Route path="/entrenar/rutina/:id" element={<RoutineEdit />} />
           <Route path="/entrenar/programa" element={<Program />} />
+          <Route path="/entrenar/medida" element={<Generate />} />
+          <Route path="/entrenar/importar" element={<ImportWorkouts />} />
           <Route path="/entrenar/ejercicios" element={<ExerciseLibrary />} />
           <Route path="/entrenar/ejercicio/:id" element={<ExerciseHistory />} />
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/agenda/evento/:id" element={<EventForm />} />
           <Route path="/progreso" element={<Progress />} />
+          <Route path="/progreso/fotos" element={<Photos />} />
           <Route path="/ajustes" element={<Settings />} />
           <Route path="/bienvenida" element={<Onboarding />} />
           <Route path="/plan" element={<Plan />} />

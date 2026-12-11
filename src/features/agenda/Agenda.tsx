@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AlertTriangle, ChevronLeft, ChevronRight, EllipsisVertical, Pencil, Plus } from 'lucide-react'
-import { occurrencesOn, postpone, setOverride, type Occurrence } from '../../data/agenda'
+import { countsOn, occurrencesOn, postpone, setOverride, type Occurrence } from '../../data/agenda'
 import { db } from '../../data/db'
 import { activeSession, startSession } from '../../data/training'
 import { conflicts, freeSlots, toHHMM, toMin, weekday } from '../../domain/schedule'
-import { localDate, longDate, shiftDate } from '../../lib/dates'
+import { localDate, longDate, shiftDate, shiftMonth } from '../../lib/dates'
 import { download } from '../../lib/download'
 import { toIcs } from '../../lib/ics'
 import { ImportIcs } from './ImportIcs'
@@ -18,36 +18,57 @@ const STATUS_LABEL = { hecho: 'Hecho', omitido: 'Omitido' }
 export function Agenda() {
   const [params, setParams] = useSearchParams()
   const date = params.get('fecha') ?? localDate()
-  const go = (d: string) => setParams({ fecha: d })
-  const monday = shiftDate(date, -weekday(date))
-  const week = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i))
+  const month = params.get('vista') === 'mes'
+  const go = (d: string, m = month) => setParams({ fecha: d, ...(m && { vista: 'mes' }) })
+  // Por semana, la del día; por mes, las semanas completas que lo contienen.
+  const from = month ? `${date.slice(0, 8)}01` : date
+  const monday = shiftDate(from, -weekday(from))
+  const days = Array.from({ length: 42 }, (_, i) => shiftDate(monday, i)).filter((_, i, all) => (month ? all[i - (i % 7)] < shiftMonth(from, 1) : i < 7))
+  const move = (n: number) => go(month ? shiftMonth(date, n) : shiftDate(date, n * 7))
+  const unit = month ? 'Mes' : 'Semana'
 
   const data = useLiveQuery(async () => {
-    const [day, counts, active] = await Promise.all([occurrencesOn(date), Promise.all(week.map((d) => occurrencesOn(d).then((o) => o.length))), activeSession()])
+    const [day, counts, active] = await Promise.all([occurrencesOn(date), countsOn(days), activeSession()])
     return { day, counts, active }
-  }, [date])
+  }, [date, month])
 
   return (
     <>
       <header className="page-head">
         <h1>Agenda</h1>
         <div className="date-nav">
-          <button className="icon-btn" onClick={() => go(shiftDate(date, -7))} aria-label="Semana anterior">
+          <button className="icon-btn" onClick={() => move(-1)} aria-label={`${unit} anterior`}>
             <ChevronLeft aria-hidden />
           </button>
           <span className="cap">{date === localDate() ? 'Hoy' : longDate(date)}</span>
-          <button className="icon-btn" onClick={() => go(shiftDate(date, 7))} aria-label="Semana siguiente">
+          <button className="icon-btn" onClick={() => move(1)} aria-label={`${unit} siguiente`}>
             <ChevronRight aria-hidden />
           </button>
         </div>
       </header>
 
-      <nav className="week" aria-label="Días de la semana">
-        {week.map((d, i) => (
-          <button key={d} className={d === date ? 'on' : undefined} aria-current={d === date ? 'date' : undefined} onClick={() => go(d)} aria-label={`${longDate(d)}, ${data?.counts[i] ?? 0} eventos`}>
-            <span className="small">{LETTERS[i]}</span>
+      <div className="segmented" role="group" aria-label="Vista">
+        <button aria-pressed={!month} onClick={() => go(date, false)}>
+          Semana
+        </button>
+        <button aria-pressed={month} onClick={() => go(date, true)}>
+          Mes
+        </button>
+      </div>
+      {month && <h2 className="cap">{new Date(`${from}T12:00`).toLocaleDateString('es-PE', { month: 'long', year: 'numeric' })}</h2>}
+
+      <nav className={month ? 'week mes' : 'week'} aria-label={month ? 'Días del mes' : 'Días de la semana'}>
+        {month &&
+          LETTERS.map((l) => (
+            <span key={l} className="small muted" aria-hidden>
+              {l}
+            </span>
+          ))}
+        {days.map((d, i) => (
+          <button key={d} className={[d === date && 'on', month && d.slice(0, 7) !== date.slice(0, 7) && 'fuera', d === localDate() && 'hoy'].filter(Boolean).join(' ') || undefined} aria-current={d === date ? 'date' : undefined} onClick={() => go(d)} aria-label={`${longDate(d)}, ${data?.counts.get(d) ?? 0} eventos`}>
+            {!month && <span className="small">{LETTERS[i]}</span>}
             <strong className="num">{Number(d.slice(8))}</strong>
-            <span className={`dot${data?.counts[i] ? '' : ' empty'}`} aria-hidden />
+            <span className={`dot${data?.counts.get(d) ? '' : ' empty'}`} aria-hidden />
           </button>
         ))}
       </nav>
@@ -60,15 +81,34 @@ export function Agenda() {
 
       {data && <SlotFinder key={date} date={date} list={data.day} />}
 
+      <ExportIcs />
+      <ImportIcs />
+    </>
+  )
+}
+
+function ExportIcs() {
+  const [alarm, setAlarm] = useState('')
+  return (
       <section className="card">
         <h2>Llevar a otro calendario</h2>
         <p className="muted small">Descarga tus eventos (solo título y horario) para importarlos en Google Calendar, Apple o Outlook. Los cambios de hora de un solo día no se incluyen.</p>
-        <button className="btn" onClick={async () => download('smart-fitness.ics', toIcs(await db.events.toArray()), 'text/calendar')}>
+        <label className="field">
+          Aviso antes de cada evento
+          <select value={alarm} onChange={(e) => setAlarm(e.target.value)}>
+            <option value="">Sin aviso</option>
+            {[5, 10, 30, 60].map((m) => (
+              <option key={m} value={m}>
+                {m} min antes
+              </option>
+            ))}
+          </select>
+        </label>
+        {alarm && <p className="muted small">El aviso lo da tu calendario, aunque Smart Fitness esté cerrada. Algunos, como Google Calendar, pueden usar su propio aviso en lugar de este.</p>}
+        <button className="btn" onClick={async () => download('smart-fitness.ics', toIcs(await db.events.toArray(), new Date(), alarm ? Number(alarm) : null), 'text/calendar')}>
           Exportar .ics
         </button>
       </section>
-      <ImportIcs />
-    </>
   )
 }
 

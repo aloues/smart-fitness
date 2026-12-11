@@ -160,7 +160,7 @@ it('abre una base v5 en la versión actual: conserva ids, macros, series, metas 
   }
   localStorage.setItem('sf-outbox', JSON.stringify({ 'sessions|s1': 'u:anterior' }))
   await db.open()
-  expect(db.verno).toBe(8)
+  expect(db.verno).toBe(9)
   expect(await db.exercises.get('mio')).toEqual(mine)
   expect((await db.exercises.get('ex-press-banca'))!.secondary).toContain('Tríceps')
   expect(await db.exercises.get('ex-remo-mancuerna')).toBeDefined()

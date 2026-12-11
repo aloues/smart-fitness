@@ -5,11 +5,33 @@ import { CalendarPlus, Check, Plus } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { toast } from '../../components/Toast'
-import { db } from '../../data/db'
+import { db, type RoutineItem } from '../../data/db'
 import { addProgram, myProgram, PROGRAM, scheduleProgram, unscheduled } from '../../data/programs'
 import { estimateMin } from '../../domain/training'
 
-const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+export const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+
+/** Los ejercicios de un día, con su dibujo y sus series. */
+export function DayItems({ items, names }: { items: RoutineItem[]; names: Map<string, string> }) {
+  return (
+    <ul className="ejs">
+      {items.map((i) => (
+        <li key={i.exerciseId}>
+          <Link className="ej" to={`/entrenar/ejercicio/${i.exerciseId}`}>
+            <ExerciseThumb id={i.exerciseId} size={62} />
+            <span>
+              <b>{names.get(i.exerciseId)}</b>
+              <span className="muted small">
+                {i.sets} × {i.repMin} a {i.repMax}
+                {i.weightKg != null && `, empezando con ${fmt(i.weightKg)}\u00a0kg`}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export function Program() {
   const [start, setStart] = useState('18:30')
@@ -89,22 +111,7 @@ export function Program() {
               </button>
             )}
           </div>
-          <ul className="ejs">
-            {p.items.map((i) => (
-              <li key={i.exerciseId}>
-                <Link className="ej" to={`/entrenar/ejercicio/${i.exerciseId}`}>
-                  <ExerciseThumb id={i.exerciseId} size={62} />
-                  <span>
-                    <b>{names.get(i.exerciseId)}</b>
-                    <span className="muted small">
-                      {i.sets} × {i.repMin} a {i.repMax}
-                      {i.weightKg != null && `, empezando con ${fmt(i.weightKg)}\u00a0kg`}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <DayItems items={p.items} names={names} />
           <p className="muted small">{p.why}</p>
         </section>
       ))}

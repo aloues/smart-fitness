@@ -141,7 +141,7 @@ export function Settings() {
 
       <section className="card">
         <h2>Tus datos</h2>
-        <p className="muted small">Descarga una copia de todo lo que hay en este dispositivo, o recupera una anterior.</p>
+        <p className="muted small">Descarga una copia de todo lo que hay en este dispositivo, o recupera una anterior. Las fotos de progreso no van en la copia: guárdalas desde su pantalla.</p>
         <button className="btn" onClick={exportJson}>
           Exportar (JSON)
         </button>

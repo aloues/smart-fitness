@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, ClipboardList, Pencil, Play, Plus } from 'lucide-react'
+import { ChevronRight, ClipboardList, Pencil, Play, Plus, SlidersHorizontal } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db, type Routine, type Session } from '../../data/db'
@@ -57,7 +57,7 @@ export function Training() {
         </section>
       )}
 
-      {routines.length === 0 && <p className="notice">Aún no tienes rutinas. Añade las que ya están listas, crea una tuya o empieza un entreno libre.</p>}
+      {routines.length === 0 && <p className="notice">Aún no tienes rutinas. Añade las que ya están listas, arma unas a tu medida, crea una tuya o empieza un entreno libre.</p>}
       {routines.map((r) => {
         const l = last(r.id)
         return (
@@ -100,6 +100,9 @@ export function Training() {
       <Link className={`btn block${routines.length ? '' : ' primary'}`} to="/entrenar/programa">
         <ClipboardList size={18} aria-hidden /> Rutinas listas para 5 días
       </Link>
+      <Link className="btn block" to="/entrenar/medida">
+        <SlidersHorizontal size={18} aria-hidden /> Rutinas a tu medida
+      </Link>
 
       <section className="card">
         <h2>Historial</h2>
@@ -128,6 +131,9 @@ export function Training() {
             })}
           </ul>
         )}
+        <Link className="btn" to="/entrenar/importar">
+          Traer de Hevy o Strong
+        </Link>
       </section>
     </>
   )

@@ -95,6 +95,8 @@ export interface Session {
   restEndAt: number | null
   /** Milisegundos que quedaban al pausar; mientras está en pausa restEndAt es null. */
   restPausedMs?: number | null
+  /** Vino de Hevy o Strong: su clave allí, para no traerla dos veces. El id es propio: deshacer en un teléfono no borra lo de otro. */
+  imported?: string
 }
 
 /** Preferencias: una fila propia en `profile`, así se sincroniza sin tabla nueva. */
@@ -142,6 +144,16 @@ export interface CheckInLog {
   delta: number
   pct: number
   at: string
+}
+
+/** Foto de progreso. Vive solo en este dispositivo: no está en SYNCED, así que ni sube a la nube ni va en la copia. */
+export interface Photo {
+  id: string
+  localDate: string
+  view: 'frente' | 'lado' | 'espalda'
+  /** JPEG ya reducido y sin metadatos. Bytes y no Blob: Safari ha perdido Blobs guardados en IndexedDB. */
+  jpeg: Uint8Array<ArrayBuffer>
+  createdAt: string
 }
 
 export type MealType = 'desayuno' | 'almuerzo' | 'cena' | 'snack'
@@ -217,6 +229,7 @@ export function createDb() {
     bodyMetrics: EntityTable<BodyMetric, 'id'>
     profile: EntityTable<Profile, 'id'>
     outbox: EntityTable<OutboxEntry, 'key'>
+    photos: EntityTable<Photo, 'id'>
   }
   db.version(1).stores({
     foods: 'id, name',
@@ -239,6 +252,7 @@ export function createDb() {
   // La biblioteca creció y ahora trae músculos de apoyo; lo creado por la persona no se toca.
   db.version(7).upgrade((tx) => tx.table('exercises').bulkPut(SEED_EXERCISES))
   db.version(8).upgrade((tx) => tx.table('exercises').bulkPut(SEED_EXERCISES)) // 60 → 114 ejercicios
+  db.version(9).stores({ photos: 'id, localDate' })
   db.on('populate', (tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
 
   db.use({
