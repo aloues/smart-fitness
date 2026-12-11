@@ -170,7 +170,7 @@ export function AddFood() {
           </div>
         </>
       ) : mode === 'codigo' ? (
-        <BarcodeScan key={plate.length} onFood={created} onDraft={(product, fromOff) => setDraft({ product, fromOff })} />
+        <BarcodeScan key={plate.length} onFood={created} onDraft={(product, fromOff) => setDraft({ product, fromOff })} onBusy={setLooking} />
       ) : (
         <AiMeal key={mode} mode={mode} onItems={addAi} onBusy={setLooking} />
       )}

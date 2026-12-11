@@ -6,10 +6,10 @@ import { normalizeBarcode, type Product } from '../domain/barcode'
 import { loadReader, readBarcode } from '../lib/readBarcode'
 
 const EMPTY: Omit<Product, 'barcode'> = { name: '', brand: '', servingG: null, kcal: null, protein_g: null, carbs_g: null, fat_g: null }
-type Props = { onFood: (f: Food) => void; onDraft: (p: Product, fromOff: boolean) => void }
+type Props = { onFood: (f: Food) => void; onDraft: (p: Product, fromOff: boolean) => void; onBusy: (b: boolean) => void }
 
 /** Escanear un producto: primero se busca entre los alimentos propios y luego en Open Food Facts. Nada se guarda sin revisarlo. */
-export function BarcodeScan({ onFood, onDraft }: Props) {
+export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
   const [code, setCode] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
@@ -17,21 +17,33 @@ export function BarcodeScan({ onFood, onDraft }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   // Solo cuenta el último intento: ni una foto lenta ni una pantalla ya cerrada abren otro producto.
   const attempt = useRef(0)
-  useEffect(() => () => void attempt.current++, [])
+  const asking = useRef<AbortController>(undefined)
+  const photo = useRef(false) // mientras se lee una foto, la cámara no confirma nada
+  useEffect(
+    () => () => {
+      attempt.current++
+      asking.current?.abort()
+    },
+    [],
+  )
 
   async function search(c: string) {
     const me = ++attempt.current
+    asking.current = new AbortController()
     setCode(c)
     setProblem(null)
+    onBusy(true)
     try {
       const own = await db.foods.filter((f) => f.barcode === c).first()
-      const product = own ? null : await lookupProduct(c)
+      const product = own ? null : await lookupProduct(c, asking.current)
       if (me !== attempt.current) return
       if (own) return onFood(own)
       if (product) return onDraft(product, true)
       setProblem('Este producto no está en Open Food Facts. Copia su etiqueta una vez y la próxima lo reconocerá al instante.')
     } catch (e) {
       if (me === attempt.current) setProblem(`${e instanceof Error ? e.message : 'No se pudo buscar.'} Puedes copiar los datos de la etiqueta.`)
+    } finally {
+      onBusy(false)
     }
   }
 
@@ -64,7 +76,7 @@ export function BarcodeScan({ onFood, onDraft }: Props) {
           const seen = await readBarcode(ctx.getImageData(0, 0, canvas.width, canvas.height)).catch(() => null)
           if (off) return
           // Dos lecturas iguales seguidas: un código a medias puede parecer otro válido.
-          if (seen && seen === last) return void search(seen)
+          if (seen && seen === last && !photo.current) return void search(seen)
           last = seen
         }
         timer = window.setTimeout(tick, 120)
@@ -85,7 +97,9 @@ export function BarcodeScan({ onFood, onDraft }: Props) {
 
   async function fromPhoto(f: File) {
     const me = ++attempt.current
+    photo.current = true
     const seen = await readBarcode(f).catch(() => undefined)
+    photo.current = false
     if (me !== attempt.current) return
     if (seen) void search(seen)
     else if (seen === undefined) setProblem('No pude leer esa foto. Prueba con otra o escribe los números.')

@@ -90,7 +90,7 @@ export const finishSet = (id: string, locate: (items: SessionItem[]) => number, 
     const s = await db.sessions.get(id)
     const at = s ? locate(s.items) : -1
     const set = s?.items[at]?.workSets[i]
-    if (!s || !set || set.completedAt) return null
+    if (s?.status !== 'activa' || !set || set.completedAt) return null
     const items = s.items.map((x, j) => (j === at ? { ...x, workSets: completeSet(x.workSets, i, p, new Date(now).toISOString()) } : x))
     const warm = set.type === 'calentamiento'
     const hop = warm ? null : nextInGroup(items, at) // en superserie se descansa solo al cerrar la ronda

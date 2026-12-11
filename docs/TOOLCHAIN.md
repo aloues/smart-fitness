@@ -10,6 +10,7 @@
 | Vite / React / TypeScript | 8 / 19 / 7 | `package-lock.json` fija las versiones |
 | Dexie | 4 | IndexedDB y sincronización vía `src/data/sync.ts` |
 | @supabase/supabase-js | 2.120.0 (exacta) | Auth y `public.records` |
+| zxing-wasm | 3.1.7 (exacta) | Lector de códigos de barras. MIT, sin scripts de instalación. Su motor se sirve con la app, no desde el CDN que trae por defecto. Se evitó la 3.1.9 por tener un día de publicada |
 | Vitest + Testing Library | 5 | `npm test` |
 | oxlint | — | `npm run lint` |
 

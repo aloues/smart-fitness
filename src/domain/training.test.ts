@@ -78,6 +78,7 @@ it('por lado cuenta los dos lados y la ayuda de la máquina no es carga ni marca
   expect(totalTonnage([{ workSets }, { workSets, perSide: true }, { workSets, assist: true }])).toBe(600)
   expect(suggestNext([set(20, 12)], { repMax: 12, targetRir: null, incrementKg: 5, assist: true })?.weightKg).toBe(15)
   expect(suggestNext([set(5, 12), set(0, 12)], { repMax: 12, targetRir: null, incrementKg: 5, assist: true })).toBeNull()
+  expect(suggestNext([set(5, 12), set(null, 12)], { repMax: 12, targetRir: null, incrementKg: 5, assist: true })).toBeNull()
   expect(sessionRecords([{ exerciseId: 'a', name: 'a', workSets: [set(30, 5)], assist: true }], [{ exerciseId: 'a', workSets }])).toEqual([])
 })
 
@@ -95,6 +96,8 @@ it('unir y separar una superserie', () => {
   expect(a.map((x) => x.group)).toEqual(['g', 'g', undefined])
   expect(toggleGroup(a, 2).map((x) => x.group)).toEqual(['g', 'g', 'g'])
   expect(toggleGroup(a, 1).map((x) => x.group)).toEqual([undefined, undefined, undefined])
+  // Unir dos superseries une a todos: A–B + C–D
+  expect(toggleGroup([{ group: 'x' }, { group: 'x' }, { group: 'y' }, { group: 'y' }], 2).map((x) => x.group)).toEqual(['x', 'x', 'x', 'x'])
   // Separar B de A en A–B–C: B y C siguen juntos y A queda solo
   expect(toggleGroup(toggleGroup(a, 2), 1, 'n').map((x) => x.group)).toEqual([undefined, 'n', 'n'])
   expect(toggleGroup([{}, { group: 'h' }, { group: 'h' }], 1).map((x) => x.group)).toEqual(['h', 'h', 'h'])

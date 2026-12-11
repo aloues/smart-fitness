@@ -172,6 +172,9 @@ it('un doble toque no repite la serie y dos pestañas no se pisan el peso de la 
   await db.sessions.add({ id: 's1', routineId: null, name: 'x', localDate: '2026-12-01', startedAt: '2026-12-01', endedAt: null, status: 'activa', items: [item], restEndAt: null })
   await Promise.all([finishSet('s1', () => 0, 0, {}, 1000), finishSet('s1', () => 0, 0, {}, 5000)])
   expect((await db.sessions.get('s1'))!.restEndAt).toBe(61_000)
+  await db.sessions.update('s1', { status: 'terminada', restEndAt: null })
+  await finishSet('s1', () => 0, 1, {}, 9000) // otra pestaña ya la cerró
+  expect((await db.sessions.get('s1'))!).toMatchObject({ restEndAt: null, items: [{ workSets: [{}, { completedAt: null }] }] })
   await Promise.all([setPrefs((p) => ({ barKg: { ...p.barKg, a: 10 } })), setPrefs((p) => ({ barKg: { ...p.barKg, b: 15 } }))])
   expect((await prefs.get('prefs'))!.barKg).toEqual({ a: 10, b: 15 })
 })

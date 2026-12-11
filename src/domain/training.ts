@@ -42,7 +42,7 @@ export function toggleGroup<T extends { group?: string }>(items: T[], i: number,
   const old = items[i].group
   const group = joined ? id : (items[i - 1].group ?? old ?? id)
   // Al separar, lo que sigue se va con él: si no, los de los extremos quedarían unidos saltándose el medio.
-  const out = items.map((x, j) => (joined ? j >= i && x.group === old : j === i || j === i - 1) ? { ...x, group } : x)
+  const out = items.map((x, j) => (joined ? j >= i && x.group === old : j === i || j === i - 1 || (!!old && x.group === old)) ? { ...x, group } : x)
   return out.map((x) => (x.group && out.filter((y) => y.group === x.group).length < 2 ? { ...x, group: undefined } : x))
 }
 
@@ -72,6 +72,7 @@ export interface ProgressionRule {
  */
 export function suggestNext(lastSessionSets: WorkSet[], rule: ProgressionRule) {
   // Con ayuda, 0 kg es un dato: se hizo sin ayuda.
+  if (rule.assist && lastSessionSets.some((s) => counts(s) && (s.weightKg == null || !s.reps))) return null
   const work = rule.assist ? lastSessionSets.filter((s): s is WorkSet & { weightKg: number; reps: number } => counts(s) && s.weightKg != null && !!s.reps) : lastSessionSets.filter(loaded)
   if (!work.length || rule.incrementKg <= 0) return null
   const w = work[0].weightKg

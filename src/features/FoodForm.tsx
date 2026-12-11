@@ -28,6 +28,7 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
   const [serving, setServing] = useState(str(from?.servingG))
   const [perServing, setPerServing] = useState(false)
   const [vals, setVals] = useState<Partial<Record<Key, string>>>({}) // solo lo que se tocó: el resto conserva su valor exacto
+  const [askServing, setAskServing] = useState(false)
   const edited = Object.keys(vals).length > 0
 
   const servingG = parseNum(serving)
@@ -40,10 +41,13 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
   /** Cambiar de base convierte lo escrito: los mismos números con otra base serían otro alimento. */
   function setBase(serv: boolean) {
     if (serv === perServing) return
-    if (servingG && servingG > 0 && !KEYS.some(bad)) {
+    if (edited) {
+      // Sin saber cuánto pesa la porción no hay conversión posible.
+      if (!servingG || badServing || KEYS.some(bad)) return setAskServing(true)
       const f = serv ? servingG / 100 : 100 / servingG
       setVals(Object.fromEntries(Object.keys(vals).map((k) => [k, typed(k as Key) == null ? '' : str(typed(k as Key)! * f)])))
     }
+    setAskServing(false)
     setPerServing(serv)
   }
   const invalid = KEYS.some(bad) || badServing
@@ -105,8 +109,13 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
       </div>
       <label className="field">
         {perServing ? 'Gramos de la porción' : 'Gramos de una porción (opcional)'}
-        <input inputMode="decimal" value={serving} onChange={(e) => setServing(e.target.value)} aria-invalid={badServing && (serving !== '' || perServing)} />
+        <input inputMode="decimal" value={serving} onChange={(e) => (setServing(e.target.value), setAskServing(false))} aria-invalid={badServing && (serving !== '' || perServing)} />
       </label>
+      {askServing && (
+        <p className="error" role="alert">
+          Para cambiar, primero pon cuántos gramos tiene la porción y revisa los números.
+        </p>
+      )}
       {perServing && <p className="muted small">Si la etiqueta solo da ml: en agua, leche o gaseosa, 1 ml pesa casi 1 g. El aceite pesa menos y la miel, más.</p>}
       <p className="muted small">Deja en blanco lo que no sepas: se guarda como desconocido, no como cero.</p>
       <div className="grid2">{MAIN.map(([k, label]) => input(k, label))}</div>

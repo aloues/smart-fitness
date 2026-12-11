@@ -2,9 +2,14 @@ import { normalizeBarcode } from '../domain/barcode'
 
 /** Safari no trae lector de códigos: se usa ZXing. Pesa, así que solo se descarga al abrir el escáner. */
 const load = () =>
-  Promise.all([import('zxing-wasm/reader'), import('zxing-wasm/reader/zxing_reader.wasm?url')]).then(([z, wasm]) => {
+  Promise.all([import('zxing-wasm/reader'), import('zxing-wasm/reader/zxing_reader.wasm?url')]).then(async ([z, wasm]) => {
     // Por defecto la librería baja su motor de un servidor ajeno; aquí se sirve con la app.
-    z.prepareZXingModule({ overrides: { locateFile: () => wasm.default } })
+    try {
+      await z.prepareZXingModule({ overrides: { locateFile: () => wasm.default }, fireImmediately: true })
+    } catch (e) {
+      z.purgeZXingModule() // si no, la librería recordaría la descarga fallida
+      throw e
+    }
     return z
   })
 let ready: ReturnType<typeof load> | undefined

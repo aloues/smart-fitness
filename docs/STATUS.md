@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-10
+Última actualización: 2026-12-11
 
 ## Rediseño V4 (rama `redesign/v4`, sin publicar)
 
@@ -11,11 +11,20 @@
 | S2 — Referencias visuales | Hecha con material público: [REFERENCE_MATRIX](design/REFERENCE_MATRIX.md). Refcat espera que el dueño inicie sesión |
 | S3 — Dos propuestas | Elegida el 2026-12-10: la estructura de A «Discos» con la línea del día de B ([DESIGN](DESIGN.md)) |
 | S4 — Rediseño de la app real | Hecho en local: Hoy, Nutrición, «Tu plato», sesión, resumen y el resto de pantallas con el sistema nuevo. Falta probarlo en iPhone |
-| S5 y S6 | Sin empezar: funciones que faltan en la matriz y cierre |
+| S5 — Funciones que faltan | En curso: primeros dos bloques hechos en local (ver abajo) |
+| S6 — Cierre | Sin empezar |
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 129 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-Nuevo en esta rama, probado en local (74 pruebas, e2e en Chromium y WebKit):
+S5, probado en local (86 pruebas, e2e en Chromium y WebKit, 2 rondas de Codex):
+
+- Código de barras: cámara en vivo, foto o números. Busca primero en tus alimentos y luego en Open Food Facts; se revisa antes de guardar.
+- Etiqueta por 100 g o por porción, con aviso si la energía no cuadra. Los alimentos propios se pueden corregir desde el plato.
+- Fibra, azúcares, grasa saturada y sodio del día, diciendo cuántos alimentos traen el dato.
+- Mapa muscular (dibujo propio) de 7 días, 4 semanas y por sesión; series directas y de apoyo.
+- Superseries, ejercicios por lado, máquina asistida, peso de barra por ejercicio, duplicar rutina y 60 ejercicios.
+
+S4, probado en local:
 
 - Rediseño completo. Cada comida es un disco cuyo aro reparte su energía por macro; la línea del día une comidas, trabajo y entreno.
 - «Tu plato»: se juntan alimentos de foto, texto o lista, se ve el efecto en la meta y se guarda una vez, con deshacer.
@@ -51,7 +60,7 @@ Para ver los prototipos: `npx vite --port 5199` y abrir `/prototypes/a.html` o `
 
 | Qué | Backlog | Evidencia |
 |---|---|---|
-| Biblioteca de 24 ejercicios en español + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
+| Biblioteca de 60 ejercicios en español + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
 | Rutinas: crear, editar, reordenar, series/reps/descanso/RIR, eliminar | G-03 | `src/features/training/training.test.tsx` |
 | Sesión activa que sobrevive al cerrar la app; añadir/quitar/reordenar ejercicios | G-04, G3 | prueba de flujo |
 | Series por tipo, kg, reps, RIR; precarga de la última sesión (1 toque) | G-05 | prueba + Chrome |
@@ -86,7 +95,7 @@ Para ver los prototipos: `npx vite --port 5199` y abrir `/prototypes/a.html` o `
 | Promedios de nutrición de 7 días (solo días con registros) | N-05 | `src/domain/progress.test.ts` |
 | Tonelaje por semana (8 semanas), series por grupo muscular, mapa de asistencia de 12 semanas | G-07, G-11 (sin mapa corporal) | pruebas + Chrome |
 
-Comandos verificados: `npm test` (43/43), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
+Comandos verificados: `npm test` (86/86), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
 
 E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desborde en Chromium 320/430/1440 y WebKit 390/768; app sin conexión tras la primera visita (Chromium). Corre en CI (job `e2e`, aún no bloquea la publicación). Encontró y se corrigió: el service worker no se registraba durante la bienvenida.
 
@@ -97,9 +106,9 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 - Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, avisar si falla el guardado por falta de espacio.
 - Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
-- Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
+- Entrenar: cardio con tiempo y distancia (G-10), perfiles por gimnasio/máquina (G-02 completo), generador de rutinas (G-14), recuperación (G-16).
 - Agenda: importar .ics (A-04), recordatorios/notificaciones.
-- Nutrición con IA (foto, texto y dictado del teclado): la clave está puesta y la función responde (5 análisis correctos el 2026-12-10 y un fallo 502 por saturación de Gemini). El reintento automático ante esa saturación está en el código, **sin desplegar**. Faltan medir la precisión con fotos reales, el analizador local de texto y el código de barras.
+- Nutrición con IA (foto, texto y dictado del teclado): la clave está puesta y la función responde (5 análisis correctos el 2026-12-10 y un fallo 502 por saturación de Gemini). El reintento automático ante esa saturación está en el código, **sin desplegar**. Faltan medir la precisión con fotos reales, el analizador local de texto y leer etiquetas con foto.
 - No probado en iPhone físico.
 
 ## Avisos
@@ -112,4 +121,4 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 1. El dueño prueba el rediseño en su iPhone y autoriza publicarlo y desplegar el reintento de la IA.
 2. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
-3. Superseries y unilaterales (G-10); importar .ics (A-04).
+3. Plan semanal con lista de compras (N-12, N-13); revisión semanal (N-16); importar .ics (A-04).
