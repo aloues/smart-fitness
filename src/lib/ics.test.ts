@@ -62,3 +62,25 @@ it('informa lo que no puede representar, deja fuera lo pasado y rechaza otros ar
   expect(r.skipped.map((s) => s.title)).toEqual(['Mensual', 'Noche', 'Roto'])
   await expect(fromIcs('hola')).rejects.toThrow('no es un calendario')
 })
+
+it('series: avisa si la hora cambiaría durante el año o la zona no se conoce; entiende las de Outlook', async () => {
+  const s = (tz: string, rule: string) => `UID:${tz}${rule}\nSUMMARY:${tz}\nDTSTART;TZID="${tz}":20261207T090000\nDTEND;TZID="${tz}":20261207T100000${rule}`
+  const weekly = '\nRRULE:FREQ=WEEKLY'
+  // Una zona que cambia de horario en otra fecha que la del dispositivo, y otra que nunca cambia.
+  const r = await fromIcs(wrap(s('Australia/Lord_Howe', weekly), s('Zona Inventada', ''), s('SA Pacific Standard Time', '')), today)
+  expect(r.skipped.map((x) => x.title)).toEqual(['Australia/Lord_Howe', 'Zona Inventada'])
+  const lima = new Date('2026-12-07T14:00:00Z')
+  expect(r.events[0]).toMatchObject({ startDate: localDate(lima), start: `${String(lima.getHours()).padStart(2, '0')}:${String(lima.getMinutes()).padStart(2, '0')}` })
+})
+
+it('cancelar un día sin DTSTART, límite con hora, fechas sueltas y cambios en adelante', async () => {
+  const base = (uid: string, extra: string) => `UID:${uid}\nSUMMARY:${uid}\nDTSTART:20261207T090000\nDTEND:20261207T100000\n${extra}`
+  const r = await fromIcs(
+    wrap('UID:a\nRECURRENCE-ID:20261214T090000\nSTATUS:CANCELLED', base('a', 'RRULE:FREQ=WEEKLY;UNTIL=20261221T085959'), base('b', 'RDATE:20261216T090000'), 'UID:a\nRECURRENCE-ID;RANGE=THISANDFUTURE:20261221T090000\nSUMMARY:c\nDTSTART:20261221T110000', 'UID:d\nSUMMARY:d\nDTSTART:20261214T090000'),
+    today,
+  )
+  expect(r.events[0]).toMatchObject({ title: 'a', until: '2026-12-20', overrides: { '2026-12-14': { status: 'omitido' } } })
+  expect(r.omits).toEqual([{ id: r.events[0].id, date: '2026-12-14' }])
+  expect(r.skipped.map((x) => x.title)).toEqual(['b', 'c'])
+  expect(r.noEnd).toBe(1)
+})

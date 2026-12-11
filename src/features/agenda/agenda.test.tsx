@@ -79,3 +79,21 @@ it('importa un .ics: avisa lo nuevo, lo guarda una sola vez y un día entero no 
   expect(await screen.findByText('No hay eventos nuevos.')).toBeInTheDocument()
   expect(await db.events.count()).toBe(2)
 })
+
+it('reimportar con un día movido omite el original en la serie que ya estaba', async () => {
+  const u = userEvent.setup()
+  const serie = 'BEGIN:VEVENT\nUID:s\nSUMMARY:Clase\nDTSTART:20300107T090000\nDTEND:20300107T100000\nRRULE:FREQ=WEEKLY\nEND:VEVENT\n'
+  const moved = 'BEGIN:VEVENT\nUID:s\nRECURRENCE-ID:20300114T090000\nSUMMARY:Clase movida\nDTSTART:20300115T090000\nDTEND:20300115T100000\nEND:VEVENT\n'
+  const up = async (body: string) => {
+    await u.upload(screen.getByLabelText('Elegir archivo .ics'), new File([`BEGIN:VCALENDAR\n${body}END:VCALENDAR`], 'c.ics'))
+    await u.click(await screen.findByRole('button', { name: 'Añadir a mi agenda' }))
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Añadir a mi agenda' })).toBeNull())
+  }
+  render(<App />)
+  await screen.findByLabelText('Elegir archivo .ics')
+  await up(serie)
+  await up(serie + moved)
+  const all = await db.events.toArray()
+  expect(all).toHaveLength(2)
+  expect(all.find((e) => e.title === 'Clase')!.overrides).toEqual({ '2030-01-14': { status: 'omitido' } })
+})

@@ -17,6 +17,11 @@ describe('revisión semanal', () => {
     expect(run({ kcalByDay: food(1400) }).kind).toBe('revisar-registro')
     expect(run({ weights: weights(80, 78), kcalByDay: food(2600) }).kind).toBe('revisar-registro')
   })
+  it('dos pesajes el mismo día son un día, y los días a medias no cuentan', () => {
+    const twice = [7, 7, 0, 0].map((d) => ({ date: shiftDate(today, -d), kg: 80 }))
+    expect(run({ weights: twice }).kind).toBe('faltan-datos')
+    expect(run({ weights: weights(80, 78), kcalByDay: food(300) }).kind).toBe('faltan-datos')
+  })
   it('da 2 semanas a una meta recién cambiada', () => {
     expect(run({ goalFrom: shiftDate(today, -13) }).kind).toBe('faltan-datos')
     expect(run({ goalFrom: shiftDate(today, -14) }).kind).toBe('ajuste')

@@ -30,15 +30,18 @@ export function checkIn({ today, weights, kcalByDay, goalKcal, goalFrom, profile
   if (!goalKcal) return { kind: 'faltan-datos', need: 'Pon tu meta de kcal en Ajustes.' }
   const since = goalFrom ? age(goalFrom, today) : 14
   if (since < 14) return { kind: 'faltan-datos', need: `Tu meta es ${since === 0 ? 'de hoy' : since === 1 ? 'de ayer' : `de hace ${since} días`}. Dale 2 semanas antes de juzgarla; mientras, pésate al menos 2 días por semana.` }
-  const week = (from: number) => weights.filter((w) => age(w.date, today) >= from && age(w.date, today) < from + 7).map((w) => w.kg)
+  // Un valor por día: pesarse dos veces la misma mañana no son dos días.
+  const perDay = [...new Set(weights.map((w) => w.date))].map((date) => ({ date, kg: mean(weights.filter((w) => w.date === date).map((w) => w.kg)) }))
+  const week = (from: number) => perDay.filter((w) => age(w.date, today) >= from && age(w.date, today) < from + 7).map((w) => w.kg)
   const [now, before] = [week(0), week(7)]
   if (now.length < 2 || before.length < 2) return { kind: 'faltan-datos', need: 'Pésate al menos 2 días por semana durante 2 semanas: un solo día sube y baja por el agua.' }
   const pct = ((mean(now) - mean(before)) / mean(before)) * 100
   const [lo, hi] = RANGE[profile.objective]
   if (pct >= lo && pct <= hi) return { kind: 'en-rumbo', pct, why: `Tu peso va a ${pctText(pct)}, dentro de lo que buscas.` }
 
-  const logged = kcalByDay.filter((d) => age(d.date, today) >= 1 && age(d.date, today) <= 14)
-  if (logged.length < 8) return { kind: 'faltan-datos', need: `Tu peso va a ${pctText(pct)}. Para saber si cambiar la meta, registra tus comidas al menos 8 de 14 días (llevas ${logged.length}).` }
+  // Un día con menos de la mitad de la meta casi siempre está a medio anotar: no dice cuánto se comió.
+  const logged = kcalByDay.filter((d) => age(d.date, today) >= 1 && age(d.date, today) <= 14 && d.kcal >= goalKcal / 2)
+  if (logged.length < 8) return { kind: 'faltan-datos', need: `Tu peso va a ${pctText(pct)}. Para saber si cambiar la meta, registra el día completo al menos 8 de 14 días (llevas ${logged.length}; un día con menos de la mitad de tu meta se toma como incompleto).` }
   const eaten = mean(logged.map((d) => d.kcal))
   const up = pct < lo // pierde de más o gana de menos → comer más
   // Si lo comido ya está del lado que explica el resultado, mover la meta no arregla nada: primero cumplirla.

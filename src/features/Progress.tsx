@@ -179,6 +179,7 @@ export function Progress() {
   )
 }
 
+const FIELDS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'water_ml'] as const
 const TITLE: Record<CheckIn['kind'], string> = { 'faltan-datos': 'Todavía no hay datos suficientes', 'en-rumbo': 'Vas en rumbo', 'seguir-meta': 'Primero, cumple tu meta', 'revisar-registro': 'Revisa lo que registras', ajuste: 'Te proponemos un ajuste' }
 
 /** Compara el peso de las dos últimas semanas con el objetivo. Propone; la meta solo cambia si la persona acepta. */
@@ -212,14 +213,20 @@ function WeeklyReview({ today }: { today: string }) {
   }, [today, id])
 
   async function decide(r: Extract<CheckIn, { kind: 'ajuste' }>, goal: Goal, accepted: boolean) {
-    const before = await db.goals.get(today)
-    await db.transaction('rw', db.goals, db.profile, async () => {
-      if (accepted) await db.goals.put({ ...goal, validFrom: today, kcal: r.kcal, carbs_g: goal.carbs_g == null ? null : Math.max(0, Math.round(goal.carbs_g + r.delta / 4)) })
-      await checkIns.put({ id, accepted, delta: accepted ? r.delta : 0, pct: r.pct, at: new Date().toISOString() })
+    const at = new Date().toISOString()
+    const mine: Goal = { ...goal, validFrom: today, kcal: r.kcal, carbs_g: goal.carbs_g == null ? null : Math.max(0, Math.round(goal.carbs_g + r.delta / 4)) }
+    const before = await db.transaction('rw', db.goals, db.profile, async () => {
+      const old = await db.goals.get(today)
+      if (accepted) await db.goals.put(mine)
+      await checkIns.put({ id, accepted, delta: accepted ? r.delta : 0, pct: r.pct, at })
+      return old
     })
     toast(accepted ? `Meta nueva: ${r.kcal} kcal` : 'Tu meta sigue igual', () =>
       db.transaction('rw', db.goals, db.profile, async () => {
-        if (accepted) await (before ? db.goals.put(before) : db.goals.delete(today))
+        // Solo se deshace lo de esta acción: si la meta se cambió después, esa manda.
+        if ((await checkIns.get(id))?.at !== at) return
+        const now = await db.goals.get(today)
+        if (accepted && now && FIELDS.every((k) => now[k] === mine[k])) await (before ? db.goals.put(before) : db.goals.delete(today))
         await checkIns.delete(id)
       }),
     )

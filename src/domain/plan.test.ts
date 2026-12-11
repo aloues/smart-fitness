@@ -44,6 +44,7 @@ describe('semana y compras', () => {
   it('cambia de opción cada día y respeta lo que no se come', () => {
     expect(planMeal('almuerzo', '2026-12-12', g, TEMPLATES, CATALOG_BY_ID)!.v).not.toBe(meal()!.v)
     for (const p of [0, 1, 2]) expect(meal(p, ['cat-res', 'cat-pescado'])!.items.map((i) => i.food.id)).toContain('cat-pollo')
+    expect(meal(1, ['cat-arroz'])!.v).toBe(1) // la elegida sigue sirviendo: no cambia
     expect(meal(0, ['cat-aceite'])).toBeNull()
   })
   it('la lista suma el mismo alimento y cada alimento tiene su pasillo', () => {

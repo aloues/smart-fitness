@@ -62,7 +62,8 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
   function fill(l: LabelRead) {
     setName((n) => n.trim() || l.name)
     setBrand((b) => b.trim() || l.brand)
-    if (l.servingG) setServing(str(l.servingG))
+    // Por porción sin gramos: los de antes serían de otra porción, así que se vuelven a pedir.
+    if (l.servingG || l.base === 'porcion') setServing(str(l.servingG))
     setPerServing(l.base === 'porcion')
     setVals(Object.fromEntries(KEYS.map((k) => [k, str(l.values[k])])))
     setAskServing(false)

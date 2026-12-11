@@ -4,9 +4,12 @@ import { db, type CalendarEvent } from '../../data/db'
 import { fromIcs, type IcsImport } from '../../lib/ics'
 import { localDate, longDate } from '../../lib/dates'
 
+/** Días cancelados o movidos de series que ya estaban guardadas y que aquí siguen activos. */
+const pendingOmits = (r: IcsImport, have: Map<string, CalendarEvent>) => r.omits.filter(({ id, date }) => have.has(id) && !have.get(id)!.overrides[date])
+
 /** Traer eventos de otro calendario: primero se ve qué entra y qué no, y recién después se guarda. */
 export function ImportIcs() {
-  const [found, setFound] = useState<(IcsImport & { fresh: CalendarEvent[] }) | null>(null)
+  const [found, setFound] = useState<(IcsImport & { fresh: CalendarEvent[]; changes: number }) | null>(null)
   const [error, setError] = useState('')
 
   async function read(e: ChangeEvent<HTMLInputElement>) {
@@ -18,18 +21,32 @@ export function ImportIcs() {
     setFound(null)
     try {
       const r = await fromIcs(await file.text())
-      const have = new Set(await db.events.toCollection().primaryKeys())
+      const have = new Map((await db.events.toArray()).map((ev) => [ev.id, ev]))
       const seen = new Set<string>()
-      setFound({ ...r, fresh: r.events.filter((ev) => !have.has(ev.id) && !seen.has(ev.id) && seen.add(ev.id)) })
+      setFound({ ...r, changes: pendingOmits(r, have).length, fresh: r.events.filter((ev) => !have.has(ev.id) && !seen.has(ev.id) && seen.add(ev.id)) })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo leer el archivo.')
     }
   }
   async function save() {
     const list = found!.fresh
-    await db.transaction('rw', db.events, () => db.events.bulkPut(list))
+    // Se vuelve a mirar al guardar: entre la vista previa y el toque pudo cambiar la agenda.
+    const added = await db.transaction('rw', db.events, async () => {
+      const have = new Map((await db.events.toArray()).map((ev) => [ev.id, ev]))
+      const fresh = list.filter((ev) => !have.has(ev.id))
+      await db.events.bulkAdd(fresh)
+      for (const { id, date } of pendingOmits(found!, have)) {
+        const ev = (await db.events.get(id))!
+        await db.events.update(id, { overrides: { ...ev.overrides, [date]: { status: 'omitido' } } })
+      }
+      return fresh
+    })
     setFound(null)
-    toast(list.length === 1 ? '1 evento añadido' : `${list.length} eventos añadidos`, () => db.events.bulkDelete(list.map((x) => x.id)))
+    toast(added.length === 1 ? '1 evento añadido' : added.length ? `${added.length} eventos añadidos` : 'Agenda actualizada', added.length ? () =>
+      db.transaction('rw', db.events, async () => {
+        // Lo que se editó después de importar se queda.
+        for (const ev of added) if (JSON.stringify(await db.events.get(ev.id)) === JSON.stringify(ev)) await db.events.delete(ev.id)
+      }) : undefined)
   }
   const repeated = found ? found.events.length - found.fresh.length : 0
 
@@ -51,6 +68,8 @@ export function ImportIcs() {
           <p>
             <b>{found.fresh.length === 0 ? 'No hay eventos nuevos.' : found.fresh.length === 1 ? '1 evento nuevo.' : `${found.fresh.length} eventos nuevos.`}</b>
             {repeated > 0 && ` ${repeated} ya estaban y no se tocan.`}
+            {found.changes > 0 && ` ${found.changes === 1 ? '1 día cancelado o movido' : `${found.changes} días cancelados o movidos`} de series que ya tenías.`}
+            {found.noEnd > 0 && ` ${found.noEnd === 1 ? '1 no trae' : `${found.noEnd} no traen`} hora de fin: se pone 1 hora.`}
             {found.past > 0 && ` ${found.past} ya pasaron y se dejan fuera.`}
           </p>
           <ul className="list scroll holgada">
@@ -85,8 +104,8 @@ export function ImportIcs() {
             <button className="btn ghost" onClick={() => setFound(null)}>
               Cancelar
             </button>
-            <button className="btn primary" disabled={!found.fresh.length} onClick={() => void save()}>
-              Añadir a mi agenda
+            <button className="btn primary" disabled={!found.fresh.length && !found.changes} onClick={() => void save()}>
+              {found.fresh.length || !found.changes ? 'Añadir a mi agenda' : 'Actualizar mi agenda'}
             </button>
           </div>
         </div>

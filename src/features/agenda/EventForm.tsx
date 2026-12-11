@@ -46,7 +46,7 @@ export function EventForm() {
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    await db.events.put({ ...ev!, title: ev!.title.trim(), until: ev!.weekdays.length ? ev!.until : null })
+    await db.events.put({ ...ev!, title: ev!.title.trim(), ...(ev!.allDay && { start: '00:00', end: '23:59' }), until: ev!.weekdays.length ? ev!.until : null })
     navigate(`/agenda?fecha=${ev!.startDate}`)
   }
 
@@ -104,7 +104,7 @@ export function EventForm() {
           <input type="date" value={ev.startDate} onChange={(e) => e.target.value && set({ startDate: e.target.value })} />
       </label>
       <label className="casilla">
-        <input type="checkbox" checked={!!ev.allDay} onChange={(e) => set(e.target.checked ? { allDay: true, start: '00:00', end: '23:59' } : { allDay: undefined, start: '18:00', end: '19:00' })} /> Todo el día
+        <input type="checkbox" checked={!!ev.allDay} onChange={(e) => set(e.target.checked ? { allDay: true } : { allDay: undefined, ...(ev.end === '23:59' && ev.start === '00:00' && { start: '18:00', end: '19:00' }) })} /> Todo el día
       </label>
       {!ev.allDay && <div className="grid2">
         <label className="field">

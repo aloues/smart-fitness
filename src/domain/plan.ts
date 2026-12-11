@@ -72,11 +72,12 @@ type MealId = keyof typeof MEAL_SHARE
 /** Cambia de opción cada día para no repetir siempre lo mismo. */
 const dayIndex = (date: string) => Math.floor(Date.parse(date) / 86_400_000)
 
-/** Comida planificada de un día. `pick` es la opción elegida; se saltan las que llevan algo que la persona no come. null = ninguna sirve. */
+/** Comida planificada de un día. `pick` es la opción elegida; si lleva algo que la persona no come se pasa a la siguiente. null = ninguna sirve. */
 export function planMeal(meal: MealId, date: string, goal: Goal3, templates: Record<MealId, Slot[][]>, catalog: Record<string, PlanFood>, pick?: number, avoid: string[] = []) {
-  const options = templates[meal].filter((slots) => !slots.some((s) => avoid.includes(s.food)))
-  if (!options.length) return null
-  const v = (pick ?? dayIndex(date)) % options.length
+  const options = templates[meal]
+  const from = pick ?? dayIndex(date)
+  const v = options.map((_, i) => (from + i) % options.length).find((i) => !options[i].some((s) => avoid.includes(s.food)))
+  if (v === undefined) return null
   const share = MEAL_SHARE[meal]
   const items = solveMeal(options[v], catalog, { protein_g: goal.protein_g * share, carbs_g: goal.carbs_g * share, fat_g: goal.fat_g * share })
   return { v, items, t: totals(items) }

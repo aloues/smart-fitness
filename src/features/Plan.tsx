@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, RefreshCw } from 'lucide-react'
-import { db, goalFor, logFood, MEAL_TYPES, planWeeks, prefs, type Food, type MealType, type PlanWeek } from '../data/db'
+import { db, goalFor, logFood, MEAL_TYPES, planPicks, boughtItems, prefs, type Food, type MealType } from '../data/db'
 import { setPrefs } from '../data/training'
 import { MacroLine } from '../components/Plate'
 import { AISLES, amount, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
@@ -18,13 +18,6 @@ const VIEWS = [
 ] as const
 type View = (typeof VIEWS)[number][0]
 
-/** Cambia solo lo indicado de la fila de esa semana, sin pisar lo demás. */
-const editWeek = (monday: string, fn: (w: PlanWeek) => Partial<PlanWeek>) =>
-  db.transaction('rw', db.profile, async () => {
-    const id = `plan-${monday}` as const
-    const w = (await planWeeks.get(id)) ?? { id, picks: {}, bought: [] }
-    await planWeeks.put({ ...w, ...fn(w) })
-  })
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
 
 export function Plan() {
@@ -38,15 +31,15 @@ export function Plan() {
       monday,
       goal: await goalFor(today),
       objective: (await db.profile.get('me'))?.objective,
-      week: await planWeeks.get(`plan-${monday}`),
+      picks: new Map((await planPicks.where('id').between(`plan:${monday}`, `plan:${shiftDate(monday, 7)}`).toArray()).map((p) => [p.id as string, p.v])),
+      bought: new Map((await boughtItems.where('id').startsWith(`compra:${monday}:`).toArray()).map((b) => [b.id.slice(`compra:${monday}:`.length), b.grams])),
+      logged: new Set((await db.mealItems.where('localDate').equals(today).toArray()).filter((i) => i.plan).map((i) => i.mealType)),
       avoid: (await prefs.get('prefs'))?.avoid ?? [],
     }),
     [today, monday],
   )
-  const [logged, setLogged] = useState<Record<string, boolean>>({})
-
   if (!data) return <p className="muted">Cargando…</p>
-  const { goal, objective, avoid } = data
+  const { goal, objective, avoid, picks, bought, logged } = data
   if (!goal?.protein_g || !goal.carbs_g || !goal.fat_g || !goal.kcal)
     return (
       <>
@@ -61,24 +54,24 @@ export function Plan() {
     )
 
   const target = { protein_g: goal.protein_g, carbs_g: goal.carbs_g, fat_g: goal.fat_g }
-  const week = data.monday === monday ? data.week : undefined
-  const mealsOf = (date: string) => MEAL_TYPES.map((m) => ({ ...m, plan: planMeal(m.id, date, target, TEMPLATES, CATALOG_BY_ID, week?.picks[`${date}|${m.id}`], avoid) }))
-  const another = (date: string, meal: MealType, v: number) => void editWeek(monday, (w) => ({ picks: { ...w.picks, [`${date}|${meal}`]: v + 1 } }))
+  const mealsOf = (date: string) => MEAL_TYPES.map((m) => ({ ...m, plan: planMeal(m.id, date, target, TEMPLATES, CATALOG_BY_ID, picks.get(`plan:${date}:${m.id}`), avoid) }))
+  const another = (date: string, meal: MealType, v: number) => void planPicks.put({ id: `plan:${date}:${meal}`, v: (v + 1) % TEMPLATES[meal].length })
   // Los días que ya pasaron no se planifican ni se compran.
   const dates = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter((d) => d >= today)
 
   async function log(meal: MealType, items: PlanItem[]) {
     const createdAt = new Date().toISOString()
     await db.transaction('rw', db.foods, db.mealItems, async () => {
+      // Se comprueba aquí dentro: dos toques seguidos no anotan la comida dos veces.
+      if (await db.mealItems.where('localDate').equals(today).filter((i) => !!i.plan && i.mealType === meal).count()) return
       for (const { food, grams } of items) {
         // Si la persona corrigió ese alimento, manda su versión.
         const mine = await db.foods.get(food.id)
         const f: Food = mine ?? { ...food, source: 'referencia', createdAt }
         if (!mine) await db.foods.add(f)
-        await logFood(f, grams, meal, today)
+        await logFood(f, grams, meal, today, { plan: true })
       }
     })
-    setLogged({ ...logged, [meal]: true })
   }
 
   const day = mealsOf(today)
@@ -136,8 +129,8 @@ export function Plan() {
                     <button className="btn ghost" onClick={() => another(today, m.id, m.plan!.v)} aria-label={`Otra opción de ${m.label}`}>
                       <RefreshCw size={18} aria-hidden /> Otra
                     </button>
-                    <button className="btn primary" disabled={logged[m.id]} onClick={() => log(m.id, m.plan!.items)} aria-label={logged[m.id] ? 'Registrado' : `Registrar ${m.label.toLowerCase()}`}>
-                      {logged[m.id] ? (
+                    <button className="btn primary" disabled={logged.has(m.id)} onClick={() => log(m.id, m.plan!.items)} aria-label={logged.has(m.id) ? 'Registrado' : `Registrar ${m.label.toLowerCase()}`}>
+                      {logged.has(m.id) ? (
                         <>
                           <Check size={18} aria-hidden /> Registrado
                         </>
@@ -187,8 +180,8 @@ export function Plan() {
           items={shopping(dates.flatMap((d) => mealsOf(d).flatMap((m) => m.plan?.items ?? [])))}
           from={dates[0]}
           to={dates[dates.length - 1]}
-          bought={week?.bought ?? []}
-          onToggle={(id) => void editWeek(monday, (w) => ({ bought: toggle(w.bought, id) }))}
+          bought={bought}
+          onToggle={(id, grams, on) => void (on ? boughtItems.put({ id: `compra:${monday}:${id}`, grams }) : boughtItems.delete(`compra:${monday}:${id}`))}
         />
       )}
 
@@ -218,8 +211,10 @@ export function Plan() {
 
 const NoOption = () => <span className="muted small">Todas las opciones llevan algo que no comes.</span>
 
-function Shopping({ items, from, to, bought, onToggle }: { items: PlanItem[]; from: string; to: string; bought: string[]; onToggle: (id: string) => void }) {
-  const left = items.filter((i) => !bought.includes(i.food.id)).length
+function Shopping({ items, from, to, bought, onToggle }: { items: PlanItem[]; from: string; to: string; bought: Map<string, number>; onToggle: (id: string, grams: number, on: boolean) => void }) {
+  // Si el plan cambia y ahora hace falta más, vuelve a quedar pendiente.
+  const has = (i: PlanItem) => (bought.get(i.food.id) ?? 0) >= i.grams
+  const left = items.filter((i) => !has(i)).length
   return (
     <section className="card" aria-label="Lista de compras">
       <h2>Lista de compras</h2>
@@ -234,12 +229,15 @@ function Shopping({ items, from, to, bought, onToggle }: { items: PlanItem[]; fr
           <div key={aisle}>
             <h3>{aisle}</h3>
             <ul className="list">
-              {rows.map(({ food, grams }) => (
-                <li key={food.id} className="list-row">
+              {rows.map((i) => (
+                <li key={i.food.id} className="list-row">
                   <label className="casilla">
-                    <input type="checkbox" checked={bought.includes(food.id)} onChange={() => onToggle(food.id)} /> {food.name.replace(/ \(.*/, '')}
+                    <input type="checkbox" checked={has(i)} onChange={(e) => onToggle(i.food.id, i.grams, e.target.checked)} /> {i.food.name.replace(/ \(.*/, '')}
                   </label>
-                  <strong className="num">{amount(food.id, grams)}</strong>
+                  <span className="num">
+                    {!has(i) && bought.has(i.food.id) && <span className="muted small">compraste {amount(i.food.id, bought.get(i.food.id)!)} de </span>}
+                    <strong>{amount(i.food.id, i.grams)}</strong>
+                  </span>
                 </li>
               ))}
             </ul>

@@ -103,12 +103,16 @@ export interface Prefs {
   avoid?: string[]
 }
 
-/** Plan de una semana (lunes a domingo): solo lo que la persona cambió y lo que ya compró. */
-export interface PlanWeek {
-  id: `plan-${string}`
-  /** `fecha|comida` → opción elegida. */
-  picks: Record<string, number>
-  bought: string[]
+/** Opción elegida para una comida de un día. Una fila por elección: dos teléfonos no se pisan. */
+export interface PlanPick {
+  id: `plan:${string}:${string}` // plan:<fecha>:<comida>
+  v: number
+}
+
+/** Cuánto se compró de un alimento para una semana. */
+export interface Bought {
+  id: `compra:${string}:${string}` // compra:<lunes>:<alimento>
+  grams: number
 }
 
 /** Respuesta a la revisión semanal; queda como historial de por qué cambió una meta. */
@@ -152,6 +156,8 @@ export interface MealItem extends Nutrients {
   grams: number
   /** Hora en que se comió (HH:MM). Sin ella se usa la del registro, si fue el mismo día. */
   time?: string
+  /** Vino de «Registrar» en el plan: evita anotarla dos veces. */
+  plan?: true
   createdAt: string
 }
 
@@ -304,16 +310,18 @@ export function createDb() {
 
 export const db = createDb()
 export const prefs = db.table<Prefs, 'prefs'>('profile')
-export const planWeeks = db.table<PlanWeek, string>('profile')
+export const planPicks = db.table<PlanPick, string>('profile')
+export const boughtItems = db.table<Bought, string>('profile')
 export const checkIns = db.table<CheckInLog, string>('profile')
 // Las claves que empiezan con «|» guardan metadatos y quedan fuera de la cola.
 export const pendingEntries = () => db.outbox.where('key').below('|')
 
 export const goalFor = (date: string) => db.goals.where('validFrom').belowOrEqual(date).last()
 
-export async function logFood(food: Food, grams: number, mealType: MealType, localDate: string) {
+export async function logFood(food: Food, grams: number, mealType: MealType, localDate: string, extra?: Pick<MealItem, 'plan'>) {
   const item: MealItem = {
     ...scale(food, grams),
+    ...extra,
     id: crypto.randomUUID(),
     localDate,
     mealType,
