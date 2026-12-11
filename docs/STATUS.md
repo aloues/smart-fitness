@@ -11,14 +11,14 @@
 | S2 — Referencias visuales | Hecha con material público: [REFERENCE_MATRIX](design/REFERENCE_MATRIX.md). Refcat espera que el dueño inicie sesión |
 | S3 — Dos propuestas | Elegida el 2026-12-10: la estructura de A «Discos» con la línea del día de B ([DESIGN](DESIGN.md)) |
 | S4 — Rediseño de la app real | Publicado: Hoy, Nutrición, «Tu plato», sesión, resumen y el resto de pantallas con el sistema nuevo. Falta probarlo en iPhone |
-| S5 — Funciones que faltan | En curso: lo primero está publicado; el plan semanal, la revisión semanal, el .ics y la etiqueta están en la rama `s5/plan-semanal` |
-| S6 — Cierre | En curso en la rama `s6/legal-seguridad`: documentos legales, aceptaciones y endurecimiento |
+| S5 — Funciones que faltan | En curso: lo primero está publicado; también el plan semanal, la revisión semanal, el .ics y la etiqueta |
+| S6 — Cierre | En curso, publicado lo primero: documentos legales, aceptaciones y endurecimiento |
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### Listo y sin publicar
+### Publicado el 2026-12-11 (segunda tanda)
 
-El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supabase: el aviso de confirmación se rechazó y no se aplicó nada. `s8/premium` contiene a `s7/ejercicios-y-hoy`, que contiene a `s6/legal-seguridad`, que contiene a `s5/plan-semanal`.
+Migración `20261211210000_consents.sql` aplicada por el dueño en el editor SQL, función `analyze-meal` versión 3 y PR #4 en `main` (incluye #2 y #3). Comprobado después: tabla, reglas y 33 registros intactos; la función rechaza a quien no tiene sesión; la web abre en Chromium y WebKit sin errores.
 
 - Durante el entreno: la pantalla no se apaga, suena un aviso al acabar el descanso (se puede quitar en Ajustes) y cada ejercicio guarda una nota.
 - Al terminar: imagen del entreno para guardar o compartir. Se crea en el teléfono.
@@ -31,14 +31,12 @@ El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supab
 - Plan de la semana con lista de compras por pasillo y «Alimentos que no como».
 - Revisión semanal: propone un ajuste de la meta y la persona decide.
 - Importar calendarios .ics con vista previa, sin duplicados y con deshacer.
-- Leer la etiqueta nutricional con una foto. Necesita publicar la función `analyze-meal` nueva.
+- Leer la etiqueta nutricional con una foto.
 - Términos, privacidad, cookies y reembolso; dos casillas separadas; registro de aceptaciones ([ADR 0004](adr/0004-aceptaciones.md)).
 - Recuperar la contraseña, borrar la cuenta y retirar el permiso de IA.
 - [Documento de seguridad](security/SEGURIDAD.md) y [leyes del Perú](legal/CUMPLIMIENTO_PERU.md), con lo que falta.
 
 Comprobado: 137 pruebas, e2e en Chromium y WebKit, capturas en claro y oscuro de 320 a 768 px, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó cada rama en 2 rondas; los arreglos de la última ronda no tuvieron otra revisión.
-
-**Para publicar, en este orden:** migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
 
 **Sin probar:** iPhone físico (también el sonido, la pantalla encendida, y compartir la imagen), dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
 
