@@ -322,7 +322,8 @@ details.dia { display: block; padding-block: 10px; }
 .legal ul { padding-left: 20px; display: grid; gap: 8px; }
 .legal-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .legal-links a { padding-block: 12px; }
-.lectura > .icon-btn { position: sticky; top: 0; margin-left: auto; z-index: 1; }
+.lectura > .icon-btn { display: grid; place-items: center; position: sticky; top: 0; margin: 0 0 -44px auto; z-index: 1; }
+.lectura h1 { padding-right: 56px; }
 .pila { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .casilla input {
   flex: none; width: 22px; height: 22px; accent-color: var(--verde); }

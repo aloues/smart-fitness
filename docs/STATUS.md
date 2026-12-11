@@ -2,7 +2,7 @@
 
 Última actualización: 2026-12-11
 
-## Rediseño V4 (rama `redesign/v4`, sin publicar)
+## Rediseño V4 (S0–S4 y primera parte de S5, publicados el 2026-12-11)
 
 | Fase | Estado |
 |---|---|
@@ -10,13 +10,29 @@
 | S1 — Línea base | Hecha: [BASELINE](audit/BASELINE.md) |
 | S2 — Referencias visuales | Hecha con material público: [REFERENCE_MATRIX](design/REFERENCE_MATRIX.md). Refcat espera que el dueño inicie sesión |
 | S3 — Dos propuestas | Elegida el 2026-12-10: la estructura de A «Discos» con la línea del día de B ([DESIGN](DESIGN.md)) |
-| S4 — Rediseño de la app real | Hecho en local: Hoy, Nutrición, «Tu plato», sesión, resumen y el resto de pantallas con el sistema nuevo. Falta probarlo en iPhone |
-| S5 — Funciones que faltan | En curso: primeros dos bloques hechos en local (ver abajo) |
-| S6 — Cierre | Sin empezar |
+| S4 — Rediseño de la app real | Publicado: Hoy, Nutrición, «Tu plato», sesión, resumen y el resto de pantallas con el sistema nuevo. Falta probarlo en iPhone |
+| S5 — Funciones que faltan | En curso: lo primero está publicado; el plan semanal, la revisión semanal, el .ics y la etiqueta están en la rama `s5/plan-semanal` |
+| S6 — Cierre | En curso en la rama `s6/legal-seguridad`: documentos legales, aceptaciones y endurecimiento |
 
-El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 129 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
+El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-S5, probado en local (86 pruebas, e2e en Chromium y WebKit, 2 rondas de Codex):
+### Listo y sin publicar
+
+Las dos ramas esperan permiso del dueño. `s6/legal-seguridad` contiene a `s5/plan-semanal`.
+
+- Plan de la semana con lista de compras por pasillo y «Alimentos que no como».
+- Revisión semanal: propone un ajuste de la meta y la persona decide.
+- Importar calendarios .ics con vista previa, sin duplicados y con deshacer.
+- Leer la etiqueta nutricional con una foto. Necesita publicar la función `analyze-meal` nueva.
+- Términos, privacidad, cookies y reembolso; dos casillas separadas; registro de aceptaciones ([ADR 0004](adr/0004-aceptaciones.md)).
+- Recuperar la contraseña, borrar la cuenta y retirar el permiso de IA.
+- [Documento de seguridad](security/SEGURIDAD.md) y [leyes del Perú](legal/CUMPLIMIENTO_PERU.md), con lo que falta.
+
+**Para publicar, en este orden:** datos del responsable en `src/features/legal/responsable.ts` (la CI lo exige) → migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
+
+**Sin probar:** iPhone físico, dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
+
+S5, ya publicado (86 pruebas, e2e en Chromium y WebKit, 2 rondas de Codex):
 
 - Código de barras: cámara en vivo, foto o números. Busca primero en tus alimentos y luego en Open Food Facts; se revisa antes de guardar.
 - Etiqueta por 100 g o por porción, con aviso si la energía no cuadra. Los alimentos propios se pueden corregir desde el plato.
@@ -24,7 +40,7 @@ S5, probado en local (86 pruebas, e2e en Chromium y WebKit, 2 rondas de Codex):
 - Mapa muscular (dibujo propio) de 7 días, 4 semanas y por sesión; series directas y de apoyo.
 - Superseries, ejercicios por lado, máquina asistida, peso de barra por ejercicio, duplicar rutina y 60 ejercicios.
 
-S4, probado en local:
+S4, ya publicado:
 
 - Rediseño completo. Cada comida es un disco cuyo aro reparte su energía por macro; la línea del día une comidas, trabajo y entreno.
 - «Tu plato»: se juntan alimentos de foto, texto o lista, se ve el efecto en la meta y se guarda una vez, con deshacer.
@@ -119,6 +135,6 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. El dueño prueba el rediseño en su iPhone y autoriza publicarlo y desplegar el reintento de la IA.
-2. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
-3. Plan semanal con lista de compras (N-12, N-13); revisión semanal (N-16); importar .ics (A-04).
+1. El dueño da los datos del responsable y autoriza la publicación (orden exacto arriba).
+2. Con la migración puesta: probar en la nube real la aceptación, el borrado de cuenta y la recuperación de contraseña, con una cuenta de prueba.
+3. Probar en iPhone y en dos dispositivos.
