@@ -1,5 +1,5 @@
 // Registro de aceptaciones: qué documento, qué versión, cuándo y con qué gesto. Solo se añade, nunca se edita.
-// Vive en el dispositivo y, si hay cuenta, se copia a la tabla `consents`, que tampoco deja cambiarlo.
+// Vive en el dispositivo y, si hay cuenta, se iguala con la tabla `consents`, que tampoco deja cambiarlo.
 import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -13,6 +13,8 @@ export interface ConsentRecord {
   action: 'acepta' | 'retira'
   how: string
   accepted_at: string
+  /** Cuenta que aceptó. Sin ella, la aceptación es de quien usa este dispositivo sin cuenta, y nunca pasa a una cuenta. */
+  uid?: string
   sent?: true
 }
 
@@ -35,29 +37,36 @@ export function consentLog(): ConsentRecord[] {
 }
 const write = (list: ConsentRecord[]) => (localStorage.setItem(CONSENTS, JSON.stringify(list)), subs.forEach((f) => f()))
 
-/** Vale solo la última respuesta sobre la versión vigente. */
-export const hasConsent = (doc: ConsentDoc) => {
-  const last = consentLog().findLast((r) => r.doc === doc)
+/** Vale solo la última respuesta de esa cuenta (o de quien no tiene) sobre la versión vigente. */
+export const hasConsent = (doc: ConsentDoc, uid?: string) => {
+  const last = consentLog().findLast((r) => r.doc === doc && r.uid === uid)
   return last?.action === 'acepta' && last.version === VERSIONS[doc]
 }
-export const hasAccepted = () => hasConsent('terminos') && hasConsent('privacidad')
+export const hasAccepted = (uid?: string) => hasConsent('terminos', uid) && hasConsent('privacidad', uid)
 
-export function recordConsent(docs: ConsentDoc[], how: string, action: ConsentRecord['action'] = 'acepta') {
+export function recordConsent(docs: ConsentDoc[], how: string, uid?: string, action: ConsentRecord['action'] = 'acepta') {
   const accepted_at = new Date().toISOString()
-  write([...consentLog(), ...docs.map((doc) => ({ id: crypto.randomUUID(), doc, version: VERSIONS[doc], action, how, accepted_at }))])
+  write([...consentLog(), ...docs.map((doc) => ({ id: crypto.randomUUID(), doc, version: VERSIONS[doc], action, how, accepted_at, ...(uid && { uid }) }))])
 }
 
 export const useConsentLog = () => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), consentLog)
 
-/** Sube lo que falte. Repetirlo no duplica: el id lo pone el dispositivo. */
-export async function uploadConsents(client: SupabaseClient, user_id: string) {
-  const pending = consentLog().filter((r) => !r.sent)
-  if (!pending.length) return
-  const { error } = await client.from('consents').upsert(
-    pending.map(({ sent: _sent, ...r }) => ({ ...r, user_id })),
-    { onConflict: 'id', ignoreDuplicates: true },
-  )
+export const unsentConsents = (uid: string) => consentLog().filter((r) => r.uid === uid && !r.sent)
+
+/** Sube lo que falte y trae lo aceptado o retirado en otros dispositivos. Repetirlo no duplica: el id lo pone el dispositivo. */
+export async function syncConsents(client: SupabaseClient, uid: string) {
+  const pending = unsentConsents(uid)
+  if (pending.length) {
+    const { error } = await client.from('consents').upsert(
+      pending.map(({ id, doc, version, action, how, accepted_at }) => ({ id, doc, version, action, how, accepted_at, user_id: uid })),
+      { onConflict: 'id', ignoreDuplicates: true },
+    )
+    if (error) throw error
+  }
+  // El orden lo da el servidor: los relojes de dos teléfonos no sirven para saber cuál respuesta fue la última.
+  const { data, error } = await client.from('consents').select('id,doc,version,action,how,accepted_at').eq('user_id', uid).order('recorded_at')
   if (error) throw error
-  const done = new Set(pending.map((r) => r.id))
-  write(consentLog().map((r) => (done.has(r.id) ? { ...r, sent: true } : r)))
+  const known = new Set(data.map((r) => r.id))
+  const rest = consentLog().filter((r) => !known.has(r.id))
+  write([...rest.filter((r) => r.uid !== uid), ...data.map((r) => ({ ...r, uid, sent: true }) as ConsentRecord), ...rest.filter((r) => r.uid === uid)])
 }

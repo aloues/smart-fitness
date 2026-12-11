@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       # Los documentos legales deben nombrar a un responsable real antes de publicarse (Ley 29733, art. 18).
-      - run: '! grep -n "POR COMPLETAR" src/features/legal/responsable.ts'
+      - run: |
+          ! grep -n "POR COMPLETAR" src/features/legal/responsable.ts
+          test "$(grep -cE "^  (nombre|domicilio|correo): '[^']{6,}'" src/features/legal/responsable.ts)" = 3
       - run: npm ci
       # Solo lo que llega al navegador; lo de desarrollo lo avisa Dependabot.
       - run: npm audit --omit=dev --audit-level=high
@@ -27,6 +29,8 @@ jobs:
           # Públicas por diseño (URL + clave publicable); la seguridad la ponen las reglas RLS de la base.
           VITE_SUPABASE_URL: https://kyiusdsmmjcsfmlgkdoq.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_2LRg0PEeDZwbeSOXAw2SYg_F8UvVwyn
+      # La política de contenido debe dejar hablar con la nube y nada más.
+      - run: grep -q "https://kyiusdsmmjcsfmlgkdoq.supabase.co https://world.openfoodfacts.org;" dist/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with: { path: dist }
@@ -40,6 +44,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      - run: node scripts/nube.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: { name: e2e, path: .playwright-mcp/, retention-days: 7, if-no-files-found: ignore }

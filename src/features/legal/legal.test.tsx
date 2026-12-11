@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { CONSENTS, consentLog, hasAccepted, hasConsent, recordConsent, uploadConsents } from '../../data/consent'
+import { CONSENTS, consentLog, hasAccepted, hasConsent, recordConsent, syncConsents } from '../../data/consent'
 import { db } from '../../data/db'
 import { LEGAL } from './docs'
 
@@ -40,23 +40,52 @@ it('una versión anterior o un registro dañado no valen, y retirar el permiso c
   expect(hasAccepted()).toBe(false)
   recordConsent(['ia'], 'a')
   expect(hasConsent('ia')).toBe(true)
-  recordConsent(['ia'], 'b', 'retira')
+  recordConsent(['ia'], 'b', undefined, 'retira')
   expect(hasConsent('ia')).toBe(false)
   expect(consentLog()).toHaveLength(2) // se añade, no se reemplaza
 })
 
-it('sube solo lo pendiente, y si falla lo reintenta', async () => {
-  const sent: unknown[][] = []
-  let fail = true
-  const client = { from: () => ({ upsert: async (rows: unknown[]) => (fail ? { error: new Error('red') } : (sent.push(rows), { error: null })) }) } as unknown as SupabaseClient
-  recordConsent(['terminos', 'privacidad'], 'x')
-  await expect(uploadConsents(client, 'u')).rejects.toThrow('red')
-  fail = false
-  await uploadConsents(client, 'u')
-  await uploadConsents(client, 'u')
-  expect(sent).toHaveLength(1)
-  expect(sent[0]).toMatchObject([{ doc: 'terminos', user_id: 'u' }, { doc: 'privacidad', user_id: 'u' }])
-  expect(sent[0][0]).not.toHaveProperty('sent')
+/** Tabla `consents` de mentira: guarda en orden de llegada y no repite ids. */
+const server = () => {
+  const rows: Record<string, unknown>[] = []
+  const t = {
+    rows,
+    down: false,
+    client: {
+      from: () => ({
+        upsert: async (n: Record<string, unknown>[]) => (t.down ? { error: new Error('red') } : (rows.push(...n.filter((r) => !rows.some((x) => x.id === r.id))), { error: null })),
+        select: () => ({ eq: (_c: string, uid: string) => ({ order: async () => ({ data: rows.filter((r) => r.user_id === uid).map(({ user_id: _u, ...r }) => r), error: null }) }) }),
+      }),
+    } as unknown as SupabaseClient,
+  }
+  return t
+}
+
+it('la aceptación es de una sola cuenta: ni la de otra persona ni la de «sin cuenta» sirven o se suben', async () => {
+  const s = server()
+  recordConsent(['terminos', 'privacidad'], 'sin cuenta')
+  recordConsent(['terminos', 'privacidad'], 'x', 'ana')
+  expect([hasAccepted(), hasAccepted('ana'), hasAccepted('beto')]).toEqual([true, true, false])
+  await syncConsents(s.client, 'beto')
+  expect(s.rows).toHaveLength(0)
+  s.down = true
+  await expect(syncConsents(s.client, 'ana')).rejects.toThrow('red')
+  s.down = false
+  await syncConsents(s.client, 'ana')
+  await syncConsents(s.client, 'ana')
+  expect(s.rows).toMatchObject([{ doc: 'terminos', user_id: 'ana' }, { doc: 'privacidad', user_id: 'ana' }])
+  expect(s.rows[0]).not.toHaveProperty('sent')
+  expect(hasAccepted()).toBe(true)
+})
+
+it('retirar la IA en un teléfono vale en el otro, aunque su reloj esté adelantado', async () => {
+  const s = server()
+  recordConsent(['ia'], 'a', 'ana')
+  await syncConsents(s.client, 'ana')
+  s.rows.push({ id: 'otro', doc: 'ia', version: LEGAL.terminos.version, action: 'retira', how: 'b', accepted_at: '2020-01-01T00:00:00Z', user_id: 'ana' })
+  expect(hasConsent('ia', 'ana')).toBe(true)
+  await syncConsents(s.client, 'ana')
+  expect(hasConsent('ia', 'ana')).toBe(false)
 })
 
 // Cada aceptación guarda la versión: si el texto cambia sin cambiar la fecha, ya no se sabría qué se aceptó.

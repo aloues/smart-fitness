@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Camera } from 'lucide-react'
-import { analyzeMeal, hasAiConsent, setAiConsent, takePhoto } from '../data/ai'
+import { analyzeMeal, setAiConsent, takePhoto } from '../data/ai'
+import { hasConsent, useConsentLog } from '../data/consent'
 import { cloud } from '../data/sync'
 import type { AiItem } from '../domain/aiMeal'
 import { compressPhoto } from '../lib/image'
@@ -10,7 +11,8 @@ import { useSession } from './useSession'
 /** Reconocer una comida con foto o texto: la IA propone alimentos para el plato y la persona corrige antes de guardar. */
 export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onItems: (items: AiItem[]) => void; onBusy: (b: boolean) => void }) {
   const session = useSession()
-  const [consent, setConsent] = useState(hasAiConsent)
+  useConsentLog()
+  const consent = hasConsent('ia', session?.user.id)
   const [text, setText] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -63,7 +65,7 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
   if (!consent)
     return (
       <Gate title="Antes de usar la IA">
-        <AiConsent onAccept={() => setConsent(true)} />
+        <AiConsent uid={session.user.id} />
       </Gate>
     )
 
@@ -127,14 +129,14 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
 }
 
 /** Permiso para enviar fotos o texto a Google. Se pide una sola vez, antes del primer envío. */
-export const AiConsent = ({ onAccept }: { onAccept: () => void }) => (
+export const AiConsent = ({ uid, onAccept }: { uid: string; onAccept?: () => void }) => (
   <>
     <p>
       Un sistema de inteligencia artificial propone los alimentos, y puede equivocarse: tú revisas todo antes de guardar. La foto (reducida y sin ubicación) o el texto se envían a Google, en Estados Unidos.
       En su plan gratis, <strong>Google puede usarlos para mejorar sus productos y una persona puede verlos</strong>. Smart Fitness no los guarda.
     </p>
     <p>Manda solo comida o etiquetas: nada de personas, documentos ni datos de salud. Es opcional y puedes retirar el permiso en Ajustes.</p>
-    <button type="button" className="btn primary" onClick={() => (setAiConsent(true), onAccept())}>
+    <button type="button" className="btn primary" onClick={() => (setAiConsent(uid, true), onAccept?.())}>
       Acepto, usar IA
     </button>
   </>

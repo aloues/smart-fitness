@@ -93,6 +93,11 @@ Deno.serve(async (req) => {
   const mimeType = typeof body.mimeType === 'string' && MIMES.includes(body.mimeType) ? body.mimeType : 'image/jpeg'
   if (!text && !image) return json({ error: label ? 'Envía una foto de la etiqueta.' : 'Envía una foto o una descripción.' }, 400)
 
+  // Lo último que respondió la cuenta, en cualquier dispositivo: si retiró el permiso, no sale nada hacia Google.
+  const { data: ia, error: iaErr } = await admin.from('consents').select('action').eq('user_id', auth.user.id).eq('doc', 'ia').order('recorded_at', { ascending: false }).limit(1).maybeSingle()
+  if (iaErr) return json({ error: 'No se pudo comprobar tu permiso. Inténtalo otra vez.' }, 500)
+  if (ia?.action !== 'acepta') return json({ error: 'Primero acepta el uso de la IA.' }, 403)
+
   const { data: used, error: capErr } = await admin.rpc('ai_take', { p_user: auth.user.id, p_cap: DAILY_CAP })
   if (capErr) return json({ error: 'No se pudo comprobar el límite diario.' }, 500)
   if (used == null) return json({ error: `Llegaste a los ${DAILY_CAP} análisis de hoy. Registra a mano o vuelve mañana.` }, 429)

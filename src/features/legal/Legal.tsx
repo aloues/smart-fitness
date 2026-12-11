@@ -1,9 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { X } from 'lucide-react'
-import { exportAll } from '../../data/db'
 import { consentLog, recordConsent } from '../../data/consent'
-import { cloud, syncNow, wipeLocal } from '../../data/sync'
+import { cloud, exportMine, syncNow, wipeLocal } from '../../data/sync'
 import { DeleteAccount } from '../Account'
 import { localDate, longDate } from '../../lib/dates'
 import { download } from '../../lib/download'
@@ -83,12 +82,12 @@ export function ConsentBoxes({ value, onChange }: { value: [boolean, boolean]; o
 }
 
 /** Para quien ya usaba la app o no pasa por el formulario de cuenta: nadie registra datos sin haber aceptado. */
-export function ConsentGate({ email }: { email?: string }) {
+export function ConsentGate({ uid, email }: { uid?: string; email?: string }) {
   const [boxes, setBoxes] = useState<[boolean, boolean]>([false, false])
-  const before = consentLog().some((r) => r.doc === 'terminos')
+  const before = consentLog().some((r) => r.doc === 'terminos' && r.uid === uid)
   return (
     <main className="shell">
-      <form className="onboarding" onSubmit={(e) => (e.preventDefault(), recordConsent(['terminos', 'privacidad'], before ? 'casillas en el aviso de versión nueva' : 'casillas al abrir la app'), void syncNow())}>
+      <form className="onboarding" onSubmit={(e) => (e.preventDefault(), recordConsent(['terminos', 'privacidad'], before ? 'casillas en el aviso de versión nueva' : 'casillas al abrir la app', uid), void syncNow())}>
         <h1>{before ? 'Actualizamos los documentos' : 'Antes de seguir'}</h1>
         <p className="muted">Smart Fitness guarda lo que comes, entrenas y pesas. Lee cómo se usan esos datos y marca cada casilla si estás de acuerdo.</p>
         <section className="card">
@@ -101,7 +100,7 @@ export function ConsentGate({ email }: { email?: string }) {
           <summary>No quiero aceptar</summary>
           <p className="muted small">Puedes llevarte lo que ya registraste y salir. No hace falta aceptar nada para borrar tus datos.</p>
           <div className="actions">
-            <button type="button" className="btn" onClick={async () => download(`smart-fitness-${localDate()}.json`, JSON.stringify(await exportAll(), null, 2), 'application/json')}>
+            <button type="button" className="btn" onClick={() => void exportMine().then((all) => download(`smart-fitness-${localDate()}.json`, JSON.stringify(all, null, 2), 'application/json'), () => alert('No se pudo leer tu copia de la nube. Revisa tu conexión e inténtalo otra vez.'))}>
               Descargar mis datos
             </button>
             <button
@@ -118,7 +117,7 @@ export function ConsentGate({ email }: { email?: string }) {
           </div>
         </details>
       </form>
-      {email && <DeleteAccount email={email} />}
+      {uid && email && <DeleteAccount uid={uid} email={email} />}
     </main>
   )
 }

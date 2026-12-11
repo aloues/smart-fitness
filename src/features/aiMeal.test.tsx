@@ -52,7 +52,7 @@ it('la foto tomada antes espera el permiso, propone alimentos y no guarda nada h
 
 it('si la IA falla, lo dice y se puede reintentar con la misma foto', async () => {
   const u = userEvent.setup()
-  setAiConsent(true)
+  setAiConsent('u', true)
   vi.mocked(analyzeMeal).mockRejectedValueOnce(new Error('La IA está saturada.')).mockResolvedValueOnce(items)
   handPhoto(new File(['x'], 'plato.jpg', { type: 'image/jpeg' }))
   open()

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { useSession } from './useSession'
 import { setAiConsent } from '../data/ai'
-import { hasAccepted, hasConsent, recordConsent, useConsentLog, VERSIONS } from '../data/consent'
+import { hasConsent, recordConsent, useConsentLog, VERSIONS } from '../data/consent'
 import { ConsentBoxes, LegalLink } from './legal/Legal'
 import { cloud, deleteAccount, onSyncState, pendingCount, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
 
@@ -26,14 +26,12 @@ const say = (e: unknown) => (e instanceof Error ? (ERRORS[e.message] ?? e.messag
 export function AuthForm({ onSkip }: { onSkip?: () => void }) {
   const [mode, setMode] = useState<'entrar' | 'crear' | 'olvide'>('crear')
   const [boxes, setBoxes] = useState<[boolean, boolean]>([false, false])
-  const [accepted] = useState(hasAccepted) // si ya aceptó la versión vigente en este dispositivo, no se repite
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ error?: string; info?: string }>({})
 
-  const ready = accepted || (boxes[0] && boxes[1])
-  const accept = (how: string) => accepted || recordConsent(['terminos', 'privacidad'], how)
+  const ready = boxes[0] && boxes[1]
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -47,13 +45,15 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
       // El mismo mensaje exista o no la cuenta: así nadie averigua quién la tiene.
       return setMsg(error ? { error: say(error) } : { info: `Si ${email} tiene cuenta, en unos minutos llegará un enlace para elegir otra contraseña.` })
     }
-    accept(mode === 'crear' ? 'casillas al crear la cuenta' : 'casillas al iniciar sesión')
     const { data, error } =
       mode === 'crear'
         ? await cloud.auth.signUp({ email, password, options: { emailRedirectTo: redirect, data: { terminos: VERSIONS.terminos, privacidad: VERSIONS.privacidad } } })
         : await cloud.auth.signInWithPassword({ email, password })
     setBusy(false)
     if (error) return setMsg({ error: say(error) })
+    // Se anota solo cuando ya se sabe de qué cuenta es: si el acceso falla, no queda a nombre de nadie.
+    recordConsent(['terminos', 'privacidad'], mode === 'crear' ? 'casillas al crear la cuenta' : 'casillas al iniciar sesión', data.user?.id)
+    void syncNow()
     if (mode === 'crear' && !data.session) setMsg({ info: `Te enviamos un correo a ${email}. Abre el enlace para confirmar y luego inicia sesión aquí.` })
   }
 
@@ -90,7 +90,7 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
           Mínimo {MIN} caracteres. Que no sea la de otro sitio.
         </p>
       )}
-      {mode !== 'olvide' && !accepted && <ConsentBoxes value={boxes} onChange={setBoxes} />}
+      {mode !== 'olvide' && <ConsentBoxes value={boxes} onChange={setBoxes} />}
       {msg.error && (
         <p className="error" role="alert">
           {msg.error}
@@ -110,7 +110,7 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
         </button>
       )}
       {onSkip && mode !== 'olvide' && (
-        <button type="button" className="btn ghost" disabled={!ready} onClick={() => (accept('casillas al usar sin cuenta'), onSkip())}>
+        <button type="button" className="btn ghost" disabled={!ready} onClick={() => (recordConsent(['terminos', 'privacidad'], 'casillas al usar sin cuenta'), onSkip())}>
           Usar sin cuenta (solo en este dispositivo)
         </button>
       )}
@@ -123,23 +123,29 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
-    const { error } = await cloud!.auth.updateUser({ password })
+    setError('')
+    if (!saved) {
+      const { error } = await cloud!.auth.updateUser({ password })
+      if (error) return (setBusy(false), setError(say(error)))
+      setSaved(true)
+    }
+    const { error } = await cloud!.auth.signOut({ scope: 'others' }) // quien tuviera la contraseña anterior queda fuera
     setBusy(false)
-    if (error) return setError(say(error))
-    await cloud!.auth.signOut({ scope: 'others' }) // quien tuviera la contraseña anterior queda fuera
+    if (error) return setError('Tu contraseña ya cambió, pero no se pudo cerrar la sesión en tus otros dispositivos.')
     onDone()
   }
   return (
     <form className="card" onSubmit={submit}>
       <label className="field">
         Contraseña nueva
-        <input type="password" autoComplete="new-password" required minLength={MIN} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="np-hint" />
+        <input type="password" autoComplete="new-password" required minLength={MIN} disabled={saved} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="np-hint" />
       </label>
       <p id="np-hint" className="muted small">
-        Mínimo {MIN} caracteres. Se cerrará la sesión en tus otros dispositivos.
+        Mínimo {MIN} caracteres. Se cerrará la sesión en tus otros dispositivos; puede tardar hasta una hora.
       </p>
       {error && (
         <p className="error" role="alert">
@@ -147,14 +153,17 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
         </p>
       )}
       <button className="btn primary block" disabled={busy}>
-        {busy ? 'Un momento…' : 'Guardar contraseña'}
+        {busy ? 'Un momento…' : saved ? 'Reintentar el cierre' : 'Guardar contraseña'}
+      </button>
+      <button type="button" className="btn ghost" onClick={onDone}>
+        {saved ? 'Seguir sin cerrarlas' : 'Dejar la contraseña como está'}
       </button>
     </form>
   )
 }
 
 /** Borrado definitivo de la cuenta y de todo lo que hay en la nube. */
-export function DeleteAccount({ email }: { email: string }) {
+export function DeleteAccount({ uid, email }: { uid: string; email: string }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -164,7 +173,7 @@ export function DeleteAccount({ email }: { email: string }) {
     setBusy(true)
     setError('')
     try {
-      await deleteAccount(email, password)
+      await deleteAccount(uid, email, password)
     } catch (err) {
       setError(say(err))
       setBusy(false)
@@ -255,7 +264,8 @@ const DOC: Record<string, string> = { terminos: 'Términos y condiciones', priva
 /** Ajustes: documentos, historial de aceptaciones, permiso de IA y borrado de la cuenta. */
 export function PrivacyCard() {
   const session = useSession()
-  const log = useConsentLog()
+  const uid = session?.user.id
+  const log = useConsentLog().filter((r) => r.uid === uid)
   const when = (iso: string) => new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })
   return (
     <>
@@ -267,10 +277,10 @@ export function PrivacyCard() {
           <LegalLink id="cookies" />
           <LegalLink id="reembolsos" />
         </nav>
-        {hasConsent('ia') && (
+        {uid && hasConsent('ia', uid) && (
           <div className="list-row">
             <span>Puedes usar fotos y textos con inteligencia artificial.</span>
-            <button className="btn" onClick={() => (setAiConsent(false), void syncNow())}>
+            <button className="btn" onClick={() => (setAiConsent(uid, false), void syncNow())}>
               Retirar permiso
             </button>
           </div>
@@ -278,7 +288,7 @@ export function PrivacyCard() {
         <details>
           <summary>Lo que aceptaste</summary>
           <ul className="list holgada">
-            {[...log].reverse().map((r) => (
+            {log.reverse().map((r) => (
               <li key={r.id}>
                 <b>{r.action === 'acepta' ? 'Aceptaste' : 'Retiraste'}: {DOC[r.doc]}</b>
                 <br />
@@ -290,7 +300,7 @@ export function PrivacyCard() {
           </ul>
         </details>
       </section>
-      {session?.user.email && <DeleteAccount email={session.user.email} />}
+      {session?.user.email && <DeleteAccount uid={session.user.id} email={session.user.email} />}
     </>
   )
 }

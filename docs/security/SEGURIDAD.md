@@ -35,7 +35,7 @@ Estado: ✅ funciona y se comprobó · 🟡 a medias · ❌ falta.
 | Altas y bajas | A.5.16, A.5.18 | CC6.2, CC6.3 | 🟡 | Cada persona borra su cuenta desde la app. El registro está abierto a cualquiera: conviene cerrarlo cuando entren los 3 usuarios |
 | Secretos fuera del código | A.8.24 | CC6.1 | ✅ | Claves en Supabase Secrets; escaneo y bloqueo de secretos activos en GitHub |
 | Cifrado en tránsito | A.8.24 | CC6.7 | ✅ | HTTPS y HSTS de GitHub y Supabase |
-| La página solo carga lo propio | A.8.23, A.8.26 | CC6.6 | ✅ | Política de contenido en la página; `e2e/smoke.spec.ts` comprueba que no bloquea la app |
+| La página solo carga lo propio | A.8.23, A.8.26 | CC6.6 | ✅ | Política de contenido en la página. `e2e/smoke.spec.ts` y `scripts/nube.mjs` comprueban en Chromium y WebKit que no bloquea las pantallas ni la nube. Falta la cámara en un iPhone |
 | Protección contra marcos ajenos | A.8.26 | CC6.6 | 🟡 | `main.tsx` no arranca dentro de un marco. GitHub Pages no deja enviar la cabecera, que sería lo más fuerte |
 | Límite de uso de la IA | A.8.6 | A1.1 | ✅ | `ai_usage`, sumado en el servidor |
 | Cambios revisados y probados | A.8.25, A.8.29, A.8.32 | CC8.1 | 🟡 | CI con pruebas, y no publica si fallan. Falta proteger la rama `main` |
@@ -46,7 +46,7 @@ Estado: ✅ funciona y se comprobó · 🟡 a medias · ❌ falta.
 | Respuesta a incidentes | A.5.24 a A.5.28 | CC7.3 a CC7.5 | 🟡 | Procedimiento abajo; no se ha ensayado |
 | Datos mínimos | A.5.34, A.8.11 | P3.1 | ✅ | Se pide edad y no fecha de nacimiento; no hay analítica; el cuestionario se puede omitir |
 | Permiso demostrable | A.5.34 | P2.1 | 🟡 | Tabla `consents`, donde solo se añade ([ADR 0004](../adr/0004-aceptaciones.md)). Falta aplicarla en la base real |
-| Borrado de datos | A.8.10 | P4.3 | 🟡 | `delete_my_account()`. Probado en una base de prueba, no en la real |
+| Borrado de datos | A.8.10 | P4.3 | 🟡 | `delete_my_account()`. Probado en una base de prueba y con `scripts/nube.mjs`, no en la real |
 
 ## Accesos y permisos
 

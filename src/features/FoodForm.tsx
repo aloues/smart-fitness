@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Camera } from 'lucide-react'
 import { fmt } from '../components/Plate'
-import { hasAiConsent, readLabel } from '../data/ai'
+import { readLabel } from '../data/ai'
+import { hasConsent, useConsentLog } from '../data/consent'
 import { db, type Food } from '../data/db'
 import { cloud } from '../data/sync'
 import type { LabelRead } from '../domain/aiMeal'
@@ -171,6 +172,7 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
 /** Foto de la tabla nutricional. Solo aparece con cuenta: la lectura se hace en internet. */
 function LabelPhoto({ onRead }: { onRead: (l: LabelRead) => void }) {
   const session = useSession()
+  useConsentLog()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -193,8 +195,8 @@ function LabelPhoto({ onRead }: { onRead: (l: LabelRead) => void }) {
   return (
     <>
       {asking ? (
-        <AiConsent onAccept={() => setAsking(false)} />
-      ) : hasAiConsent() ? (
+        <AiConsent uid={session.user.id} onAccept={() => setAsking(false)} />
+      ) : hasConsent('ia', session.user.id) ? (
         <label className={`btn${busy ? ' ocupado' : ''}`}>
           <Camera size={18} aria-hidden /> <span role="status">{busy ? 'Leyendo la etiqueta…' : 'Leer la etiqueta con una foto'}</span>
           <input

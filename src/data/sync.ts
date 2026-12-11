@@ -2,15 +2,26 @@
 // cada cambio local se anota en una "bandeja de salida" y se sube cuando hay sesión.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import Dexie, { liveQuery, type Table } from 'dexie'
-import { db, LEGACY_OUTBOX, outboxVersion, pendingEntries, remoteTx, SYNCED } from './db'
+import { db, exportAll, LEGACY_OUTBOX, outboxVersion, pendingEntries, remoteTx, SYNCED } from './db'
 import { SEED_EXERCISES } from './exercises'
-import { CONSENTS, hasAccepted, uploadConsents } from './consent'
+import { CONSENTS, consentLog, hasAccepted, syncConsents, unsentConsents } from './consent'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
-/** Se abrió desde el correo de «olvidé mi contraseña». Se mira antes de crear el cliente, que limpia la dirección. */
-export const recovering = /type=recovery/.test(location.hash)
+/** Se llegó por un enlace del correo que ya no vale. Se limpia antes de que el cliente y las rutas lean la dirección. */
+export const deadLink = /[#&]error(_code)?=/.test(location.hash)
+if (deadLink) history.replaceState(null, '', location.pathname)
 export const cloud: SupabaseClient | null = url && key ? createClient(url, key) : null
+
+// Recuperar la contraseña: lo decide Supabase al validar el enlace, no el texto de la dirección. Dura hasta que se cambia, aunque se recargue.
+const RECOVERY = 'sf-recovery'
+const recoverySubs = new Set<() => void>()
+export const onRecovery = (l: () => void) => (recoverySubs.add(l), () => void recoverySubs.delete(l))
+export const recoveryUid = () => sessionStorage.getItem(RECOVERY)
+export const endRecovery = () => (sessionStorage.removeItem(RECOVERY), recoverySubs.forEach((l) => l()))
+cloud?.auth.onAuthStateChange((ev, s) => {
+  if (ev === 'PASSWORD_RECOVERY' && s) (sessionStorage.setItem(RECOVERY, s.user.id), recoverySubs.forEach((l) => l()))
+})
 
 type Tbl = (typeof SYNCED)[number]
 type Row = { tbl: Tbl; id: string; data: unknown; updated_at?: string }
@@ -65,7 +76,7 @@ export function syncNow(): Promise<void> {
 }
 
 class AccountChanged extends Error {}
-async function currentUid(client = cloud!) {
+export async function currentUid(client = cloud!) {
   const { data } = await client.auth.getSession()
   return data.session?.user.id
 }
@@ -98,9 +109,11 @@ async function pull(uid: string, since: string, onPage: (rows: Row[]) => Promise
 async function doSync() {
   if (!cloud) return
   const uid = await currentUid()
-  // Sin aceptación vigente no sale nada del dispositivo.
-  if (!uid || !hasAccepted()) return setState({ status: 'sin-cuenta' })
+  if (!uid) return setState({ status: 'sin-cuenta' })
   try {
+    // Las aceptaciones van antes que los datos que autorizan. Sin una vigente de esta cuenta, no se sube ni se baja nada más.
+    await syncConsents(cloud, uid)
+    if (!hasAccepted(uid)) return setState({ status: 'sin-cuenta' })
     // La reserva en IndexedDB también protege navegadores sin Web Locks.
     const owner = await db.transaction('rw', db.outbox, async () => {
       const owner = (await db.outbox.get('|owner'))?.version ?? localStorage.getItem(OWNER) ?? uid
@@ -113,8 +126,6 @@ async function doSync() {
     if (!localStorage.getItem(LINKED) && localStorage.getItem(pullKey(uid))) localStorage.setItem(LINKED, uid)
     setState({ status: 'sincronizando' })
     if (localStorage.getItem(LINKED) !== uid) await link(uid)
-    // Las aceptaciones van antes que los datos que autorizan.
-    await uploadConsents(cloud, uid)
     await upload(uid)
     // Cada 7 días se relee todo: recupera cualquier fila que el cursor se haya saltado.
     const full = Date.now() - Number(localStorage.getItem(FULL) ?? 0) > 7 * 86_400_000
@@ -223,7 +234,8 @@ export async function upload(uid: string, client = cloud!) {
 export async function signOutAndWipe(confirmLoss: (pending: number) => boolean) {
   if (!cloud) return
   await syncNow()
-  const pending = await pendingCount()
+  const uid = await currentUid()
+  const pending = (await pendingCount()) + (uid ? unsentConsents(uid).length : 0)
   if (pending && !confirmLoss(pending)) return
   await cloud.auth.signOut({ scope: 'local' })
   await wipeLocal()
@@ -232,21 +244,49 @@ export async function signOutAndWipe(confirmLoss: (pending: number) => boolean) 
 /**
  * Borra la cuenta y todo lo que hay en la nube. Pide la contraseña otra vez y el servidor lo comprueba:
  * una sesión abierta en un teléfono ajeno no basta.
+ * Usa un cliente aparte: si otra pestaña cambia de cuenta a mitad, se borra la que escribió su contraseña y no la otra.
  */
-export async function deleteAccount(email: string, password: string) {
-  const { error } = await cloud!.auth.signInWithPassword({ email, password })
+export async function deleteAccount(uid: string, email: string, password: string) {
+  const once = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sf-borrar' } })
+  const { data, error } = await once.auth.signInWithPassword({ email, password })
   if (error) throw error
-  const { error: failed } = await cloud!.rpc('delete_my_account')
-  if (failed) throw failed
+  if (data.user.id !== uid) throw new Error('La cuenta cambió en otra pestaña. Recarga e inténtalo otra vez.')
+  const { error: failed } = await once.rpc('delete_my_account')
+  if (failed) {
+    await once.auth.signOut({ scope: 'local' }).catch(() => {})
+    throw failed
+  }
+  const now = await currentUid()
+  const owner = localStorage.getItem(OWNER)
+  if ((now && now !== uid) || (owner && owner !== uid)) return location.reload() // lo de este dispositivo es de otra persona
   await cloud!.auth.signOut({ scope: 'local' }).catch(() => {}) // la cuenta ya no existe
   await wipeLocal()
+}
+
+/**
+ * Copia de todo lo propio, también lo que solo está en la nube. Es para quien no acepta los documentos:
+ * puede llevarse sus datos sin que nada se guarde en este dispositivo.
+ */
+export async function exportMine() {
+  const out = { ...(await exportAll()), aceptaciones: consentLog() } as Record<string, unknown>
+  const uid = cloud && (await currentUid())
+  if (uid)
+    await pull(uid, '1970-01-01T00:00:00Z', async (rows) => {
+      for (const r of rows) {
+        if (!SYNCED.includes(r.tbl) || (await db.outbox.get(`${r.tbl}|${r.id}`))) continue
+        const pk = table(r.tbl).schema.primKey.keyPath as string
+        const rest = (out[r.tbl] as Record<string, unknown>[]).filter((x) => x[pk] !== r.id)
+        out[r.tbl] = r.data == null ? rest : [...rest, r.data]
+      }
+    })
+  return out
 }
 
 /** Borra la base local y la bandeja; la app se recarga vacía (con la biblioteca base). */
 export async function wipeLocal() {
   await db.delete() // el dueño se suelta solo cuando ya no quedan datos
-  // Las aceptaciones son de la persona que se va: la siguiente da las suyas.
-  for (const k of Object.keys(localStorage)) if ([LEGACY_OUTBOX, LINKED, FULL, OWNER, CONSENTS, 'sf-ai-consent'].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
+  // Las aceptaciones son de la persona que se va: la siguiente da las suyas y empieza por la bienvenida.
+  for (const k of Object.keys(localStorage)) if ([LEGACY_OUTBOX, LINKED, FULL, OWNER, CONSENTS, 'sf-ai-consent', 'sf-auth', 'sf-onboarding'].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
   location.reload()
 }
 
