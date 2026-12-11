@@ -43,7 +43,7 @@ it('un archivo exagerado no crea un registro que la nube rechace', () => {
   const r = readWorkouts(HEVY.split('\n')[0] + '\n' + row + row.replace(/^"[^"]*"/, '"a"').repeat(3000))
   expect(r.workouts).toHaveLength(2)
   for (const w of r.workouts) expect(JSON.stringify(w).length).toBeLessThan(60_000)
-  expect(r.bad).toBe(2500)
+  expect(r.bad).toBe(2900)
 })
 
 it('dos entrenos del mismo minuto no se mezclan y renombrar uno no cambia su clave', () => {

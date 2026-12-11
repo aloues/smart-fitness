@@ -28,6 +28,8 @@ No necesita migración de Supabase. La base local pasa a la versión 9 (tabla `p
 
 **Sin probar:** un archivo real de Hevy o de Strong (el formato se armó con lo que documentan otros; las columnas se buscan por nombre), las fotos en un iPhone y el aviso en un calendario real.
 
+Revisado por Codex en 2 rondas; los dos arreglos de la última no tuvieron otra revisión. Quedan dos casos raros: importar el mismo archivo sin conexión en dos teléfonos duplica esos entrenos (se prefirió a que «Deshacer» en uno borre los del otro), y dos entrenos que empezaron en el mismo minuto, importados por separado, cuentan como uno.
+
 **Faltan los avisos propios con la app cerrada.** Necesitan una tabla nueva, una función programada en Supabase, claves VAPID como secretos y un iPhone con la app instalada para probarlos: hace falta permiso del dueño.
 
 ### Listo en la rama `s9/favoritas-y-programa`, sin publicar

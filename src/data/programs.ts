@@ -114,15 +114,16 @@ export async function unscheduled() {
 }
 
 /** Cada rutina en su día, todas las semanas, desde la primera fecha que cae en ese día. */
-const weekly = (list: { routine: Routine; weekday: number }[], start: string): CalendarEvent[] => {
+const weekly = async (list: { routine: Routine; weekday: number }[], start: string): Promise<CalendarEvent[]> => {
   const today = localDate()
+  const sides = new Set((await db.exercises.toArray()).flatMap((e) => (e.perSide ? [e.id] : []))) // un lado a la vez tarda el doble
   return list.map(({ routine, weekday: wd }) => ({
     id: crypto.randomUUID(),
     title: routine.name,
     type: 'gym',
     startDate: shiftDate(today, (wd - weekday(today) + 7) % 7),
     start,
-    end: toHHMM(Math.min(1439, toMin(start) + estimateMin(routine.items))),
+    end: toHHMM(Math.min(1439, toMin(start) + estimateMin(routine.items.map((i) => ({ ...i, perSide: sides.has(i.exerciseId) }))))),
     weekdays: [wd],
     until: null,
     routineId: routine.id,
@@ -133,18 +134,18 @@ const weekly = (list: { routine: Routine; weekday: number }[], start: string): C
 }
 
 export const scheduleProgram = (start: string) =>
-  db.transaction('rw', db.routines, db.events, async () => {
-    const added = weekly(await unscheduled(), start)
+  db.transaction('rw', db.routines, db.events, db.exercises, async () => {
+    const added = await weekly(await unscheduled(), start)
     await db.events.bulkAdd(added)
     return added.map((e) => e.id)
   })
 
 /** Guarda rutinas hechas a medida y, con `start`, las pone en la agenda. Devuelve cómo deshacerlo. */
 export const addPlan = (days: GeneratedDay[], start: string | null) =>
-  db.transaction('rw', db.routines, db.events, async () => {
+  db.transaction('rw', db.routines, db.events, db.exercises, async () => {
     const now = Date.now()
     const list = days.map((d, i) => ({ weekday: d.weekday, routine: { id: crypto.randomUUID(), name: d.name, items: d.items, updatedAt: new Date(now + i).toISOString() } }))
-    const events = start ? weekly(list, start) : []
+    const events = start ? await weekly(list, start) : []
     await db.routines.bulkAdd(list.map((l) => l.routine))
     await db.events.bulkAdd(events)
     return () =>

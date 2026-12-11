@@ -5,6 +5,7 @@ import App from '../../App'
 import { db } from '../../data/db'
 import { SEED_EXERCISES } from '../../data/exercises'
 import { ENGLISH, matchExercise } from '../../data/importWorkouts'
+import { toHHMM, toMin } from '../../domain/schedule'
 import { lastSetsFor } from '../../data/training'
 
 beforeEach(async () => {
@@ -21,11 +22,15 @@ it('rutinas a medida: cambian con las respuestas, se guardan con la agenda y se 
   await u.selectOptions(screen.getByLabelText('Con qué entrenas'), 'mancuernas')
   expect(within(screen.getByRole('region', { name: 'Torso A' })).getByText('Press de banca con mancuernas')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Cuerpo completo A' })).toBeNull()
+  const min = Number(/unos (\d+) min/.exec(screen.getByRole('region', { name: 'Pierna A' }).textContent!)![1])
+  const shown = toHHMM(toMin('18:30') + min)
   await u.click(screen.getByLabelText('Ponerlas también en mi agenda'))
   await u.click(screen.getByRole('button', { name: 'Añadir las 4 rutinas' }))
   expect((await screen.findAllByRole('button', { name: /^Iniciar / })).map((b) => b.getAttribute('aria-label'))).toEqual(['Iniciar Torso A', 'Iniciar Pierna A', 'Iniciar Torso B', 'Iniciar Pierna B'])
   const events = await db.events.toArray()
   expect(events.map((e) => e.weekdays[0]).sort()).toEqual([0, 1, 3, 4])
+  // Pierna A lleva ejercicios por lado: la agenda reserva lo mismo que se mostró.
+  expect(events.find((e) => e.title === 'Pierna A')!.end).toBe(shown)
   expect(new Set(events.map((e) => e.routineId))).toEqual(new Set((await db.routines.toArray()).map((r) => r.id)))
   await u.click(screen.getByRole('button', { name: 'Deshacer' }))
   await expect.poll(async () => [await db.routines.count(), await db.events.count()]).toEqual([0, 0])

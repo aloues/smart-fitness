@@ -59,7 +59,7 @@ export function parseCsv(text: string): string[][] {
 
 /** Límites para que un archivo raro no supere lo que la nube acepta por registro: trabaría toda la sincronización. */
 const MAX_NAME = 100
-const MAX_SETS = 500
+const MAX_SETS = 100
 const short = (s: string) => [...s].slice(0, MAX_NAME).join('')
 
 const num = (s: string | undefined) => {
