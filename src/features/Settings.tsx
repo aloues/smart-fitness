@@ -7,7 +7,8 @@ import { defaultItem, REST_PRESETS, setPrefs } from '../data/training'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 import { download } from '../lib/download'
-import { AccountCard } from './Account'
+import { consentLog } from '../data/consent'
+import { AccountCard, PrivacyCard } from './Account'
 
 const FIELDS = [
   ['kcal', 'Energía (kcal)'],
@@ -57,7 +58,7 @@ export function Settings() {
     input.value = '' // permite elegir el mismo archivo otra vez
   }
 
-  const exportJson = async () => download(`smart-fitness-${today}.json`, JSON.stringify(await exportAll(), null, 2), 'application/json')
+  const exportJson = async () => download(`smart-fitness-${today}.json`, JSON.stringify({ ...(await exportAll()), aceptaciones: consentLog() }, null, 2), 'application/json')
 
   return (
     <>
@@ -131,6 +132,8 @@ export function Settings() {
         </label>
         {restored && <p role="status">{restored}</p>}
       </section>
+
+      <PrivacyCard />
     </>
   )
 }

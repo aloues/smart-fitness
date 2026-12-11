@@ -3,8 +3,41 @@ import { expect, test, type Page } from '@playwright/test'
 const noHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
+/** Las dos casillas, una por una: sin ambas no se puede seguir. */
+async function accept(page: Page) {
+  const go = page.getByRole('button', { name: 'Aceptar y continuar' })
+  await expect(go).toBeDisabled()
+  await page.getByLabel(/Acepto los términos/).check()
+  await expect(go).toBeDisabled()
+  await page.getByLabel(/Acepto la política de privacidad/).check()
+  await go.click()
+}
+
+test('documentos: se leen sin aceptar nada, el enlace no borra lo marcado y la política de contenido no bloquea nada', async ({ page }, info) => {
+  const blocked: string[] = []
+  let shooting = false // en WebKit, la propia captura de Playwright inyecta un estilo
+  const shot = async (o: Parameters<Page['screenshot']>[0]) => ((shooting = true), await page.screenshot(o), (shooting = false))
+  page.on('console', (m) => /Content.Security.Policy|Refused to/i.test(m.text()) && !shooting && blocked.push(m.text()))
+  await page.goto('./')
+  await page.getByLabel(/Acepto los términos/).check()
+  await shot({ path: `.playwright-mcp/e2e-shots/aceptar-${info.project.name}.png`, fullPage: true })
+  await page.getByRole('link', { name: 'Leer política' }).click()
+  await expect(page.getByRole('heading', { name: 'Política de privacidad' })).toBeVisible()
+  await page.waitForTimeout(400) // que la hoja termine de subir, solo para la captura
+  await shot({ path: `.playwright-mcp/e2e-shots/politica-${info.project.name}.png` })
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(page.getByLabel(/Acepto los términos/)).toBeChecked()
+  for (const id of ['terminos', 'privacidad', 'cookies', 'reembolsos']) {
+    await page.goto(`./#/legal/${id}`)
+    await expect(page.locator('h1')).toBeVisible()
+    await noHorizontalScroll(page)
+  }
+  expect(blocked).toEqual([])
+})
+
 test('primer uso: registro inicial completo hasta Hoy y navegación por pestañas', async ({ page }, info) => {
   await page.goto('./')
+  await accept(page)
   await expect(page.getByRole('heading', { name: '¿Cuál es tu objetivo?' })).toBeVisible()
   await noHorizontalScroll(page)
   await page.getByRole('button', { name: 'Omitir' }).click()
@@ -26,7 +59,7 @@ test('funciona sin conexión después de la primera visita', async ({ page, cont
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: '¿Cuál es tu objetivo?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Antes de seguir' })).toBeVisible()
 })
 
 /** PNG con el código EAN-13 dibujado, para leerlo con el lector real. */
@@ -55,6 +88,7 @@ test('código de barras: lee la foto con el lector real y llega a la revisión d
   })
   page.on('request', (r) => r.url().includes('jsdelivr') && asked.push(r.url()))
   await page.goto('./')
+  await accept(page)
   await page.getByRole('button', { name: 'Omitir' }).click()
   await page.getByRole('button', { name: 'Registrar' }).click()
   await page.getByRole('link', { name: 'Código' }).click()

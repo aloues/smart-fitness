@@ -1,0 +1,80 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { beforeEach, expect, it, vi } from 'vitest'
+import App from '../../App'
+import { CONSENTS, consentLog, hasAccepted, hasConsent, recordConsent, uploadConsents } from '../../data/consent'
+import { db } from '../../data/db'
+import { LEGAL } from './docs'
+
+vi.mock('./responsable', () => ({ RESPONSABLE: { nombre: 'Nombre', domicilio: 'Domicilio', correo: 'correo@ejemplo.com', bancoDeDatos: null } }))
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+  localStorage.removeItem(CONSENTS)
+  window.location.hash = '#/'
+})
+
+it('sin las dos casillas no se entra; al aceptar queda qué, qué versión, cuándo y cómo', async () => {
+  const u = userEvent.setup()
+  render(<App />)
+  const go = await screen.findByRole('button', { name: 'Aceptar y continuar' })
+  const [terms, privacy] = [screen.getByRole('checkbox', { name: /términos/ }), screen.getByRole('checkbox', { name: /privacidad/ })]
+  expect(terms).not.toBeChecked()
+  expect(privacy).not.toBeChecked()
+  await u.click(privacy)
+  expect(go).toBeDisabled()
+  await u.click(terms)
+  await u.click(go)
+  expect(await screen.findByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
+  expect(consentLog()).toMatchObject([
+    { doc: 'terminos', version: LEGAL.terminos.version, action: 'acepta', how: 'casillas al abrir la app', accepted_at: expect.stringMatching(/^20/) },
+    { doc: 'privacidad', version: LEGAL.privacidad.version, action: 'acepta', how: 'casillas al abrir la app' },
+  ])
+})
+
+it('una versión anterior o un registro dañado no valen, y retirar el permiso cuenta', () => {
+  localStorage.setItem(CONSENTS, JSON.stringify(['terminos', 'privacidad'].map((doc) => ({ id: doc, doc, version: '2020-01-01', action: 'acepta', how: 'x', accepted_at: '' }))))
+  expect(hasAccepted()).toBe(false)
+  localStorage.setItem(CONSENTS, '{roto')
+  expect(hasAccepted()).toBe(false)
+  recordConsent(['ia'], 'a')
+  expect(hasConsent('ia')).toBe(true)
+  recordConsent(['ia'], 'b', 'retira')
+  expect(hasConsent('ia')).toBe(false)
+  expect(consentLog()).toHaveLength(2) // se añade, no se reemplaza
+})
+
+it('sube solo lo pendiente, y si falla lo reintenta', async () => {
+  const sent: unknown[][] = []
+  let fail = true
+  const client = { from: () => ({ upsert: async (rows: unknown[]) => (fail ? { error: new Error('red') } : (sent.push(rows), { error: null })) }) } as unknown as SupabaseClient
+  recordConsent(['terminos', 'privacidad'], 'x')
+  await expect(uploadConsents(client, 'u')).rejects.toThrow('red')
+  fail = false
+  await uploadConsents(client, 'u')
+  await uploadConsents(client, 'u')
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject([{ doc: 'terminos', user_id: 'u' }, { doc: 'privacidad', user_id: 'u' }])
+  expect(sent[0][0]).not.toHaveProperty('sent')
+})
+
+// Cada aceptación guarda la versión: si el texto cambia sin cambiar la fecha, ya no se sabría qué se aceptó.
+// Si esta prueba falla: sube la fecha del documento (VERSIONS en data/consent.ts) y actualiza aquí su huella.
+it('el texto de cada versión no cambia sin subir la fecha', async () => {
+  const prints = await Promise.all(Object.entries(LEGAL).map(async ([id, { version, body: Body }]) => {
+    const { container, unmount } = render(<Body />)
+    const text = new TextEncoder().encode(container.textContent ?? '')
+    unmount()
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', text))].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('')
+    return `${id} ${version} ${hash}`
+  }))
+  expect(prints).toMatchInlineSnapshot(`
+    [
+      "terminos 2026-12-11 9e144e14894d",
+      "privacidad 2026-12-11 a3cb2dcf62e6",
+      "cookies 2026-12-11 83abe8bf988a",
+      "reembolsos 2026-12-11 a21cc92005f6",
+    ]
+  `)
+})

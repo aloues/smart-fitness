@@ -130,9 +130,10 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
 export const AiConsent = ({ onAccept }: { onAccept: () => void }) => (
   <>
     <p>
-      La foto (reducida y sin ubicación) o el texto se envían a Google Gemini para reconocer los alimentos. En el plan gratis,
-      <strong> Google puede usarlos para mejorar sus productos</strong>. Smart Fitness no los guarda, y tú revisas todo antes de registrar.
+      Un sistema de inteligencia artificial propone los alimentos, y puede equivocarse: tú revisas todo antes de guardar. La foto (reducida y sin ubicación) o el texto se envían a Google, en Estados Unidos.
+      En su plan gratis, <strong>Google puede usarlos para mejorar sus productos y una persona puede verlos</strong>. Smart Fitness no los guarda.
     </p>
+    <p>Manda solo comida o etiquetas: nada de personas, documentos ni datos de salud. Es opcional y puedes retirar el permiso en Ajustes.</p>
     <button type="button" className="btn primary" onClick={() => (setAiConsent(true), onAccept())}>
       Acepto, usar IA
     </button>

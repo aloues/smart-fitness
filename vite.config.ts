@@ -5,10 +5,43 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath } from 'node:url'
 
 // Base relativa + HashRouter: funciona en GitHub Pages bajo /<repo>/ sin 404 al recargar.
+let cloudUrl = ''
 export default defineConfig({
   base: './',
+  // Las licencias MIT y Apache piden repartir su aviso junto con el código: Vite lo arma con lo que de verdad entra en el paquete.
+  build: { license: { fileName: 'licencias/programas.txt' } },
   plugins: [
     react(),
+    {
+      // GitHub Pages no permite cabeceras propias, así que la política de contenido va en la página. Solo al compilar: en desarrollo Vite usa código en línea.
+      name: 'csp',
+      apply: 'build',
+      configResolved: (c) => void (cloudUrl = c.env.VITE_SUPABASE_URL ?? ''),
+      transformIndexHtml: () => [
+        {
+          tag: 'meta',
+          injectTo: 'head-prepend',
+          attrs: {
+            'http-equiv': 'Content-Security-Policy',
+            content: [
+              "default-src 'none'",
+              "script-src 'self' 'wasm-unsafe-eval'", // el lector de códigos es WebAssembly
+              "style-src 'self'",
+              "font-src 'self'",
+              "img-src 'self' blob: data:",
+              "media-src 'self' blob:",
+              "manifest-src 'self'",
+              "worker-src 'self'",
+              `connect-src 'self' ${cloudUrl} https://world.openfoodfacts.org`.replace(/  +/g, ' '),
+              "base-uri 'none'",
+              "form-action 'none'",
+              "object-src 'none'",
+            ].join('; '),
+          },
+        },
+        { tag: 'meta', injectTo: 'head-prepend', attrs: { name: 'referrer', content: 'no-referrer' } },
+      ],
+    },
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
@@ -16,6 +49,7 @@ export default defineConfig({
       workbox: {
         // El .wasm es el lector de códigos (1 MB): va con cada versión para que también lea sin conexión lo ya guardado.
         globPatterns: ['**/*.{js,css,html,woff2,wasm}'],
+        navigateFallbackDenylist: [/\/licencias\//],
       },
       manifest: {
         name: 'Smart Fitness',

@@ -314,7 +314,18 @@ details.dia { display: block; padding-block: 10px; }
 .cuerpo :is(.n1, .n2, .n3, .n4) { fill: color-mix(in srgb, var(--vivo) var(--n), var(--card)); }
 .escala :is(.n1, .n2, .n3, .n4) { background: color-mix(in srgb, var(--vivo) var(--n), var(--card)); }
 .casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
-.casilla input { width: 22px; height: 22px; accent-color: var(--verde); }
+.consent { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+.consent > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.consent a { font-size: .9rem; padding-block: 12px; }
+.legal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 68ch; overflow-wrap: anywhere; }
+.legal h3 { margin-top: 10px; }
+.legal ul { padding-left: 20px; display: grid; gap: 8px; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.legal-links a { padding-block: 12px; }
+.lectura > .icon-btn { position: sticky; top: 0; margin-left: auto; z-index: 1; }
+.pila { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.casilla input {
+  flex: none; width: 22px; height: 22px; accent-color: var(--verde); }
 .tip { padding: 12px 16px; border-radius: 16px; background: var(--card); }
 .rir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .92rem; }
 .rir span { flex: 1 1 100px; line-height: 1.2; }

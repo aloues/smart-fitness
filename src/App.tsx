@@ -18,9 +18,11 @@ import { Plan } from './features/Plan'
 import { Onboarding, SKIP_KEY } from './features/Onboarding'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './data/db'
-import { AuthForm } from './features/Account'
+import { AuthForm, NewPassword } from './features/Account'
+import { ConsentGate, LegalPage } from './features/legal/Legal'
+import { hasAccepted, useConsentLog } from './data/consent'
 import { useSession } from './features/useSession'
-import { cloud, OWNER, wipeLocal } from './data/sync'
+import { cloud, OWNER, recovering, wipeLocal } from './data/sync'
 
 const AUTH_SKIP = 'sf-auth'
 
@@ -31,7 +33,9 @@ export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
   const [skipped, setSkipped] = useState(() => localStorage.getItem(SKIP_KEY) === 'omitido')
   const [authSkipped, setAuthSkipped] = useState(() => localStorage.getItem(AUTH_SKIP) === 'omitido')
+  const [newPassword, setNewPassword] = useState(recovering)
   const session = useSession()
+  useConsentLog()
   const empty = useLiveQuery(async () => !(await db.profile.get('me')) && !(await db.goals.count()))
   if (empty === undefined || session === undefined) return null
   const needsOnboarding = empty && !skipped
@@ -44,7 +48,17 @@ export default function App() {
     <HashRouter>
       {/* Siempre montado: registra el service worker desde la primera visita (también en bienvenida). */}
       <UpdateBanner />
-      {locked ? (
+      <Routes>
+        <Route path="/legal/:doc" element={<LegalPage />} />
+        <Route path="*" element={
+      newPassword && session ? (
+        <main className="shell">
+          <div className="onboarding">
+            <h1>Elige una contraseña nueva</h1>
+            <NewPassword onDone={() => setNewPassword(false)} />
+          </div>
+        </main>
+      ) : locked ? (
         <main className="shell">
           <div className="onboarding">
             <h1>Datos de otra cuenta</h1>
@@ -76,13 +90,17 @@ export default function App() {
           <AuthForm onSkip={() => (localStorage.setItem(AUTH_SKIP, 'omitido'), setAuthSkipped(true))} />
           </div>
         </main>
+      ) : !hasAccepted() ? (
+        <ConsentGate email={session?.user.email} />
       ) : needsOnboarding ? (
         <main className="shell">
           <Onboarding onDone={() => setSkipped(localStorage.getItem(SKIP_KEY) === 'omitido')} />
         </main>
       ) : (
         <Screens />
-      )}
+      )
+        } />
+      </Routes>
     </HashRouter>
   )
 }

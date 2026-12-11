@@ -27,7 +27,7 @@ beforeEach(async () => {
   vi.mocked(analyzeMeal).mockReset()
   URL.createObjectURL = () => 'blob:x'
   URL.revokeObjectURL = () => {}
-  localStorage.removeItem('sf-ai-consent')
+  localStorage.removeItem('sf-consents')
 })
 
 it('la foto tomada antes espera el permiso, propone alimentos y no guarda nada hasta confirmar', async () => {

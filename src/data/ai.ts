@@ -1,9 +1,9 @@
 // Análisis de comidas con IA (Gemini, vía la Edge Function `analyze-meal`). Requiere cuenta y consentimiento.
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { sanitizeAiItems, sanitizeLabel, type AiItem } from '../domain/aiMeal'
-import { cloud } from './sync'
+import { hasConsent, recordConsent } from './consent'
+import { cloud, syncNow } from './sync'
 
-const CONSENT = 'sf-ai-consent'
 let waiting: File | null = null
 /** La foto se toma en la hoja «Registrar» y se analiza en la pantalla del plato: aquí espera entre las dos. */
 export const handPhoto = (f: File) => void (waiting = f)
@@ -13,13 +13,14 @@ export const takePhoto = () => {
   return f
 }
 
-export const hasAiConsent = () => localStorage.getItem(CONSENT) === 'si'
-export const setAiConsent = (yes: boolean) => (yes ? localStorage.setItem(CONSENT, 'si') : localStorage.removeItem(CONSENT))
+export const hasAiConsent = () => hasConsent('ia')
+export const setAiConsent = (yes: boolean) => recordConsent(['ia'], yes ? 'botón antes de usar la IA' : 'botón en Ajustes', yes ? 'acepta' : 'retira')
 
 type Image = { base64: string; mimeType: string }
 async function ask(body: { kind?: 'etiqueta'; text?: string; image?: string; mimeType?: string }): Promise<unknown> {
   if (!cloud) throw new Error('Esta versión no tiene la nube configurada.')
   if (!hasAiConsent()) throw new Error('Primero acepta el uso de la IA.')
+  void syncNow() // deja constancia del permiso en la cuenta sin hacer esperar
   const { data, error } = await cloud.functions.invoke('analyze-meal', { body })
   if (error) {
     // El mensaje de la función ya viene en español y pensado para el usuario.

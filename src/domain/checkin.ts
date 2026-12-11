@@ -24,7 +24,7 @@ export type CheckIn =
 
 const age = (date: string, today: string) => Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000)
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
-const pctText = (p: number) => `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1).replace('.', ',')} % por semana`
+const pctText = (p: number) => `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)} % por semana`
 
 export function checkIn({ today, weights, kcalByDay, goalKcal, goalFrom, profile }: Input): CheckIn {
   if (!goalKcal) return { kind: 'faltan-datos', need: 'Pon tu meta de kcal en Ajustes.' }
