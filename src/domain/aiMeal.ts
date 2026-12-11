@@ -1,4 +1,4 @@
-import type { Macros } from './nutrition'
+import type { ExtraKey, MacroKey, Macros } from './nutrition'
 
 /** Lo que devuelve la IA por alimento: gramos de la porción y valores estimados por 100 g (null = no sabe). */
 export interface AiItem extends Macros {
@@ -30,6 +30,21 @@ export function sanitizeAiItems(raw: unknown): AiItem[] {
     })
   }
   return out
+}
+
+const LABEL_MAX: Record<MacroKey | ExtraKey, number> = { kcal: 9000, protein_g: 1000, carbs_g: 1000, fat_g: 1000, fiber_g: 1000, sugar_g: 1000, satfat_g: 1000, sodium_mg: 40_000 }
+/** Etiqueta leída: los números como están impresos y de qué columna salen. Los gramos por porción van aparte. */
+export type LabelRead = { name: string; brand: string; base: '100g' | '100ml' | 'porcion'; servingG: number | null; values: Partial<Record<MacroKey | ExtraKey, number>> }
+
+/** Valida la lectura de una etiqueta. Lo que no se leyó no aparece en `values`; null = no hay tabla legible. */
+export function sanitizeLabel(raw: unknown): LabelRead | null {
+  const l = (raw as { label?: Record<string, unknown> } | null)?.label
+  if (!l || typeof l !== 'object') return null
+  const base = (['100g', '100ml', 'porcion'] as const).find((b) => b === l.base)
+  const values = Object.fromEntries(Object.entries(LABEL_MAX).flatMap(([k, max]) => (num(l[k], max) == null ? [] : [[k, l[k]]])))
+  if (!base || !Object.keys(values).length) return null
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 80) : '')
+  return { name: text(l.name), brand: text(l.brand), base, servingG: num(l.serving_g, 2000) || null, values }
 }
 
 const norm = (s: string) =>

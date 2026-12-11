@@ -1,6 +1,13 @@
 import { useState, type FormEvent } from 'react'
+import { Camera } from 'lucide-react'
 import { fmt } from '../components/Plate'
+import { hasAiConsent, readLabel } from '../data/ai'
 import { db, type Food } from '../data/db'
+import { cloud } from '../data/sync'
+import type { LabelRead } from '../domain/aiMeal'
+import { compressPhoto } from '../lib/image'
+import { AiConsent } from './AiMeal'
+import { useSession } from './useSession'
 import { productUrl } from '../data/products'
 import type { Product } from '../domain/barcode'
 import { energyMismatch, EXTRAS, type ExtraKey, type MacroKey } from '../domain/nutrition'
@@ -50,6 +57,17 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
     setAskServing(false)
     setPerServing(serv)
   }
+  const [read, setRead] = useState<LabelRead['base'] | null>(null)
+  /** Lo leído reemplaza a los números del formulario; el nombre y la marca ya escritos se respetan. */
+  function fill(l: LabelRead) {
+    setName((n) => n.trim() || l.name)
+    setBrand((b) => b.trim() || l.brand)
+    if (l.servingG) setServing(str(l.servingG))
+    setPerServing(l.base === 'porcion')
+    setVals(Object.fromEntries(KEYS.map((k) => [k, str(l.values[k])])))
+    setAskServing(false)
+    setRead(l.base)
+  }
   const invalid = KEYS.some(bad) || badServing
   const est = invalid ? null : energyMismatch(per100)
 
@@ -62,7 +80,7 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
       id: food?.id ?? crypto.randomUUID(),
       name: name.trim(),
       brand: brand.trim() || undefined,
-      source: draft?.fromOff && !edited ? 'openfoodfacts' : food && !edited ? food.source : barcode || brand.trim() ? 'etiqueta' : 'personal',
+      source: draft?.fromOff && !edited ? 'openfoodfacts' : food && !edited ? food.source : barcode || read || brand.trim() ? 'etiqueta' : 'personal',
       createdAt: food?.createdAt ?? new Date().toISOString(),
       ...(barcode && { barcode }),
       servingG: servingG ?? undefined,
@@ -91,6 +109,14 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
         </p>
       )}
       {food && <p className="muted small">Lo que ya registraste no cambia; los valores nuevos valen desde ahora.</p>}
+      <LabelPhoto onRead={fill} />
+      {read && (
+        <p className="tip small" role="status">
+          Leído {read === 'porcion' ? 'de la columna por porción' : `de la columna por 100 ${read === '100ml' ? 'ml' : 'g'}`}. La IA puede equivocarse: compara cada número con el envase.
+          {read === '100ml' && ' Aquí se toma 1 ml como 1 g.'}
+          {read === 'porcion' && !servingG && ' Falta cuántos gramos tiene la porción.'}
+        </p>
+      )}
       <label className="field">
         Nombre
         <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus={!from} />
@@ -119,7 +145,7 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
       {perServing && <p className="muted small">Si la etiqueta solo da ml: en agua, leche o gaseosa, 1 ml pesa casi 1 g. El aceite pesa menos y la miel, más.</p>}
       <p className="muted small">Deja en blanco lo que no sepas: se guarda como desconocido, no como cero.</p>
       <div className="grid2">{MAIN.map(([k, label]) => input(k, label))}</div>
-      <details open={EXTRAS.some((e) => from?.[e.key] != null)}>
+      <details key={read} open={EXTRAS.some((e) => from?.[e.key] != null || vals[e.key])}>
         <summary>Fibra, azúcares, grasa saturada y sodio</summary>
         <div className="grid2">{EXTRAS.map((e) => input(e.key, `${e.label} (${e.unit})`))}</div>
       </details>
@@ -138,5 +164,61 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
         </button>
       </div>
     </form>
+  )
+}
+
+/** Foto de la tabla nutricional. Solo aparece con cuenta: la lectura se hace en internet. */
+function LabelPhoto({ onRead }: { onRead: (l: LabelRead) => void }) {
+  const session = useSession()
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (!cloud || !session) return null
+
+  async function read(photo: File) {
+    setBusy(true)
+    setError('')
+    try {
+      // Más grande que la foto de un plato: los números de la etiqueta son pequeños.
+      const label = await readLabel(await compressPhoto(photo, 1400, 0.7))
+      if (label) onRead(label)
+      else setError('No encontré una tabla nutricional en la foto. Acércate, con buena luz y sin reflejos, o escribe los números.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo leer la etiqueta.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      {asking ? (
+        <AiConsent onAccept={() => setAsking(false)} />
+      ) : hasAiConsent() ? (
+        <label className={`btn${busy ? ' ocupado' : ''}`}>
+          <Camera size={18} aria-hidden /> <span role="status">{busy ? 'Leyendo la etiqueta…' : 'Leer la etiqueta con una foto'}</span>
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) void read(f)
+            }}
+          />
+        </label>
+      ) : (
+        <button type="button" className="btn" onClick={() => setAsking(true)}>
+          <Camera size={18} aria-hidden /> Leer la etiqueta con una foto
+        </button>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
   )
 }

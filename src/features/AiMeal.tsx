@@ -63,13 +63,7 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
   if (!consent)
     return (
       <Gate title="Antes de usar la IA">
-        <p>
-          La foto (reducida y sin ubicación) o el texto se envían a Google Gemini para reconocer los alimentos. En el plan gratis,
-          <strong> Google puede usarlos para mejorar sus productos</strong>. Smart Fitness no los guarda, y tú revisas todo antes de registrar.
-        </p>
-        <button className="btn primary" onClick={() => (setAiConsent(true), setConsent(true))}>
-          Acepto, usar IA
-        </button>
+        <AiConsent onAccept={() => setConsent(true)} />
       </Gate>
     )
 
@@ -131,6 +125,19 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
     </>
   )
 }
+
+/** Permiso para enviar fotos o texto a Google. Se pide una sola vez, antes del primer envío. */
+export const AiConsent = ({ onAccept }: { onAccept: () => void }) => (
+  <>
+    <p>
+      La foto (reducida y sin ubicación) o el texto se envían a Google Gemini para reconocer los alimentos. En el plan gratis,
+      <strong> Google puede usarlos para mejorar sus productos</strong>. Smart Fitness no los guarda, y tú revisas todo antes de registrar.
+    </p>
+    <button type="button" className="btn primary" onClick={() => (setAiConsent(true), onAccept())}>
+      Acepto, usar IA
+    </button>
+  </>
+)
 
 const Gate = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="card">
