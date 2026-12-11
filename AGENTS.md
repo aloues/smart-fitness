@@ -4,7 +4,9 @@ PWA de nutrición, gimnasio y agenda, móvil primero. Es para 3 usuarios: el due
 
 ## Fuentes de verdad
 
-- `docs/MASTER_PROMPT_V2.md`: especificación y backlog con IDs (N-xx, G-xx, A-xx) y casos de QA. Su §17 prevalece. `docs/MASTER_PROMPT.md` es la V1, que se conserva como histórico.
+- `docs/SMART_FITNESS_V4_MASTER_PROMPT_COMPLETO.md`: especificación principal. Contiene V4 (manda), V3 (Parte A) y V2+V1 (Parte B). `docs/MASTER_PROMPT_V2.md` y `docs/MASTER_PROMPT.md` quedan como histórico.
+- `docs/REQUIREMENTS_TRACEABILITY.md`: estado de cada requisito por ID, con su prueba.
+- `docs/security/SKILL_AUDIT.md`: ninguna skill, plugin o MCP nuevo se instala sin pasar por SkillSpector y revisión manual.
 - `docs/STATUS.md`: qué funciona, qué falta y cuál es la siguiente tarea. Se lee al empezar y se actualiza al terminar.
 - `docs/adr/`: decisiones tomadas; la especificación no se reescribe.
 - `docs/TOOLCHAIN.md` (herramientas) y `docs/ACCOUNTS.md` (cuentas, sin secretos).
