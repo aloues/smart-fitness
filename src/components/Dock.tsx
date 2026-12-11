@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, CalendarPlus, Camera, ClipboardList, Dumbbell, GlassWater, House, MessageSquareText, Plus, Scale, Search, TrendingUp, Utensils, X } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Camera, Dumbbell, GlassWater, House, MessageSquareText, Plus, Scale, ScanBarcode, Search, TrendingUp, Utensils, X } from 'lucide-react'
 import { handPhoto, takePhoto } from '../data/ai'
 import { activeSession } from '../data/training'
 import { restRemaining } from '../domain/training'
@@ -78,6 +78,12 @@ function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | n
           </i>
           Foto
         </label>
+        <Link to="/nutricion/agregar?modo=codigo" onClick={close}>
+          <i>
+            <ScanBarcode aria-hidden />
+          </i>
+          Código
+        </Link>
         <Link to="/nutricion/agregar?modo=texto" onClick={close}>
           <i>
             <MessageSquareText aria-hidden />
@@ -113,12 +119,6 @@ function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | n
             <CalendarPlus aria-hidden />
           </i>
           Evento
-        </Link>
-        <Link to="/plan" onClick={close}>
-          <i>
-            <ClipboardList aria-hidden />
-          </i>
-          Plan del día
         </Link>
       </div>
     </dialog>

@@ -240,15 +240,21 @@ input[type='number']::-webkit-inner-spin-button { display: none; }
 .nutri > p { display: flex; justify-content: space-between; gap: 8px; }
 
 /* Tu plato: se juntan alimentos de cualquier modo y se guarda una sola vez. */
-.modos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 18px; background: var(--sup2); }
-.modos button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 0; border: 0; border-radius: 14px; background: none; font-weight: 700; cursor: pointer; }
+.modos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 18px; background: var(--sup2); }
+.modos button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 58px; font-size: .88rem; padding: 0; border: 0; border-radius: 14px; background: none; font-weight: 700; cursor: pointer; }
 .modos button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
 .cuando { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; }
 .cuando .field input, .cuando .field select { background-color: var(--sup2); }
 .visor { position: relative; overflow: hidden; border-radius: var(--radius); background: #15181c; color: #fff; aspect-ratio: 1; max-height: 46dvh; width: 100%; display: grid; place-items: center; text-align: center; cursor: pointer; }
 .visor:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
 .visor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.visor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.visor.ancho-visor { aspect-ratio: 4 / 3; cursor: default; }
+.codigo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 6px; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); transition: transform .2s var(--out); }
+[open] > summary::after { transform: rotate(225deg); }
+.visor img, .visor video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .marco { position: absolute; inset: 9%; overflow: hidden; background: linear-gradient(#fff, #fff) 0 0 / 46px 4px, linear-gradient(#fff, #fff) 0 0 / 4px 46px, linear-gradient(#fff, #fff) 100% 0 / 46px 4px, linear-gradient(#fff, #fff) 100% 0 / 4px 46px, linear-gradient(#fff, #fff) 0 100% / 46px 4px, linear-gradient(#fff, #fff) 0 100% / 4px 46px, linear-gradient(#fff, #fff) 100% 100% / 46px 4px, linear-gradient(#fff, #fff) 100% 100% / 4px 46px; background-repeat: no-repeat; }
 .marco.scan::after { content: ''; position: absolute; left: 0; right: 0; height: 30%; background: linear-gradient(#fff0, #fff9); border-bottom: 2px solid #fff; animation: barre 1.1s linear infinite; }
 .disp { position: relative; width: 78px; height: 78px; border-radius: 50%; background: #fff; border: 6px solid #15181c; outline: 4px solid #fff; color: #15181c; display: grid; place-items: center; margin: 0 auto 14px; }

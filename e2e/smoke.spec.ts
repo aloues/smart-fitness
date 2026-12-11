@@ -28,3 +28,43 @@ test('funciona sin conexión después de la primera visita', async ({ page, cont
   await page.reload()
   await expect(page.getByRole('heading', { name: '¿Cuál es tu objetivo?' })).toBeVisible()
 })
+
+/** PNG con el código EAN-13 dibujado, para leerlo con el lector real. */
+const barcodePng = (page: Page, code: string) =>
+  page.evaluate((c) => {
+    const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011']
+    const R = L.map((s) => s.replace(/./g, (b) => (b === '0' ? '1' : '0')))
+    const G = R.map((s) => [...s].reverse().join(''))
+    const P = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][+c[0]]
+    const bits = `101${[...c.slice(1, 7)].map((d, i) => (P[i] === 'L' ? L : G)[+d]).join('')}01010${[...c.slice(7)].map((d) => R[+d]).join('')}101`
+    const el = document.createElement('canvas')
+    Object.assign(el, { width: 460, height: 240 })
+    const x = el.getContext('2d')!
+    x.fillStyle = '#fff'
+    x.fillRect(0, 0, 460, 240)
+    x.fillStyle = '#000'
+    ;[...bits].forEach((b, i) => b === '1' && x.fillRect(40 + i * 4, 40, 4, 160))
+    return el.toDataURL('image/png').split(',')[1]
+  }, code)
+
+test('código de barras: lee la foto con el lector real y llega a la revisión del producto', async ({ page }, info) => {
+  const asked: string[] = []
+  await page.route('https://world.openfoodfacts.org/**', (r) => {
+    asked.push(r.request().url())
+    return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { product: { product_name: 'Crema de cacao', brands: 'Marca', nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9 } } } })
+  })
+  page.on('request', (r) => r.url().includes('jsdelivr') && asked.push(r.url()))
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Omitir' }).click()
+  await page.getByRole('button', { name: 'Registrar' }).click()
+  await page.getByRole('link', { name: 'Código' }).click()
+  await expect(page.getByLabel('O escribe los números')).toBeVisible()
+  await noHorizontalScroll(page)
+  await page.screenshot({ path: `.playwright-mcp/e2e-shots/codigo-${info.project.name}.png`, fullPage: true })
+  await page.getByLabel('Usar una foto del código').setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: Buffer.from(await barcodePng(page, '3017620422003'), 'base64') })
+  await expect(page.getByRole('heading', { name: 'Revisa el producto' })).toBeVisible()
+  await expect(page.getByLabel('Energía (kcal)')).toHaveValue('539')
+  await noHorizontalScroll(page)
+  await page.screenshot({ path: `.playwright-mcp/e2e-shots/producto-${info.project.name}.png`, fullPage: true })
+  expect(asked).toHaveLength(1) // solo el número, solo a Open Food Facts
+})

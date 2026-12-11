@@ -5,7 +5,7 @@ import { fmt, MACRO_UI, MacroLine, Plate, shown } from '../components/Plate'
 import { toast } from '../components/Toast'
 import { db, MEAL_TYPES, type MealItem } from '../data/db'
 import { groupMeals } from '../domain/day'
-import { progress, sum } from '../domain/nutrition'
+import { progress, sum, sumExtras, times } from '../domain/nutrition'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 import { Missing } from './Today'
@@ -70,6 +70,7 @@ export function Nutrition() {
               )
             })}
             <Missing totals={day.totals} />
+            {day.items.length > 0 && <Extras items={day.items} />}
           </section>
 
           {MEAL_TYPES.map((m) => {
@@ -129,6 +130,28 @@ export function Nutrition() {
   )
 }
 
+/** Cada total dice cuántos alimentos traen el dato: sin eso, un 0 parecería real. */
+function Extras({ items }: { items: MealItem[] }) {
+  const rows = sumExtras(items)
+  return (
+    <details>
+      <summary>Fibra, azúcares, grasa saturada y sodio</summary>
+      <ul className="list">
+        {rows.map((e) => (
+          <li key={e.key} className="list-row">
+            <span>
+              {e.label}
+              <br />
+              <span className="muted small">{e.known === 0 ? 'ningún alimento trae este dato' : e.known === items.length ? 'con todos tus alimentos' : `solo ${e.known} de ${items.length} alimentos lo traen`}</span>
+            </span>
+            <b>{e.known ? `${fmt(e.value)} ${e.unit}` : '–'}</b>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
 function CopyYesterday({ items, onCopy }: { items: MealItem[]; onCopy: (items: MealItem[]) => void }) {
   if (!items.length) return <p className="muted">Sin registros.</p>
   return (
@@ -149,9 +172,7 @@ function EditGrams({ item, onDone }: { item: MealItem; onDone: () => void }) {
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    const f = g / item.grams
-    const k = (n: number | null) => (n == null ? null : n * f)
-    await db.mealItems.update(item.id, { grams: g, kcal: k(item.kcal), protein_g: k(item.protein_g), carbs_g: k(item.carbs_g), fat_g: k(item.fat_g) })
+    await db.mealItems.update(item.id, { grams: g, ...times(item, g / item.grams) })
     onDone()
   }
   return (

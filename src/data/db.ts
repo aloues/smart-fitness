@@ -1,5 +1,5 @@
 import Dexie, { type DBCoreMutateResponse, type DBCoreTransaction, type EntityTable } from 'dexie'
-import { scale, type Macros } from '../domain/nutrition'
+import { scale, type Nutrients } from '../domain/nutrition'
 import type { WorkSet } from '../domain/training'
 import type { Recurring } from '../domain/schedule'
 import type { Profile } from '../domain/plan'
@@ -96,11 +96,13 @@ export const MEAL_TYPES: { id: MealType; label: string }[] = [
 ]
 
 /** Valores nutricionales por 100 g, tal como los ingresó el usuario. */
-export interface Food extends Macros {
+export interface Food extends Nutrients {
   id: string
   name: string
   brand?: string
-  source: 'etiqueta' | 'personal' | 'receta' | 'referencia'
+  source: 'etiqueta' | 'personal' | 'receta' | 'referencia' | 'openfoodfacts'
+  /** EAN-13, EAN-8 o UPC normalizado (ver domain/barcode). */
+  barcode?: string
   createdAt: string
   /** Gramos de una porción (recetas). */
   servingG?: number
@@ -108,7 +110,7 @@ export interface Food extends Macros {
 }
 
 /** Snapshot: editar el alimento después no cambia lo ya registrado. */
-export interface MealItem extends Macros {
+export interface MealItem extends Nutrients {
   id: string
   localDate: string
   mealType: MealType
