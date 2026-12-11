@@ -3,9 +3,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Pencil, Play, Plus } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
-import { db } from '../../data/db'
+import { db, type Routine, type Session } from '../../data/db'
 import { activeSession, finishedSessions, startSession } from '../../data/training'
-import { totalTonnage } from '../../domain/training'
+import { estimateMin, totalTonnage } from '../../domain/training'
 import { localDate, longDate } from '../../lib/dates'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -16,13 +16,16 @@ const ago = (date: string) => {
   return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`
 }
 
+/** Lo que tardó la última vez; si nunca se hizo, una estimación. */
+const minutes = (r: Routine, last?: Session) => (last?.endedAt ? Math.max(5, Math.round((Date.parse(last.endedAt) - Date.parse(last.startedAt)) / 3e5) * 5) : estimateMin(r.items))
+
 export function Training() {
   const navigate = useNavigate()
   const data = useLiveQuery(async () => {
     const [active, routines, done, exercises] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray()])
     return { active, routines, done, names: new Map(exercises.map((e) => [e.id, e.name])) }
   })
-  if (!data) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted" data-carga>Cargando…</p>
   const { active, done, names } = data
   const last = (id: string) => done.find((s) => s.routineId === id)
   // Primero la rutina que lleva más tiempo sin hacerse: es la que toca.
@@ -62,7 +65,7 @@ export function Training() {
             <div>
               <h3 className="ancho">{r.name}</h3>
               <p className="muted small">
-                {r.items.length === 1 ? '1 ejercicio' : `${r.items.length} ejercicios`}, {l ? `última vez ${ago(l.localDate)}` : 'aún sin hacer'}
+                {r.items.length === 1 ? '1 ejercicio' : `${r.items.length} ejercicios`}, unos {minutes(r, l)} min. {l ? `Última vez, ${ago(l.localDate)}` : 'Aún sin hacer'}
               </p>
             </div>
             <span className="row-actions">

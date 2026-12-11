@@ -7,6 +7,7 @@ import { checkIns, db, type Goal } from '../data/db'
 import { finishedSessions } from '../data/training'
 import { checkIn, type CheckIn } from '../domain/checkin'
 import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from '../domain/progress'
+import { WeekMacros } from '../components/WeekMacros'
 import { toast } from '../components/Toast'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
@@ -32,6 +33,7 @@ export function Progress() {
       weeks: weekly(sessions, today, 8),
       grid: attendance(sessions.map((s) => s.localDate), today, 12),
       muscles: { 7: musclesIn(7), 28: musclesIn(28) },
+      items,
       nutrition: dailyAverage(items, last7),
       goal,
     }
@@ -39,7 +41,7 @@ export function Progress() {
   const [table, setTable] = useState(false)
   const [days, setDays] = useState<7 | 28>(7)
 
-  if (!data) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted" data-carga>Cargando…</p>
   const weights = data.metrics.filter((m) => m.weightKg != null).map((m) => ({ date: m.localDate, value: m.weightKg! }))
   const { nutrition, goal } = data
 
@@ -102,6 +104,7 @@ export function Progress() {
           <p className="muted">Sin registros esta semana.</p>
         ) : (
           <>
+            <WeekMacros dates={last7} items={data.items} goal={goal?.kcal} />
             <div className="stats">
               <div>
                 <span className="muted small">Energía / día</span>

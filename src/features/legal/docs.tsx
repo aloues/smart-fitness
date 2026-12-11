@@ -84,7 +84,7 @@ function Privacidad() {
           <b>Objetivo, edad, estatura, peso, variante de la fórmula y actividad:</b> para calcular tus metas. Puedes omitir el cuestionario y ponerlas a mano.
         </li>
         <li>
-          <b>Comidas, agua, peso, cintura y entrenamientos:</b> para mostrarte tu diario y tu progreso.
+          <b>Comidas, agua, peso, cintura, entrenamientos y las notas que escribas en un ejercicio:</b> para mostrarte tu diario y tu progreso.
         </li>
         <li>
           <b>Eventos de tu agenda:</b> para organizar tu día.
@@ -174,7 +174,7 @@ function Cookies() {
           <b>Tus aceptaciones:</b> qué documento aceptaste, su versión, cuándo y cómo.
         </li>
         <li>
-          <b>Estado de la app:</b> a qué cuenta pertenece este dispositivo, hasta dónde se sincronizó y si omitiste un paso inicial.
+          <b>Estado de la app:</b> a qué cuenta pertenece este dispositivo, hasta dónde se sincronizó, si omitiste un paso inicial y si elegiste el tema claro u oscuro.
         </li>
         <li>
           <b>Copia de la propia app:</b> sus pantallas y su letra, para que abra sin conexión.

@@ -46,6 +46,19 @@ export function toggleGroup<T extends { group?: string }>(items: T[], i: number,
   return out.map((x) => (x.group && out.filter((y) => y.group === x.group).length < 2 ? { ...x, group: undefined } : x))
 }
 
+/**
+ * Minutos que suele llevar una rutina: 40 s por serie (el doble si es un lado a la vez), los descansos y 1 min para cambiar de ejercicio.
+ * En superserie se descansa una vez por ronda. shortcut: tiempo fijo por serie; usar la duración real cuando ya se hizo la rutina.
+ */
+export function estimateMin(items: { sets: number; restSec: number; group?: string; perSide?: boolean }[]) {
+  const sec = items.reduce((a, it, i) => {
+    const alternates = !!it.group && items[i + 1]?.group === it.group
+    return a + it.sets * ((it.perSide ? 80 : 40) + (alternates ? 0 : it.restSec)) + 60
+  }, 0)
+  const last = items.at(-1)
+  return Math.round((sec - (last ? last.restSec + 60 : 0)) / 60 / 5) * 5
+}
+
 /** e1RM (Epley). 1 rep = carga real; solo 1–10 reps. Es estimación, no un test de máximo. */
 export function e1rm(weightKg: number | null, reps: number | null) {
   if (weightKg == null || reps == null || weightKg <= 0 || reps < 1 || reps > 10) return null

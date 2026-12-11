@@ -1,11 +1,12 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
-import { db, exportAll, goalFor, type Goal } from '../data/db'
+import { db, exportAll, goalFor, prefs, type Goal } from '../data/db'
 import { parseBackup, restoreBackup } from '../data/backup'
 import { defaultItem, REST_PRESETS, setPrefs } from '../data/training'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
+import { getTheme, setTheme } from '../lib/theme'
 import { download } from '../lib/download'
 import { consentLog } from '../data/consent'
 import { AccountCard, PrivacyCard } from './Account'
@@ -39,6 +40,8 @@ export function Settings() {
     setSaved(true)
   }
 
+  const [theme, pickTheme] = useState(getTheme)
+  const sound = useLiveQuery(() => prefs.get('prefs').then((p) => p?.sound ?? true))
   const restSec = useLiveQuery(() => defaultItem().then((d) => d.restSec))
   const [restored, setRestored] = useState('')
 
@@ -106,6 +109,18 @@ export function Settings() {
       </form>
 
       <section className="card">
+        <h2>Apariencia</h2>
+        <div className="segmented" role="group" aria-label="Tema">
+          {(['auto', 'claro', 'oscuro'] as const).map((t) => (
+            <button key={t} aria-pressed={theme === t} onClick={() => (setTheme(t), pickTheme(t))}>
+              {{ auto: 'Automático', claro: 'Claro', oscuro: 'Oscuro' }[t]}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">Automático sigue el modo de tu teléfono. Se guarda solo en este dispositivo.</p>
+      </section>
+
+      <section className="card">
         <h2>Entrenamiento</h2>
         <label className="field">
           Descanso entre series
@@ -118,6 +133,10 @@ export function Settings() {
           </select>
         </label>
         <p className="muted small">Se usa al añadir ejercicios nuevos. Tus rutinas conservan el descanso que ya tienen.</p>
+        <label className="casilla">
+          <input type="checkbox" checked={sound ?? true} onChange={(e) => void setPrefs(() => ({ sound: e.target.checked }))} /> Sonido al terminar el descanso
+        </label>
+        <p className="muted small">Suena con la app abierta, sin cortar tu música.</p>
       </section>
 
       <section className="card">

@@ -25,7 +25,7 @@ export function Today() {
   const plan = useDayLine(date, day?.items, nowMin)
   const history = useLiveQuery(() => db.mealItems.where('localDate').between(shiftDate(today, -45), today, true, true).toArray(), [today])
   const start = useStart()
-  if (!day || !plan) return <p className="muted">Cargando…</p>
+  if (!day || !plan) return <p className="muted" data-carga>Cargando…</p>
 
   const { totals, goal } = day
   const next = nowMin != null && !plan.active ? nextUp(plan.line, nowMin) : undefined

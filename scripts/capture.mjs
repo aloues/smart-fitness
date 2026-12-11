@@ -102,6 +102,11 @@ if (!process.env.ROUTES) {
   await tap('button', 'Terminar sesión')
   await page.waitForTimeout(500)
   await shot('flujo8-resumen')
+  await tap('button', 'Compartir')
+  await page.locator('.tarjeta img').waitFor()
+  await page.waitForTimeout(500)
+  await shot('flujo8b-compartir')
+  await page.keyboard.press('Escape')
   delete process.env.FOLD
   await page.goto(`${base}#/plan`)
   await tap('button', 'Semana')

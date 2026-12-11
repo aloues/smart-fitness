@@ -52,7 +52,7 @@ export function Agenda() {
         ))}
       </nav>
 
-      {!data ? <p className="muted">Cargando…</p> : <DayList list={data.day} canStart={!data.active} />}
+      {!data ? <p className="muted" data-carga>Cargando…</p> : <DayList list={data.day} canStart={!data.active} />}
 
       <Link className="btn block" to={`/agenda/evento/nuevo?fecha=${date}`}>
         <Plus size={20} aria-hidden /> Nuevo evento

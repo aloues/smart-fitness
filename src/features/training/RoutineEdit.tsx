@@ -72,7 +72,7 @@ export function RoutineEdit() {
     navigate('/entrenar')
   }
 
-  if (!loaded) return <p className="muted">Cargando…</p>
+  if (!loaded) return <p className="muted" data-carga>Cargando…</p>
 
   if (picking)
     return (

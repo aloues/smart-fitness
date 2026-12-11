@@ -99,6 +99,10 @@ export interface Prefs {
   restSec?: number
   /** Peso de la barra por ejercicio, si no es la de 20 kg. */
   barKg?: Record<string, number>
+  /** Nota propia por ejercicio: altura del asiento, agarre, molestias… */
+  notes?: Record<string, string>
+  /** Avisar con sonido al acabar el descanso. Sin dato, sí. */
+  sound?: boolean
   /** Alimentos del plan que no come: se saltan las opciones que los llevan. */
   avoid?: string[]
 }

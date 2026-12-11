@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Link2, Link2Off, Pause, Play, Plus, Repeat2, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Link2, Link2Off, Pause, Play, Plus, Repeat2, StickyNote, Trash2, X } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { db, prefs, type Exercise, type Session, type SessionItem } from '../../data/db'
 import { activeSession, defaultItem, endRest, endSession, finishSet, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
 import { platesPerSide, restRemaining, suggestNext, toggleGroup, type SetType, type WorkSet } from '../../domain/training'
+import { useAwake } from '../../lib/awake'
+import { readyBell, useRestBell } from '../../lib/bell'
 import { clock, useNow } from '../../lib/clock'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
+import { NoteField } from './NoteField'
 
 const TYPES: SetType[] = ['calentamiento', 'efectiva', 'dropset', 'fallo', 'backoff']
 const TYPE_LABEL: Record<SetType, string> = { calentamiento: 'Calentamiento (C)', efectiva: 'Efectiva', dropset: 'Drop set (D)', fallo: 'Al fallo (F)', backoff: 'Back-off (B)' }
@@ -25,8 +28,9 @@ export function SessionScreen() {
   const navigate = useNavigate()
   const [picking, setPicking] = useState<'nuevo' | 'cambio' | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
+  useAwake()
 
-  if (s === undefined) return <p className="muted">Cargando…</p>
+  if (s === undefined) return <p className="muted" data-carga>Cargando…</p>
   if (s === null)
     return (
       <p className="notice">
@@ -122,8 +126,9 @@ type ViewProps = { session: Session; cur: number; item: SessionItem; onGo: (n: n
 function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCancel }: ViewProps) {
   const prev = useLiveQuery(() => lastSetsFor(item.exerciseId).then((x) => x ?? []), [item.exerciseId])
   const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
-  const barKg = useLiveQuery(() => prefs.get('prefs').then((p) => p?.barKg), [])
-  const bar = barKg?.[item.exerciseId] ?? 20
+  const pref = useLiveQuery(() => prefs.get('prefs'), [])
+  const bar = pref?.barKg?.[item.exerciseId] ?? 20
+  const note = pref?.notes?.[item.exerciseId]
   const setBar = (kg: number) => setPrefs((p) => ({ barKg: { ...p.barKg, [item.exerciseId]: kg } }))
   const [rirFor, setRirFor] = useState<number | null>(null)
   const menu = useRef<HTMLDialogElement>(null)
@@ -141,6 +146,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const patch = (fn: (it: SessionItem) => SessionItem, restEndAt?: number | null) => patchItems(s.id, (items) => items.map((x, j) => (j === at(items) ? fn(x) : x)), restEndAt)
   const patchSet = (i: number, p: Partial<WorkSet>) => patch((it) => ({ ...it, workSets: it.workSets.map((w, j) => (j === i ? { ...w, ...p } : w)) }))
   async function complete(i: number, p: Partial<WorkSet>) {
+    readyBell()
     setRirFor(null)
     const to = await finishSet(s.id, at, i, p)
     if (to != null) onGo(to)
@@ -182,6 +188,11 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
           {item.perSide && ' por lado'}
           {item.targetRir != null && `, deja ${item.targetRir} en reserva`}. {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
         </p>
+        {note && (
+          <p className="nota">
+            <StickyNote size={18} aria-hidden /> {note}
+          </p>
+        )}
         {partners.length > 0 && (
           <p className="tip small">
             <b>Superserie con {partners.join(' y ')}.</b> Alterna sin descansar; el descanso va al cerrar la ronda.
@@ -222,7 +233,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
       </section>
 
       {resting ? (
-        <RestPanel session={s} total={item.restSec} then={then}>
+        <RestPanel session={s} total={item.restSec} then={then} sound={pref?.sound}>
           {rir}
         </RestPanel>
       ) : (
@@ -261,7 +272,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
             <X size={20} aria-hidden />
           </button>
         </div>
-        <label className="field">
+        <NoteField key={note} id={item.exerciseId} note={note} />
+        <label className="field" style={{ marginTop: 12 }}>
           Descanso de este ejercicio
           <select value={item.restSec} onChange={(e) => void patch((it) => ({ ...it, restSec: Number(e.target.value) }))}>
             {[...new Set([...REST_PRESETS, item.restSec])].sort((a, b) => a - b).map((sec) => (
@@ -340,13 +352,13 @@ function Step({ label, text, value, by, max, onChange }: { label: string; text: 
   )
 }
 
-function RestPanel({ session, total, then, children }: { session: Session; total: number; then: string; children: React.ReactNode }) {
+function RestPanel({ session, total, then, sound, children }: { session: Session; total: number; then: string; sound?: boolean; children: React.ReactNode }) {
   const paused = session.restPausedMs != null
   const now = useNow(!paused)
+  useRestBell(session.restEndAt, now, sound)
   const left = paused ? Math.ceil(session.restPausedMs! / 1000) : restRemaining(session.restEndAt ?? 0, now)
   useEffect(() => {
     if (left > 0) return
-    navigator.vibrate?.(300) // solo con la app abierta y si el navegador lo permite
     void endRest(session.id, session.restEndAt)
     // Solo al llegar a cero; saltar o quitar tiempo cierra el descanso sin pasar por aquí.
     // eslint-disable-next-line react-hooks/exhaustive-deps

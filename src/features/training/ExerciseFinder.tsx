@@ -27,7 +27,7 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
   useLayoutEffect(() => {
     if (ready && from.y) window.scrollTo(0, from.y)
   }, [ready, from])
-  if (!all) return <p className="muted">Cargando…</p>
+  if (!all) return <p className="muted" data-carga>Cargando…</p>
 
   const words = plain(query).split(/\s+/).filter(Boolean)
   const matches = all.filter((e) => {

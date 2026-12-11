@@ -44,7 +44,7 @@ export function Nutrition() {
       </header>
 
       {!day ? (
-        <p className="muted">Cargando…</p>
+        <p className="muted" data-carga>Cargando…</p>
       ) : (
         <>
           <section className="card" aria-label="Total del día">

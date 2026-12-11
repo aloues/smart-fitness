@@ -18,8 +18,12 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 
 ### Listo y sin publicar
 
-El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supabase: el aviso de confirmación se rechazó y no se aplicó nada. `s7/ejercicios-y-hoy` contiene a `s6/legal-seguridad`, que contiene a `s5/plan-semanal`.
+El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supabase: el aviso de confirmación se rechazó y no se aplicó nada. `s8/premium` contiene a `s7/ejercicios-y-hoy`, que contiene a `s6/legal-seguridad`, que contiene a `s5/plan-semanal`.
 
+- Durante el entreno: la pantalla no se apaga, suena un aviso al acabar el descanso (se puede quitar en Ajustes) y cada ejercicio guarda una nota.
+- Al terminar: imagen del entreno para guardar o compartir. Se crea en el teléfono.
+- Gráfica de avance por ejercicio (peso, máximo estimado o kilos movidos), semana de calorías por macro y duración de cada rutina.
+- Tema claro, oscuro o automático, y transición al abrir una ficha.
 - Dibujo, indicaciones y músculos en los 60 ejercicios; buscador sin tildes con filtros por músculo y equipo ([ADR 0005](adr/0005-dibujos-de-ejercicios.md)).
 - «El plato del día» en Hoy y Nutrición; agua en vasos.
 - Rutina plegable, agenda con una acción a la vista e historial de ejercicio en filas.
@@ -32,11 +36,11 @@ El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supab
 - Recuperar la contraseña, borrar la cuenta y retirar el permiso de IA.
 - [Documento de seguridad](security/SEGURIDAD.md) y [leyes del Perú](legal/CUMPLIMIENTO_PERU.md), con lo que falta.
 
-Comprobado: 132 pruebas, e2e en Chromium y WebKit, capturas en claro y oscuro de 320 a 768 px, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó cada rama en 2 rondas; los arreglos de la última ronda no tuvieron otra revisión.
+Comprobado: 136 pruebas, e2e en Chromium y WebKit, capturas en claro y oscuro de 320 a 768 px, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó cada rama en 2 rondas; los arreglos de la última ronda no tuvieron otra revisión.
 
 **Para publicar, en este orden:** migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
 
-**Sin probar:** iPhone físico, dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
+**Sin probar:** iPhone físico (también el sonido, la pantalla encendida, compartir la imagen y la transición), dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
 
 S5, ya publicado (86 pruebas, e2e en Chromium y WebKit, 2 rondas de Codex):
 

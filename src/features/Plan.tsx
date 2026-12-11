@@ -38,7 +38,7 @@ export function Plan() {
     }),
     [today, monday],
   )
-  if (!data) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted" data-carga>Cargando…</p>
   const { goal, objective, avoid, picks, bought, logged } = data
   if (!goal?.protein_g || !goal.carbs_g || !goal.fat_g || !goal.kcal)
     return (

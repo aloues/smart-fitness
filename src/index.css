@@ -7,25 +7,25 @@
   font-display: swap;
 }
 :root {
-  --bg: #eceef1;
-  --card: #fff;
-  --sup2: #dfe3e8;
-  --fg: #0c0e12;
-  --muted: #565d68;
-  --border: #cdd2d9;
-  --rojo: #d42a20;
-  --azul: #1f5fe0;
-  --ama: #eba900;
-  --vivo: #16a05a;
+  --bg: light-dark(#eceef1, #000);
+  --card: light-dark(#fff, #191b1f);
+  --sup2: light-dark(#dfe3e8, #272a30);
+  --fg: light-dark(#0c0e12, #fff);
+  --muted: light-dark(#565d68, #a3a8b1);
+  --border: light-dark(#cdd2d9, #33373e);
+  --rojo: light-dark(#d42a20, #e5372c);
+  --azul: light-dark(#1f5fe0, #2f6fed);
+  --ama: light-dark(#eba900, #f2b807);
+  --vivo: light-dark(#16a05a, #19a35b);
   --verde: #14804a;
   --boton: #d42a20;
-  --acero: #a3aab4;
-  --acero2: #6b727c;
-  --error: #b42318;
-  --aviso: #7a5200;
-  --foco: #1f5fe0;
-  --chart-1: #1f5fe0;
-  --chart-2: #6b727c;
+  --acero: light-dark(#a3aab4, #c5cad1);
+  --acero2: light-dark(#6b727c, #7c838d);
+  --error: light-dark(#b42318, #ff8f84);
+  --aviso: light-dark(#7a5200, #f2b807);
+  --foco: light-dark(#1f5fe0, #8ab4ff);
+  --chart-1: light-dark(#1f5fe0, #5b8cf5);
+  --chart-2: light-dark(#6b727c, #a3a8b1);
   --radius: 22px;
   --out: cubic-bezier(.23, 1, .32, 1);
   --spring: linear(0, .36 12%, .83 26%, 1.06 40%, 1.04 52%, .99 70%, 1);
@@ -39,27 +39,8 @@
   text-size-adjust: 100%;
   overscroll-behavior: none;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000;
-    --card: #191b1f;
-    --sup2: #272a30;
-    --fg: #fff;
-    --muted: #a3a8b1;
-    --border: #33373e;
-    --rojo: #e5372c;
-    --azul: #2f6fed;
-    --ama: #f2b807;
-    --vivo: #19a35b;
-    --acero: #c5cad1;
-    --acero2: #7c838d;
-    --error: #ff8f84;
-    --aviso: #f2b807;
-    --foco: #8ab4ff;
-    --chart-1: #5b8cf5;
-    --chart-2: #a3a8b1;
-  }
-}
+:root[data-tema='claro'] { color-scheme: light; }
+:root[data-tema='oscuro'] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -154,7 +135,7 @@ main { flex: 1; min-width: 0; padding: calc(env(safe-area-inset-top) + 14px) 16p
 
 .field { display: grid; gap: 6px; min-width: 0; font-weight: 600; font-size: .92rem; }
 .field input, .field select, .field textarea { width: 100%; min-width: 0; min-height: 48px; padding: 0 14px; border: 2px solid transparent; border-radius: 14px; background: var(--bg); font-weight: 500; }
-@media (prefers-color-scheme: dark) { .card .field input, .card .field select, .card .field textarea { background-color: var(--sup2); } }
+.card .field input, .card .field select, .card .field textarea { background-color: light-dark(var(--bg), var(--sup2)); }
 .field textarea { padding: 12px 14px; resize: vertical; }
 .field input[type='date'], .field input[type='time'] { padding: 0 8px; -webkit-appearance: none; appearance: none; }
 /* La flecha va dibujada: cada navegador trae la suya y ninguna sigue el tema. */
@@ -168,7 +149,7 @@ input[type='number']::-webkit-inner-spin-button { display: none; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .scroll { max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; }
-.segmented { display: inline-flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--sup2); justify-self: start; }
+.segmented { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; border-radius: 16px; background: var(--sup2); justify-self: start; }
 .segmented button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; font-weight: 600; cursor: pointer; }
 .segmented button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
 .paso { display: flex; align-items: center; justify-content: space-between; background: var(--sup2); border-radius: 14px; }
@@ -394,6 +375,9 @@ details.dia { display: block; padding-block: 10px; }
 .ej:active { background: var(--sup2); }
 .ses-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; text-decoration: none; }
 
+.nota { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; font-weight: 600; overflow-wrap: anywhere; }
+.nota svg { margin-top: 2px; color: var(--aviso); }
+
 /* Rutinas */
 .tira { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
 .tira .mini-ej { flex: 0 1 var(--s); min-width: 0; height: auto; aspect-ratio: 1; }
@@ -483,11 +467,37 @@ details.dia { display: block; padding-block: 10px; }
 .big-input input:focus { outline: none; border-bottom-color: var(--rojo); }
 .big-input span { font-size: 1.25rem; color: var(--muted); font-weight: 600; }
 
+.tarjeta { aspect-ratio: 4 / 5; max-height: 56dvh; margin: 0 auto; border-radius: 18px; overflow: hidden; background: var(--sup2); }
+.tarjeta img { display: block; width: 100%; height: 100%; animation: aparece .25s; }
+
+/* Semana en columnas: el tramo de cada macro crece desde la base. */
+.semana { position: relative; display: grid; gap: 10px; }
+.semana ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.semana a { display: grid; justify-items: center; gap: 2px; text-decoration: none; color: var(--muted); font-size: .9rem; border-radius: 10px; }
+.semana li:last-child a { color: var(--fg); font-weight: 800; }
+.col { width: 100%; height: 150px; margin-bottom: 4px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+.col i { flex: none; height: calc(var(--v) * 146px); border-radius: 4px; background: var(--c); }
+.semana small { font-size: .75rem; color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.semana .raya { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed var(--fg); background: none; vertical-align: middle; }
+.col:not(:has(i)) { border-bottom: 2px solid var(--border); }
+.meta-linea { position: absolute; left: 0; right: 0; top: calc(149px - var(--meta) * 146px); border-top: 2px dashed var(--fg); z-index: 1; pointer-events: none; }
+
+/* Entrar en un detalle: la pantalla llega desde la derecha y el dibujo viaja hasta su ficha. La base no se mueve. */
+[data-carga] { animation: aparece .2s .25s both; }
+.dock { view-transition-name: base; }
+.mov { view-transition-name: dibujo; }
+::view-transition-group(*) { animation-duration: .32s; animation-timing-function: var(--out); }
+::view-transition-old(root) { animation: sale .16s var(--out) both; }
+::view-transition-new(root) { animation: llega .32s var(--out) both; }
+@keyframes sale { to { opacity: 0; transform: translateX(-18px); } }
+@keyframes llega { from { opacity: 0; transform: translateX(36px); } }
+
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes barre { from { transform: translateY(-100%); } to { transform: translateY(340%); } }
 @keyframes mete { from { transform: translateX(60px); opacity: 0; } }
 @media (max-width: 350px) {
+  .segmented button { padding: 0 10px; }
   main { padding-inline: 12px; }
   .panel, .busca { margin-inline: -12px; padding-inline: 12px; }
   .rir span { flex-basis: 100%; }

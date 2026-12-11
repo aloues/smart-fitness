@@ -181,9 +181,9 @@
     "texto": "Informes día/semana/mes: promedio kcal/macros, consistencia y días incompletos, tendencias y exportación CSV/JSON.",
     "estado": "en desarrollo",
     "relacionado": "V4-PROG-1",
-    "codigo": "src/domain/progress.ts",
-    "prueba": "progress.test.ts",
-    "falta": "semana/mes, consistencia, CSV",
+    "codigo": "src/domain/progress.ts, src/components/WeekMacros.tsx",
+    "prueba": "progress.test.ts, progress.test.tsx",
+    "falta": "vista de mes, consistencia, CSV",
     "dependencia": ""
   },
   {
@@ -234,11 +234,11 @@
     "id": "V2-G-03",
     "dominio": "Entrenar",
     "texto": "Crear y editar rutinas, días, orden, series/reps/rangos, carga, descanso, notas; duplicar plantilla.",
-    "estado": "en desarrollo",
+    "estado": "verificado local",
     "relacionado": "V3-G2",
-    "codigo": "src/features/training/RoutineEdit.tsx",
+    "codigo": "src/features/training/RoutineEdit.tsx, src/features/training/NoteField.tsx",
     "prueba": "training.test.tsx",
-    "falta": "notas",
+    "falta": "",
     "dependencia": ""
   },
   {
@@ -269,8 +269,8 @@
     "texto": "Temporizador de descanso por ejercicio/serie, pausa y añadir tiempo; timestamp persistente y aviso foreground.",
     "estado": "en desarrollo",
     "relacionado": "V3-G5",
-    "codigo": "src/features/training/Session.tsx, src/domain/training.ts",
-    "prueba": "domain/training.test.ts",
+    "codigo": "src/features/training/Session.tsx, src/domain/training.ts, src/lib/bell.ts",
+    "prueba": "domain/training.test.ts, lib/lib.test.ts",
     "falta": "aviso con la app cerrada",
     "dependencia": "Web Push + iPhone físico"
   },
@@ -281,8 +281,8 @@
     "estado": "en desarrollo",
     "relacionado": "V3-G7",
     "codigo": "src/features/training/Exercises.tsx",
-    "prueba": "domain/training.test.ts",
-    "falta": "historial por máquina, gráfica semanal por ejercicio",
+    "prueba": "domain/training.test.ts, training.test.tsx",
+    "falta": "historial por máquina",
     "dependencia": ""
   },
   {
@@ -872,11 +872,11 @@
     "id": "V3-G3",
     "dominio": "Entrenar",
     "texto": "Motor de tiempo: 30–120 min, descansos reales, ETA",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V4-ENT-4",
-    "codigo": "",
-    "prueba": "",
-    "falta": "estimar la duración y ajustar a mitad de sesión",
+    "codigo": "src/domain/training.ts",
+    "prueba": "domain/training.test.ts",
+    "falta": "ajustar a mitad de sesión",
     "dependencia": ""
   },
   {
@@ -896,9 +896,9 @@
     "texto": "Descanso: pausa, ±30, saltar, 180 s por defecto editable",
     "estado": "en desarrollo",
     "relacionado": "V2-G-06",
-    "codigo": "src/domain/training.ts",
-    "prueba": "domain/training.test.ts",
-    "falta": "presets, sonido, aviso sin duplicar",
+    "codigo": "src/domain/training.ts, src/lib/bell.ts",
+    "prueba": "domain/training.test.ts, lib/lib.test.ts",
+    "falta": "aviso con la app cerrada",
     "dependencia": "Web Push para la app cerrada"
   },
   {
@@ -1006,9 +1006,9 @@
     "texto": "Perfil, cuenta, tema y metas sin perder el histórico",
     "estado": "en desarrollo",
     "relacionado": "",
-    "codigo": "src/features/Account.tsx",
-    "prueba": "onboarding.test.tsx",
-    "falta": "Google, tema manual",
+    "codigo": "src/features/Account.tsx, src/lib/theme.ts",
+    "prueba": "onboarding.test.tsx, lib/lib.test.ts, e2e/smoke.spec.ts",
+    "falta": "Google",
     "dependencia": "Cuentas reales"
   },
   {
@@ -1180,11 +1180,11 @@
     "id": "V4-ENT-4",
     "dominio": "Entrenar",
     "texto": "Sesiones de 120 min y descansos de 180 s como preferencias",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-G3",
-    "codigo": "",
-    "prueba": "",
-    "falta": "cálculo de duración",
+    "codigo": "src/domain/training.ts",
+    "prueba": "domain/training.test.ts",
+    "falta": "avisar si la rutina pasa del tiempo disponible",
     "dependencia": ""
   },
   {

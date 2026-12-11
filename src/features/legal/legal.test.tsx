@@ -120,8 +120,8 @@ it('el texto de cada versión no cambia sin subir la fecha', async () => {
   expect(prints).toMatchInlineSnapshot(`
     [
       "terminos 2026-12-11 eedec20012fd",
-      "privacidad 2026-12-11 a3cb2dcf62e6",
-      "cookies 2026-12-11 83abe8bf988a",
+      "privacidad 2026-12-11 c0d67a37f679",
+      "cookies 2026-12-11 c91302ec7d3a",
       "reembolsos 2026-12-11 a21cc92005f6",
     ]
   `)

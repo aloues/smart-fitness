@@ -9,6 +9,7 @@ import { finishedSessions } from '../../data/training'
 import { setsByMuscle } from '../../domain/progress'
 import { sessionRecords, totalTonnage } from '../../domain/training'
 import { longDate } from '../../lib/dates'
+import { Share } from './Share'
 
 /** Lo que dejó una sesión terminada: cifras, marcas superadas y el detalle por ejercicio. */
 export function Summary() {
@@ -18,7 +19,7 @@ export function Summary() {
     const byId = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
     return { s, muscles: s ? setsByMuscle([s], (x) => byId.get(x)) : [], before: (await finishedSessions()).filter((x) => s && x.startedAt < s.startedAt) }
   }, [id])
-  if (!data) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted" data-carga>Cargando…</p>
   const { s, before, muscles } = data
   if (!s)
     return (
@@ -98,9 +99,24 @@ export function Summary() {
           ))}
         </ul>
       </section>
-      <Link className="btn primary block" to="/entrenar">
-        Listo
-      </Link>
+      <div className="grid2">
+        <Share
+          card={{
+            title: s.name,
+            date: longDate(s.localDate).replace(/^./, (x) => x.toUpperCase()),
+            stats: [
+              { value: min == null ? '—' : String(min), label: 'minutos' },
+              { value: String(done.length), label: done.length === 1 ? 'serie' : 'series' },
+              { value: fmt(totalTonnage(s.items)), label: 'kg movidos' },
+            ],
+            record: records[0] && `${records[0].name}: nuevo máximo estimado, ${fmt(records[0].now)} kg`,
+            muscles,
+          }}
+        />
+        <Link className="btn primary" to="/entrenar">
+          Listo
+        </Link>
+      </div>
     </>
   )
 }

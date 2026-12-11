@@ -17,7 +17,7 @@ Los discos del gimnasio cuentan todo el día. El plato del día es un aro que se
 | `--verde` | Hecho y descanso, con texto blanco |
 | `--fg` / `--bg` | Negro y blanco invertidos para lo siguiente que toca |
 
-El color nunca va solo: los macros llevan su nombre, visible o para lectores de pantalla. Los textos cumplen contraste 4.5:1 en claro y oscuro.
+El color nunca va solo: los macros llevan su nombre, visible o para lectores de pantalla. Los textos cumplen contraste 4.5:1 en claro y oscuro. El tema sigue al teléfono salvo que la persona elija otro en Ajustes; cada color se define una vez con `light-dark()`.
 
 ## Letra
 
@@ -41,6 +41,9 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 - **Comer**: se juntan alimentos en «Tu plato» desde cualquier modo y se guarda una vez. La cantidad propuesta es la última usada y lo habitual de esa comida sale primero. Se ve cómo quedaría la meta antes de guardar.
 - **Entrenar**: un ejercicio a la vez. La reserva (RIR) se pregunta después de la serie, que es cuando se sabe.
 - **Reconocer un ejercicio**: cada lista lleva su dibujo y la ficha muestra el movimiento, cómo se hace, en qué fijarse y los músculos ([ADR 0005](adr/0005-dibujos-de-ejercicios.md)). El movimiento se puede detener, y con «reducir movimiento» se ven las dos posiciones quietas.
+- **Durante el entreno, manos libres**: la pantalla sigue encendida, el final del descanso suena sin cortar la música y la nota del ejercicio está a la vista.
+- **Compartir es opcional y se ve antes**: la imagen del entreno usa siempre los colores oscuros y el mapa muscular propio, nunca los dibujos con licencia.
+- **Moverse solo si orienta**: al entrar en un detalle la pantalla llega desde la derecha y el dibujo viaja hasta su ficha. Las pestañas cambian al instante y «atrás» no se anima, porque el gesto del teléfono ya lo hace.
 - **Una acción a la vista**: en la agenda, cada evento muestra lo que casi siempre se hace y lo demás se abre con los tres puntos.
 - **Deshacer antes que confirmar**: solo se pregunta cuando se pierde algo que no se puede recuperar.
 - **Lo desconocido se dice**: gris en el aro y «sin dato» en el texto, nunca cero.

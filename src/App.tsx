@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { HashRouter, Link, Route, Routes, useLocation } from 'react-router'
+import { HashRouter, Link, Route, Routes } from 'react-router'
 import { Today } from './features/Today'
 import { Nutrition } from './features/Nutrition'
 import { AddFood } from './features/AddFood'
@@ -18,6 +18,7 @@ import { Plan } from './features/Plan'
 import { Onboarding, SKIP_KEY } from './features/Onboarding'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './data/db'
+import { useStage } from './lib/useStage'
 import { AuthForm, NewPassword } from './features/Account'
 import { ConsentGate, LegalPage } from './features/legal/Legal'
 import { hasAccepted, useConsentLog } from './data/consent'
@@ -106,14 +107,15 @@ export default function App() {
 }
 
 function Screens() {
-  const { pathname } = useLocation()
+  const stage = useStage()
+  const { pathname } = stage
   const focus = FOCUS.includes(pathname)
   // Con HashRouter el desplazamiento se queda donde estaba la pantalla anterior.
   useLayoutEffect(() => void (document.documentElement.scrollTop = 0), [pathname])
   return (
     <div className={focus ? 'shell foco' : 'shell'}>
       <main>
-        <Routes>
+        <Routes location={stage}>
           <Route path="/" element={<Today />} />
           <Route path="/nutricion" element={<Nutrition />} />
           <Route path="/nutricion/agregar" element={<AddFood />} />

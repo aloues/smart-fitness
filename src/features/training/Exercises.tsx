@@ -3,14 +3,16 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Eye } from 'lucide-react'
 import { BodyMap } from '../../components/BodyMap'
+import { TrendChart } from '../../components/Charts'
 import { ExerciseMove } from '../../components/ExerciseArt'
-import { db } from '../../data/db'
+import { db, prefs } from '../../data/db'
 import { HOWTO } from '../../data/howto'
 import { finishedSessions } from '../../data/training'
-import { bestE1rm, itemTonnage, repRecords } from '../../domain/training'
+import { bestE1rm, itemTonnage, repRecords, type WorkSet } from '../../domain/training'
 import { longDate } from '../../lib/dates'
 import { ExerciseFinder } from './ExerciseFinder'
 import { NewExercise } from './ExercisePicker'
+import { NoteField } from './NoteField'
 
 const kg = (n: number | null) => (n == null ? '—' : `${(Math.round(n * 10) / 10).toLocaleString('es-PE')} kg`)
 
@@ -35,20 +37,57 @@ export function ExerciseLibrary() {
   )
 }
 
+const METRICS = { peso: 'Peso', max: 'Máximo', kilos: 'Kilos movidos' } as const
+type Row = { date: string; sets: WorkSet[]; perSide?: boolean }
+
+/** Cómo va el ejercicio, una medida a la vez. Con ayuda de máquina solo tiene sentido el peso (la ayuda). */
+function Trend({ rows, assist }: { rows: Row[]; assist?: boolean }) {
+  const [metric, setMetric] = useState<keyof typeof METRICS>('peso')
+  const best = assist ? Math.min : Math.max
+  const value = (r: Row) => {
+    const weights = r.sets.filter((w) => w.type !== 'calentamiento').flatMap((w) => w.weightKg ?? [])
+    return metric === 'kilos' ? itemTonnage({ workSets: r.sets, perSide: r.perSide }) : metric === 'max' ? bestE1rm(r.sets) : weights.length ? best(...weights) : null
+  }
+  // Un punto por día; las sesiones llegan de la más reciente a la más antigua.
+  const byDay = new Map<string, number>()
+  for (const r of rows) {
+    const v = value(r)
+    const was = byDay.get(r.date)
+    if (v != null) byDay.set(r.date, was == null ? v : best(was, v))
+  }
+  const points = [...byDay].map(([date, v]) => ({ date, value: v })).reverse().slice(-30)
+  if (rows.length < 2) return null
+  return (
+    <section className="card">
+      <h2>Tu avance</h2>
+      {!assist && (
+        <div className="segmented" role="group" aria-label="Medida">
+          {(Object.keys(METRICS) as (keyof typeof METRICS)[]).map((m) => (
+            <button key={m} aria-pressed={metric === m} onClick={() => setMetric(m)}>
+              {METRICS[m]}
+            </button>
+          ))}
+        </div>
+      )}
+      {points.length < 2 ? <p className="muted">Faltan datos para dibujar esta medida.</p> : <TrendChart label={assist ? 'Ayuda' : METRICS[metric]} unit="kg" points={points} />}
+    </section>
+  )
+}
+
 /** Historial de un ejercicio: por sesión, series hechas, tonelaje y mejor e1RM estimado. */
 export function ExerciseHistory() {
   const { id } = useParams()
   const data = useLiveQuery(async () => {
-    const [ex, sessions] = await Promise.all([db.exercises.get(id!), finishedSessions()])
+    const [ex, sessions, pref] = await Promise.all([db.exercises.get(id!), finishedSessions(), prefs.get('prefs')])
     const rows = sessions.flatMap((s) => {
       const item = s.items.find((i) => i.exerciseId === id)
       const sets = item?.workSets.filter((w) => w.completedAt) ?? []
       return sets.length ? [{ id: s.id, date: s.localDate, sets, perSide: item?.perSide }] : []
     })
-    return { ex, rows }
+    return { ex, rows, note: pref?.notes?.[id!] }
   }, [id])
 
-  if (!data) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted" data-carga>Cargando…</p>
   if (!data.ex) return <p className="notice">Ejercicio no encontrado.</p>
   const { ex, rows } = data
   const how = HOWTO[ex.id.slice(3)]
@@ -78,6 +117,10 @@ export function ExerciseHistory() {
           </p>
         </section>
       )}
+
+      <section className="card">
+        <NoteField key={data.note} id={ex.id} note={data.note} />
+      </section>
 
       <section className="card trabaja">
         <div>
@@ -113,6 +156,8 @@ export function ExerciseHistory() {
               <strong className="num">{kg(ex.assist ? null : bestE1rm(work))}</strong>
             </div>
           </section>
+
+          <Trend rows={rows} assist={ex.assist} />
 
           {!ex.assist && <section className="card">
             <h2>Récords por repeticiones</h2>

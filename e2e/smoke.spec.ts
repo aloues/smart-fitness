@@ -53,6 +53,42 @@ test('primer uso: registro inicial completo hasta Hoy y navegación por pestaña
   }
 })
 
+test('entreno completo: la imagen para compartir se crea y se guarda, y el tema elegido se recuerda', async ({ page }, info) => {
+  const problems: string[] = []
+  page.on('pageerror', (e) => problems.push(String(e)))
+  page.on('console', (m) => /Content.Security.Policy|Refused to/i.test(m.text()) && problems.push(m.text()))
+  await page.goto('./')
+  await accept(page)
+  await page.getByRole('button', { name: 'Omitir' }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Entrenar' }).click()
+  await page.getByRole('button', { name: /libre/i }).click()
+  await page.getByRole('button', { name: 'Añadir ejercicio' }).click()
+  await page.getByRole('button', { name: /^Sentadilla/ }).first().click()
+  await page.getByLabel('Peso serie 1 (kg)').fill('80')
+  await page.getByLabel('Repeticiones serie 1').fill('8')
+  await page.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Terminar sesión' }).click()
+  await page.getByRole('button', { name: 'Compartir' }).click()
+  const image = page.getByRole('img', { name: /1 serie, 640 kg movidos/ })
+  await expect(image).toBeVisible()
+  expect(await image.evaluate(async (i: HTMLImageElement) => (await i.decode(), [i.naturalWidth, i.naturalHeight]))).toEqual([1080, 1350])
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await (await file).saveAs(`.playwright-mcp/e2e-shots/tarjeta-${info.project.name}.png`)
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+
+  await page.goto('./#/ajustes')
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  await page.getByRole('button', { name: 'Oscuro' }).click()
+  await expect.poll(bg).toBe('rgb(0, 0, 0)')
+  await page.reload()
+  await expect.poll(bg).toBe('rgb(0, 0, 0)')
+  await page.getByRole('button', { name: 'Claro', exact: true }).click()
+  await expect.poll(bg).toBe('rgb(236, 238, 241)')
+  expect(problems).toEqual([])
+})
+
 test('funciona sin conexión después de la primera visita', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'El service worker de WebKit en Playwright no es fiable; se prueba en iPhone real.')
   await page.goto('./')

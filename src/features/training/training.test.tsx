@@ -178,3 +178,26 @@ it('un doble toque no repite la serie y dos pestañas no se pisan el peso de la 
   await Promise.all([setPrefs((p) => ({ barKg: { ...p.barKg, a: 10 } })), setPrefs((p) => ({ barKg: { ...p.barKg, b: 15 } }))])
   expect((await prefs.get('prefs'))!.barKg).toEqual({ a: 10, b: 15 })
 })
+
+it('la ficha muestra el avance y la nota, y la nota aparece al entrenar', async () => {
+  const u = userEvent.setup()
+  const item = (kg: number, done: string | null) => ({ exerciseId: 'ex-press-banca', name: 'Press de banca', sets: 1, repMin: 5, repMax: 8, restSec: 60, targetRir: null, incrementKg: 2.5, workSets: [{ type: 'efectiva' as const, weightKg: kg, reps: 5, rir: null, completedAt: done }] })
+  const base = { routineId: null, name: 'x', restEndAt: null }
+  await db.sessions.bulkAdd([
+    { ...base, id: 'a', localDate: '2026-12-01', startedAt: '2026-12-01T10:00:00Z', endedAt: '2026-12-01T11:00:00Z', status: 'terminada', items: [item(60, 'x')] },
+    { ...base, id: 'b', localDate: '2026-12-04', startedAt: '2026-12-04T10:00:00Z', endedAt: '2026-12-04T11:00:00Z', status: 'terminada', items: [item(65, 'x')] },
+    { ...base, id: 'c', localDate: '2026-12-08', startedAt: new Date().toISOString(), endedAt: null, status: 'activa', items: [item(65, null)] },
+  ])
+  window.location.hash = '#/entrenar/ejercicio/ex-press-banca'
+  const first = render(<App />)
+  expect(await screen.findByRole('img', { name: 'Peso: 2 registros, último 65 kg' })).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Kilos movidos' }))
+  expect(screen.getByRole('img', { name: 'Kilos movidos: 2 registros, último 325 kg' })).toBeInTheDocument()
+  await u.type(screen.getByLabelText('Tu nota'), 'asiento en 4')
+  await u.tab()
+  await waitFor(async () => expect((await prefs.get('prefs'))?.notes).toEqual({ 'ex-press-banca': 'asiento en 4' }))
+  first.unmount()
+  window.location.hash = '#/entrenar/sesion'
+  render(<App />)
+  expect(await screen.findByText('asiento en 4', { selector: '.nota' })).toBeInTheDocument()
+})

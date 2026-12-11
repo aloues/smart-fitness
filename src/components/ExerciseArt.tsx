@@ -10,7 +10,7 @@ const mask = (image: string): CSSProperties => ({ maskImage: image, WebkitMaskIm
 export function ExerciseThumb({ id, size = 56 }: { id: string; size?: number }) {
   const image = art(id)
   return (
-    <span className="mini-ej" style={{ '--s': `${size}px` } as CSSProperties} aria-hidden>
+    <span className="mini-ej" data-ej={id} style={{ '--s': `${size}px` } as CSSProperties} aria-hidden>
       {image ? <i className="dib" style={mask(image)} /> : <Dumbbell size={size * 0.42} />}
     </span>
   )
