@@ -60,7 +60,7 @@ export function Today() {
       )}
 
       <section aria-label="Resumen del día" className="resumen">
-        <DayPlate totals={totals} goal={goal} />
+        <DayPlate totals={totals} goal={goal} count={day.items.length} />
         <Missing totals={totals} />
         <div className="agua">
           <div>

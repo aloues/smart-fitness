@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Plus, Search } from 'lucide-react'
@@ -21,13 +21,14 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
   const [muscle, setMuscle] = useState(from.muscle)
   const [equipment, setEquipment] = useState(from.equipment)
   const all = useLiveQuery(() => db.exercises.orderBy('name').toArray(), [])
+  const save = () => void (!onPick && visits.set(key, { query, muscle, equipment, y: window.scrollY }))
+  useEffect(save)
   const ready = !!all
   useLayoutEffect(() => {
     if (ready && from.y) window.scrollTo(0, from.y)
   }, [ready, from])
   if (!all) return <p className="muted">Cargando…</p>
 
-  const save = () => visits.set(key, { query, muscle, equipment, y: window.scrollY })
   const words = plain(query).split(/\s+/).filter(Boolean)
   const matches = all.filter((e) => {
     const text = plain(`${e.name} ${e.muscle} ${e.equipment}`)

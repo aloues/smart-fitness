@@ -60,9 +60,6 @@ export function sum(items: Macros[]): Record<MacroKey, Total> {
   return out
 }
 
-/** Hay registros y ninguno trae el dato: no es cero, es desconocido. */
-export const isUnknown = (t: Total) => t.missing > 0 && t.value === 0
-
 /** Restante y exceso por separado; sin meta (null o 0) no hay progreso. */
 export function progress(target: number | null | undefined, consumed: number) {
   if (!target || target <= 0) return null

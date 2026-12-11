@@ -32,7 +32,7 @@ El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supab
 - Recuperar la contraseña, borrar la cuenta y retirar el permiso de IA.
 - [Documento de seguridad](security/SEGURIDAD.md) y [leyes del Perú](legal/CUMPLIMIENTO_PERU.md), con lo que falta.
 
-Comprobado: 125 pruebas, e2e en Chromium y WebKit, capturas en claro y oscuro de 320 a 768 px, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó en 2 rondas; los arreglos de la última no tuvieron otra revisión.
+Comprobado: 132 pruebas, e2e en Chromium y WebKit, capturas en claro y oscuro de 320 a 768 px, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó cada rama en 2 rondas; los arreglos de la última ronda no tuvieron otra revisión.
 
 **Para publicar, en este orden:** migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
 

@@ -48,7 +48,7 @@ export function Nutrition() {
       ) : (
         <>
           <section className="card" aria-label="Total del día">
-            <DayPlate totals={day.totals} goal={day.goal} />
+            <DayPlate totals={day.totals} goal={day.goal} count={day.items.length} />
             <Missing totals={day.totals} />
             {day.items.length > 0 && <Extras items={day.items} />}
           </section>
