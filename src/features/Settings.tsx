@@ -125,9 +125,9 @@ export function Settings() {
         <button className="btn" onClick={exportJson}>
           Exportar (JSON)
         </button>
-        <label className="field">
+        <label className="btn">
           Restaurar una copia
-          <input type="file" accept="application/json,.json" onChange={restore} />
+          <input className="sr-only" type="file" accept="application/json,.json" onChange={restore} />
         </label>
         {restored && <p role="status">{restored}</p>}
       </section>

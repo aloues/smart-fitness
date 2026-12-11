@@ -9,12 +9,18 @@
 | S0 — Auditoría de herramientas | Hecha: [SKILL_AUDIT](security/SKILL_AUDIT.md) |
 | S1 — Línea base | Hecha: [BASELINE](audit/BASELINE.md) |
 | S2 — Referencias visuales | Hecha con material público: [REFERENCE_MATRIX](design/REFERENCE_MATRIX.md). Refcat espera que el dueño inicie sesión |
-| S3 — Dos propuestas | Prototipos listos en `prototypes/`. **Falta que el dueño elija.** `DESIGN.md`, `MOTION.md` y `COMPONENTS.md` se escriben con la dirección elegida |
-| S4 a S6 | Sin empezar |
+| S3 — Dos propuestas | Elegida el 2026-12-10: la estructura de A «Discos» con la línea del día de B ([DESIGN](DESIGN.md)) |
+| S4 — Rediseño de la app real | Hecho en local: Hoy, Nutrición, «Tu plato», sesión, resumen y el resto de pantallas con el sistema nuevo. Falta probarlo en iPhone |
+| S5 y S6 | Sin empezar: funciones que faltan en la matriz y cierre |
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 129 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-Nuevo en esta rama, probado en local (61 pruebas, e2e en Chromium y WebKit):
+Nuevo en esta rama, probado en local (70 pruebas, e2e en Chromium y WebKit):
+
+- Rediseño completo. Cada comida es un disco cuyo aro reparte su energía por macro; la línea del día une comidas, trabajo y entreno.
+- «Tu plato»: se juntan alimentos de foto, texto o lista, se ve el efecto en la meta y se guarda una vez, con deshacer.
+- Sesión de un ejercicio a la vez, con la barra cargada, cambio de ejercicio, descanso por ejercicio y resumen con marcas superadas.
+- Registro rápido «+» y sesión en curso visibles desde cualquier pestaña.
 
 - Bandeja de sincronización transaccional en IndexedDB (Codex la hizo, Claude la revisó). Falta probarla con la nube real y dos dispositivos.
 - Descanso: pausa, −30, +30 y tiempo por defecto editable en Ajustes (180 s).
@@ -33,7 +39,7 @@ Para ver los prototipos: `npx vite --port 5199` y abrir `/prototypes/a.html` o `
 | Metas diarias kcal/P/C/G/agua, vigentes desde el día en que se guardan (el pasado conserva su meta) | N-02 | `src/App.test.tsx` |
 | Registro inicial (una pregunta por pantalla, con Atrás y Omitir): objetivo bajar grasa / mantener / ganar músculo, edad, talla, peso, actividad → metas de kcal, macros y agua; se puede rehacer en Ajustes | N-02 | `src/domain/plan.test.ts`, `src/features/onboarding.test.tsx` |
 | Plan de comidas diario según metas y objetivo: 4 comidas, 3 opciones cada una, gramos calculados, «Registrar» lo pasa al diario. Catálogo de 19 alimentos (USDA) | extra | `src/domain/plan.test.ts`, prueba de flujo |
-| Rediseño visual (referencia del usuario): Hoy con anillos de kcal y macros, agua ±250 ml, botón «+» flotante; sesión con columnas Serie / Previa / KG / Repes / RIR | P1 | Chrome 390 px claro y oscuro |
+| Hoy: kcal restantes, barra de macros y agua, lo siguiente, línea del día e idea de proteína sacada del historial | P1 | `src/domain/day.test.ts`, capturas 320–768 en Chromium y WebKit |
 | Diario por fecha y comida: añadir, editar gramos, eliminar con deshacer, navegar días, «Copiar de ayer» | N-01 | pruebas de flujo |
 | Alimentos propios por 100 g o por porción; vacío = desconocido, no cero; coma decimal; recientes primero | N-03 (parcial), N3 | `src/domain/nutrition.test.ts` |
 | Recetas: ingredientes, peso final cocido, porciones; si a un ingrediente le falta un dato, la receta lo marca como desconocido | N-03, N6 | `src/features/nutrition.test.tsx` |
@@ -93,7 +99,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
 - Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
 - Agenda: importar .ics (A-04), recordatorios/notificaciones.
-- Nutrición con IA (foto o texto, y voz por dictado del teclado): construida y desplegada (Edge Function `analyze-meal`, tabla `ai_usage`). **No probada de punta a punta** hasta que el dueño guarde el secreto `GEMINI_API_KEY`. Faltan el analizador local de texto y el código de barras.
+- Nutrición con IA (foto, texto y dictado del teclado): la clave está puesta y la función responde (5 análisis correctos el 2026-12-10 y un fallo 502 por saturación de Gemini). El reintento automático ante esa saturación está en el código, **sin desplegar**. Faltan medir la precisión con fotos reales, el analizador local de texto y el código de barras.
 - No probado en iPhone físico.
 
 ## Avisos
@@ -104,6 +110,6 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. El dueño elige la propuesta visual (A, B o una mezcla) y empieza S4 por Hoy.
+1. El dueño prueba el rediseño en su iPhone y autoriza publicarlo y desplegar el reintento de la IA.
 2. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
 3. Superseries y unilaterales (G-10); importar .ics (A-04).

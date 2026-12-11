@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
@@ -38,7 +38,11 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   expect(await screen.findByText(/Primera vez con este ejercicio/)).toBeInTheDocument()
 
   await logSet(u, 1, '50', '10')
-  expect(await screen.findByText('Descanso 3:00')).toBeInTheDocument()
+  const rest = await screen.findByRole('timer', { name: 'Descanso' })
+  expect(rest).toHaveTextContent(/Descanso (3:00|2:59)/)
+  // La reserva se pregunta sobre la serie recién hecha
+  await u.click(within(rest).getByRole('button', { name: '2' }))
+  expect(await screen.findByRole('button', { name: 'Cambiar reserva de serie 1: 2' })).toBeInTheDocument()
 
   // Pausar conserva lo que falta; −30 y +30 también valen en pausa; reanudar sigue desde ahí
   await u.click(screen.getByRole('button', { name: 'Pausar descanso' }))
@@ -47,7 +51,8 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   await u.click(await screen.findByRole('button', { name: 'Reanudar descanso' }))
   await screen.findByRole('button', { name: 'Pausar descanso' })
   await u.click(screen.getByRole('button', { name: 'Quitar 30 segundos' }))
-  expect(await screen.findByText(/Descanso 2:(30|29|28)/)).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('timer', { name: 'Descanso' })).toHaveTextContent(/Descanso 2:(30|29|28|27)/))
+  await u.click(screen.getByRole('button', { name: 'Saltar' }))
 
   // Cerrar y reabrir la app: la sesión y la serie siguen ahí
   first.unmount()
@@ -64,10 +69,12 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   await logSet(u, 3, '50', '10')
   await u.click(screen.getByRole('button', { name: 'Terminar sesión' }))
 
-  // G1: 3×10×50 = 1,500 kg en el historial
-  expect(await screen.findByText(/3 series · 1,500 kg/)).toBeInTheDocument()
+  // G1: 3×10×50 = 1,500 kg en el resumen y en el historial
+  expect(await screen.findByText('1,500')).toBeInTheDocument()
+  await u.click(screen.getByRole('link', { name: 'Listo' }))
+  expect(await screen.findByText(/3 series, 1,500 kg/)).toBeInTheDocument()
 
-  // Siguiente sesión: peso precargado, sin sugerencia porque no hubo RIR (G4)
+  // Siguiente sesión: peso precargado, sin sugerencia porque faltó RIR en dos series (G4)
   await u.click(screen.getByRole('button', { name: 'Iniciar Push' }))
   const card = await screen.findByRole('region', { name: 'Press de banca' })
   expect(await within(card).findByText(/Última vez: 50 kg × 10, 50 kg × 10, 50 kg × 10/)).toBeInTheDocument()

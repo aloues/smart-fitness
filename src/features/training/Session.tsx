@@ -1,35 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Check, Pause, Play, Plus, Trash2 } from 'lucide-react'
-import { db, type Session, type SessionItem } from '../../data/db'
-import { activeSession, defaultItem, endSession, lastSetsFor, saveItems, sessionItem, shiftRest, toggleRest } from '../../data/training'
-import { platesPerSide, restRemaining, suggestNext, type SetType, type WorkSet } from '../../domain/training'
+import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Pause, Play, Plus, Repeat2, Trash2, X } from 'lucide-react'
+import { db, type Exercise, type Session, type SessionItem } from '../../data/db'
+import { activeSession, defaultItem, endSession, lastSetsFor, patchItems, REST_PRESETS, saveItems, sessionItem, shiftRest, toggleRest } from '../../data/training'
+import { completeSet, platesPerSide, restRemaining, suggestNext, type SetType, type WorkSet } from '../../domain/training'
+import { clock, useNow } from '../../lib/clock'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
 
 const TYPES: SetType[] = ['calentamiento', 'efectiva', 'dropset', 'fallo', 'backoff']
 const TYPE_LABEL: Record<SetType, string> = { calentamiento: 'Calentamiento (C)', efectiva: 'Efectiva', dropset: 'Drop set (D)', fallo: 'Al fallo (F)', backoff: 'Back-off (B)' }
-const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+// Letra visible en la insignia de la serie (las efectivas muestran su número).
+const SHORT: Partial<Record<SetType, string>> = { calentamiento: 'C', dropset: 'D', fallo: 'F', backoff: 'B' }
 const fmtSet = (w: WorkSet) => `${w.weightKg ?? '—'} kg × ${w.reps ?? '—'}`
-
-/** Reloj solo para mostrar (los cálculos usan marcas de tiempo). 250 ms para no verse desfasado. */
-function useNow(active: boolean) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!active) return
-    const t = setInterval(() => setNow(Date.now()), 250)
-    return () => clearInterval(t)
-  }, [active])
-  return now
-}
+const pending = (i: SessionItem) => i.workSets.some((w) => !w.completedAt)
 
 export function SessionScreen() {
   const s = useLiveQuery(() => activeSession().then((x) => x ?? null))
   const navigate = useNavigate()
-  const [picking, setPicking] = useState(false)
-  const now = useNow(!!s)
+  const [picking, setPicking] = useState<'nuevo' | 'cambio' | null>(null)
+  const [chosen, setChosen] = useState<number | null>(null)
 
   if (s === undefined) return <p className="muted">Cargando…</p>
   if (s === null)
@@ -39,250 +31,371 @@ export function SessionScreen() {
       </p>
     )
 
-  const setItems = (items: SessionItem[], restEndAt?: number | null) => saveItems(s.id, items, restEndAt)
+  // Sin elección propia se abre en el primer ejercicio con series por hacer.
+  const auto = s.items.findIndex(pending)
+  const cur = Math.min(chosen ?? (auto < 0 ? s.items.length - 1 : auto), s.items.length - 1)
+  const item = s.items[cur] as SessionItem | undefined
 
   if (picking)
     return (
       <ExercisePicker
-        onCancel={() => setPicking(false)}
-        onPick={async (e) => {
-          await setItems([...s.items, await sessionItem(e, await defaultItem())])
-          setPicking(false)
+        onCancel={() => setPicking(null)}
+        onPick={async (e: Exercise) => {
+          if (picking === 'cambio' && item) {
+            const next = await sessionItem(e, item)
+            await patchItems(s.id, (items) => items.map((x, j) => (j === cur ? next : x)))
+          } else {
+            const next = await sessionItem(e, await defaultItem())
+            await patchItems(s.id, (items) => [...items, next])
+            setChosen(s.items.length)
+          }
+          setPicking(null)
         }}
       />
     )
 
   async function finish() {
-    const pending = s!.items.flatMap((i) => i.workSets).filter((w) => !w.completedAt).length
-    if (pending && !confirm(`Hay ${pending} series sin marcar como hechas. No se guardarán como realizadas. ¿Terminar igual?`)) return
+    const left = s!.items.flatMap((i) => i.workSets).filter((w) => !w.completedAt).length
+    if (left && !confirm(`Hay ${left} series sin marcar como hechas. No se guardarán como realizadas. ¿Terminar igual?`)) return
     await endSession(s!.id, 'terminada')
-    navigate('/entrenar')
+    navigate(`/entrenar/resumen/${s!.id}`, { replace: true })
   }
 
   async function cancel() {
     if (!confirm('¿Descartar esta sesión? No se guardará en el historial.')) return
     await endSession(s!.id, 'cancelada')
-    navigate('/entrenar')
+    navigate('/entrenar', { replace: true })
   }
-
-  const elapsed = Math.max(0, Math.floor((now - Date.parse(s.startedAt)) / 1000))
 
   return (
     <>
-      <header className="page-head">
-        <h1>{s.name}</h1>
-        <p className="muted num">Tiempo: {clock(elapsed)}</p>
+      <header className="ses-cab">
+        <Link className="icon-btn lleno" to="/" aria-label="Minimizar sesión">
+          <ChevronDown aria-hidden />
+        </Link>
+        <div>
+          <h1 style={{ fontSize: '1.05rem' }}>{s.name}</h1>
+          <Elapsed from={s.startedAt} />
+        </div>
+        <button className="btn" onClick={() => void finish()} aria-label="Terminar sesión">
+          Terminar
+        </button>
       </header>
 
-      <RestBar session={s} now={now} />
+      {s.items.length > 1 && (
+        <nav className="prog" aria-label="Ejercicios de la sesión">
+          {s.items.map((i, n) => (
+            <button key={`${i.exerciseId}-${n}`} aria-label={i.name} aria-current={n === cur ? 'true' : undefined} onClick={() => setChosen(n)}>
+              <i style={{ '--v': i.workSets.length ? i.workSets.filter((w) => w.completedAt).length / i.workSets.length : 0 } as CSSProperties} />
+            </button>
+          ))}
+        </nav>
+      )}
 
-      {s.items.length === 0 && <p className="notice">Añade un ejercicio para empezar.</p>}
-
-      {s.items.map((item, i) => (
-        <ItemCard
-          key={`${item.exerciseId}-${i}`}
-          item={item}
-          first={i === 0}
-          last={i === s.items.length - 1}
-          onChange={(next, restEndAt) => setItems(s.items.map((it, j) => (j === i ? next : it)), restEndAt)}
-          onMove={(d) => setItems(move(s.items, i, d))}
-          onRemove={() => confirm(`¿Quitar ${item.name} de esta sesión?`) && setItems(s.items.filter((_, j) => j !== i))}
-        />
-      ))}
-
-      <section className="card">
-        <button className="btn" onClick={() => setPicking(true)}>
-          <Plus size={18} aria-hidden /> Añadir ejercicio
-        </button>
-        <div className="actions">
-          <button className="btn ghost danger" onClick={cancel}>
-            Descartar
+      {item ? (
+        <ItemView key={`${item.exerciseId}-${cur}`} session={s} cur={cur} item={item} onGo={setChosen} onSwap={() => setPicking('cambio')} onAdd={() => setPicking('nuevo')} onFinish={() => void finish()} onCancel={() => void cancel()} />
+      ) : (
+        <>
+          <p className="notice">Añade un ejercicio para empezar.</p>
+          <button className="btn primary block" onClick={() => setPicking('nuevo')}>
+            <Plus size={20} aria-hidden /> Añadir ejercicio
           </button>
-          <button className="btn primary" onClick={finish}>
-            Terminar sesión
+          <button className="btn ghost danger" onClick={() => void cancel()}>
+            Descartar sesión
           </button>
-        </div>
-      </section>
+        </>
+      )}
     </>
   )
 }
 
-function RestBar({ session, now }: { session: Session; now: number }) {
-  const paused = session.restPausedMs != null
-  const left = paused ? Math.ceil(session.restPausedMs! / 1000) : session.restEndAt ? restRemaining(session.restEndAt, now) : 0
-  const wasRunning = useRef(false)
-  useEffect(() => {
-    if (left > 0) wasRunning.current = true
-    else if (wasRunning.current) {
-      wasRunning.current = false
-      navigator.vibrate?.(300) // solo con la app abierta y si el navegador lo permite
-    }
-  }, [left])
-  if (!left) return null
-  const skip = () => {
-    wasRunning.current = false // saltar no es terminar: no vibra
-    return saveItems(session.id, session.items, null)
+function Elapsed({ from }: { from: string }) {
+  const now = useNow(true, 1000)
+  return <span className="muted small">{clock(Math.max(0, Math.floor((now - Date.parse(from)) / 1000)))} de entreno</span>
+}
+
+type ViewProps = { session: Session; cur: number; item: SessionItem; onGo: (n: number | null) => void; onSwap: () => void; onAdd: () => void; onFinish: () => void; onCancel: () => void }
+
+function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCancel }: ViewProps) {
+  const prev = useLiveQuery(() => lastSetsFor(item.exerciseId).then((x) => x ?? []), [item.exerciseId])
+  const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
+  const [rirFor, setRirFor] = useState<number | null>(null)
+  const menu = useRef<HTMLDialogElement>(null)
+
+  const prevWork = prev?.filter((w) => w.type !== 'calentamiento') ?? []
+  const tip = prevWork.length ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg }) : null
+  const target = item.workSets.findIndex((w) => !w.completedAt)
+  const set = item.workSets[target] as WorkSet | undefined
+  const kg = (set ?? item.workSets.at(-1))?.weightKg
+  const plates = isBar && kg != null ? platesPerSide(kg) : null
+
+  const patch = (fn: (it: SessionItem) => SessionItem, restEndAt?: number | null) => patchItems(s.id, (items) => items.map((x, j) => (j === cur ? fn(x) : x)), restEndAt)
+  const patchSet = (i: number, p: Partial<WorkSet>) => patch((it) => ({ ...it, workSets: it.workSets.map((w, j) => (j === i ? { ...w, ...p } : w)) }))
+  async function complete(i: number, p: Partial<WorkSet> = {}) {
+    setRirFor(null)
+    const warm = item.workSets[i].type === 'calentamiento'
+    const lastOne = s.items.every((it, n) => it.workSets.every((w, j) => w.completedAt || (n === cur && j === i)))
+    await patch((it) => ({ ...it, workSets: completeSet(it.workSets, i, p, new Date().toISOString()) }), warm ? undefined : lastOne ? null : Date.now() + item.restSec * 1000)
   }
+
+  // La serie recién hecha es la que se recuerda: ahí se pregunta cuántas repeticiones más se podían.
+  const lastDone = item.workSets.reduce((best, w, i) => (w.completedAt && (best < 0 || w.completedAt >= item.workSets[best].completedAt!) ? i : best), -1)
+  const asked = rirFor ?? lastDone
+  const rir = asked >= 0 && item.workSets[asked]?.completedAt && item.workSets[asked].type !== 'calentamiento' && (
+    <div className="rir" role="group" aria-label={`Repeticiones en reserva de la serie ${asked + 1}`}>
+      <span>Serie {asked + 1}: ¿cuántas más podías?</span>
+      {[0, 1, 2, 3, 4].map((v) => (
+        <button key={v} aria-pressed={item.workSets[asked].rir === v} onClick={() => void patchSet(asked, { rir: item.workSets[asked].rir === v ? null : v })}>
+          {v === 4 ? '4+' : v}
+        </button>
+      ))}
+    </div>
+  )
+  const nextItem = s.items.findIndex((i, n) => n !== cur && pending(i))
+  const resting = s.restPausedMs != null || !!s.restEndAt
+  const then = set ? fmtSet(set) : nextItem >= 0 ? s.items[nextItem].name : 'terminar'
+
   return (
-    <div className="rest" role="timer" aria-label="Descanso">
-      <span className="num">
-        {paused ? 'En pausa' : 'Descanso'} {clock(left)}
-      </span>
-      <span className="row-actions">
-        <button className="btn" aria-label="Quitar 30 segundos" onClick={() => shiftRest(session, -30_000)}>
-          −30
+    <>
+      <section className="ejer" aria-label={item.name}>
+        <div className="ejer-cab">
+          <h2 className="ancho">
+            <Link to={`/entrenar/ejercicio/${item.exerciseId}`}>{item.name}</Link>
+          </h2>
+          <button className="icon-btn lleno" aria-label={`Opciones de ${item.name}`} aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+            <EllipsisVertical size={20} aria-hidden />
+          </button>
+        </div>
+        <p className="muted small">
+          {item.sets} series de {item.repMin} a {item.repMax}
+          {item.targetRir != null && `, deja ${item.targetRir} en reserva`}. {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
+        </p>
+        {plates && <Bar {...plates} kg={kg!} />}
+        <div className="tab">
+          <div className="set-head" aria-hidden>
+            <span>Serie</span>
+            <span>Anterior</span>
+            <span>kg</span>
+            <span>Reps</span>
+            <span />
+          </div>
+          {item.workSets.map((w, i) => (
+            <SetRow
+              key={i}
+              n={i + 1}
+              set={w}
+              prev={prev?.[i]}
+              active={i === target}
+              onSave={(p) => void patchSet(i, p)}
+              onDone={(p) => void complete(i, p)}
+              onRir={() => setRirFor(i)}
+            />
+          ))}
+        </div>
+        <button className="btn ghost" onClick={() => void patch((it) => ({ ...it, workSets: [...it.workSets, { type: 'efectiva', weightKg: it.workSets.at(-1)?.weightKg ?? null, reps: it.workSets.at(-1)?.reps ?? null, rir: null, completedAt: null }] }))}>
+          <Plus size={18} aria-hidden /> Añadir serie
         </button>
-        <button className="btn" aria-label={paused ? 'Reanudar descanso' : 'Pausar descanso'} onClick={() => toggleRest(session)}>
-          {paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}
-        </button>
-        <button className="btn" aria-label="Añadir 30 segundos" onClick={() => shiftRest(session, 30_000)}>
-          +30
-        </button>
-        <button className="btn ghost" onClick={skip}>
-          Saltar
-        </button>
-      </span>
+        {tip && (
+          <p className="tip small">
+            <b>Sugerencia: {tip.weightKg} kg.</b> {tip.reason}
+          </p>
+        )}
+      </section>
+
+      {resting ? (
+        <RestPanel session={s} total={item.restSec} then={then}>
+          {rir}
+        </RestPanel>
+      ) : (
+        <div className="panel">
+          {rir}
+          {set ? (
+            <>
+              <div className="aj">
+                <Step label="peso" text={`${set.weightKg ?? '—'} kg`} value={set.weightKg} by={item.incrementKg || 2.5} max={1000} onChange={(weightKg) => void patchSet(target, { weightKg })} />
+                <Step label="repeticiones" text={`${set.reps ?? '—'} reps`} value={set.reps} by={1} max={200} onChange={(reps) => void patchSet(target, { reps })} />
+              </div>
+              <button
+                className="btn serie"
+                disabled={!set.reps}
+                onClick={() => {
+                  // En iOS tocar un botón no saca el foco del campo: así se guarda antes lo que se estaba escribiendo.
+                  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+                  void complete(target)
+                }}
+              >
+                {set.reps ? `Serie ${target + 1} hecha: ${fmtSet(set)}` : 'Pon cuántas repeticiones hiciste'}
+              </button>
+            </>
+          ) : nextItem >= 0 ? (
+            <button className="btn serie" onClick={() => onGo(nextItem)}>
+              Siguiente: {s.items[nextItem].name}
+            </button>
+          ) : (
+            <button className="btn primary block" onClick={onFinish}>
+              Cerrar entreno
+            </button>
+          )}
+        </div>
+      )}
+
+      <dialog ref={menu} className="hoja" aria-label={`Opciones de ${item.name}`} onClick={(e) => e.target === e.currentTarget && menu.current?.close()}>
+        <div className="hoja-cab">
+          <h2>{item.name}</h2>
+          <button className="icon-btn lleno" aria-label="Cerrar" onClick={() => menu.current?.close()}>
+            <X size={20} aria-hidden />
+          </button>
+        </div>
+        <label className="field">
+          Descanso de este ejercicio
+          <select value={item.restSec} onChange={(e) => void patch((it) => ({ ...it, restSec: Number(e.target.value) }))}>
+            {[...new Set([...REST_PRESETS, item.restSec])].sort((a, b) => a - b).map((sec) => (
+              <option key={sec} value={sec}>
+                {clock(sec)} min
+              </option>
+            ))}
+          </select>
+        </label>
+        <ul className="list" onClick={() => menu.current?.close()}>
+          <Option Icon={Repeat2} text="Cambiar por otro ejercicio" onClick={onSwap} />
+          <Option Icon={Plus} text="Añadir otro ejercicio" onClick={onAdd} />
+          <Option Icon={ArrowUp} text="Hacerlo antes" disabled={cur === 0} onClick={() => void patchItems(s.id, (items) => move(items, cur, -1)).then(() => onGo(cur - 1))} />
+          <Option Icon={ArrowDown} text="Hacerlo después" disabled={cur === s.items.length - 1} onClick={() => void patchItems(s.id, (items) => move(items, cur, 1)).then(() => onGo(cur + 1))} />
+          <Option Icon={Trash2} text="Quitar de esta sesión" onClick={() => confirm(`¿Quitar ${item.name} de esta sesión?`) && void patchItems(s.id, (items) => items.filter((_, j) => j !== cur)).then(() => onGo(null))} />
+          <Option Icon={X} text="Descartar toda la sesión" danger onClick={onCancel} />
+        </ul>
+      </dialog>
+    </>
+  )
+}
+
+const Option = ({ Icon, text, danger, disabled, onClick }: { Icon: typeof X; text: string; danger?: boolean; disabled?: boolean; onClick: () => void }) => (
+  <li>
+    <button className={`btn ghost${danger ? ' danger' : ''}`} style={{ width: '100%', justifyContent: 'flex-start', minHeight: 52 }} disabled={disabled} onClick={onClick}>
+      <Icon size={20} aria-hidden /> {text}
+    </button>
+  </li>
+)
+
+const DISC: Record<number, [color: string, h: number, w: number]> = { 25: ['#d42a20', 102, 29], 20: ['#1f5fe0', 102, 27], 15: ['#8a6500', 102, 24], 10: ['#14804a', 102, 22], 5: ['#565d68', 70, 20], 2.5: ['#b42318', 56, 20], 1.25: ['#3d434c', 48, 22] }
+
+/** La barra cargada tal como se ve desde un lado, para no hacer cuentas. */
+function Bar({ perSide, remainder, kg }: { perSide: number[]; remainder: number; kg: number }) {
+  const text = `${perSide.length ? `${perSide.join(' + ')} kg por lado` : 'Solo la barra'}, barra de 20 kg${remainder > 0 ? `. Faltan ${remainder} kg para ser exacto` : ''}`
+  return (
+    <div>
+      <div className="carga" role="img" aria-label={`Para ${kg} kg: ${text}`}>
+        {perSide.map((d, i) => (
+          <span key={`${i}-${d}`} className="d" style={{ '--c': DISC[d][0], height: DISC[d][1], width: DISC[d][2], fontSize: d < 5 ? '.62rem' : undefined } as CSSProperties}>
+            {d}
+          </span>
+        ))}
+      </div>
+      <p className="muted small" aria-hidden>
+        {text}
+      </p>
     </div>
   )
 }
 
-type CardProps = {
-  item: SessionItem
-  first: boolean
-  last: boolean
-  onChange: (item: SessionItem, restEndAt?: number | null) => void
-  onMove: (d: number) => void
-  onRemove: () => void
+function Step({ label, text, value, by, max, onChange }: { label: string; text: string; value: number | null; by: number; max: number; onChange: (n: number) => void }) {
+  return (
+    <div className="paso" role="group" aria-label={`Ajustar ${label}`}>
+      <button aria-label={`Menos ${label}`} disabled={!value || value - by < 0} onClick={() => onChange(Math.round((value! - by) * 100) / 100)}>
+        −
+      </button>
+      <b>{text}</b>
+      <button aria-label={`Más ${label}`} disabled={(value ?? 0) + by > max} onClick={() => onChange(Math.round(((value ?? 0) + by) * 100) / 100)}>
+        +
+      </button>
+    </div>
+  )
 }
 
-function ItemCard({ item, first, last, onChange, onMove, onRemove }: CardProps) {
-  const prev = useLiveQuery(() => lastSetsFor(item.exerciseId).then((x) => x ?? []), [item.exerciseId])
-  const prevWork = prev?.filter((w) => w.type !== 'calentamiento') ?? []
-  const tip = prevWork.length ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg }) : null
-  const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
-  const nextKg = item.workSets.find((w) => !w.completedAt && w.type !== 'calentamiento')?.weightKg
-  const plates = isBar && nextKg != null ? platesPerSide(nextKg) : null
-
-  // Al completar una serie, las siguientes vacías copian su peso y reps (marcar = 1 toque).
-  const setAt = (i: number, w: WorkSet, restEndAt?: number | null) =>
-    onChange(
-      {
-        ...item,
-        workSets: item.workSets.map((x, j) => {
-          if (j === i) return w
-          const fill = j > i && w.completedAt && !x.completedAt && x.weightKg == null && x.reps == null
-          return fill ? { ...x, weightKg: w.weightKg, reps: w.reps } : x
-        }),
-      },
-      restEndAt,
-    )
-  const addSet = () => {
-    const base = item.workSets.at(-1)
-    onChange({ ...item, workSets: [...item.workSets, { type: 'efectiva', weightKg: base?.weightKg ?? null, reps: base?.reps ?? null, rir: null, completedAt: null }] })
-  }
-
+function RestPanel({ session, total, then, children }: { session: Session; total: number; then: string; children: React.ReactNode }) {
+  const paused = session.restPausedMs != null
+  const now = useNow(!paused)
+  const left = paused ? Math.ceil(session.restPausedMs! / 1000) : restRemaining(session.restEndAt ?? 0, now)
+  useEffect(() => {
+    if (left > 0) return
+    navigator.vibrate?.(300) // solo con la app abierta y si el navegador lo permite
+    void saveItems(session.id, session.items, null)
+    // Solo al llegar a cero; saltar o quitar tiempo cierra el descanso sin pasar por aquí.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left > 0])
   return (
-    <section className="card" aria-label={item.name}>
-      <div className="list-row">
-        <h2>
-          <Link to={`/entrenar/ejercicio/${item.exerciseId}`}>{item.name}</Link>
-        </h2>
-        <span className="row-actions">
-          <button className="icon-btn" onClick={() => onMove(-1)} disabled={first} aria-label={`Subir ${item.name}`}>
-            <ArrowUp size={18} aria-hidden />
-          </button>
-          <button className="icon-btn" onClick={() => onMove(1)} disabled={last} aria-label={`Bajar ${item.name}`}>
-            <ArrowDown size={18} aria-hidden />
-          </button>
-          <button className="icon-btn" onClick={onRemove} aria-label={`Quitar ${item.name}`}>
-            <Trash2 size={18} aria-hidden />
-          </button>
+    <div className="panel desc" role="timer" aria-label="Descanso" style={{ '--r': Math.min(1, left / total) } as CSSProperties}>
+      <div className="t">
+        <b className="ancho">
+          <span className="sr-only">Descanso </span>
+          {clock(left)}
+        </b>
+        <span>
+          {paused ? 'En pausa. ' : ''}Luego: {then}
         </span>
       </div>
-      <p className="muted small">
-        Objetivo: {item.sets} × {item.repMin}–{item.repMax}
-        {item.targetRir != null && ` · RIR ${item.targetRir}`} · descanso {item.restSec} s
-        <br />
-        {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
-      </p>
-      {plates && (
-        <p className="muted small">
-          Discos por lado para {nextKg} kg (barra de 20 kg): {plates.perSide.length ? plates.perSide.join(' + ') : 'solo la barra'}
-          {plates.remainder > 0 && ` · faltan ${plates.remainder} kg para ser exacto`}
-        </p>
-      )}
-      {tip && (
-        <p className="tip small">
-          Sugerencia: {tip.weightKg} kg. {tip.reason}
-        </p>
-      )}
-      <div className="set-head small muted" aria-hidden>
-        <span>Serie</span>
-        <span>Previa</span>
-        <span>KG</span>
-        <span>Repes</span>
-        <span>RIR</span>
-        <Check size={16} />
+      {children}
+      <div className="bt">
+        <button aria-label="Quitar 30 segundos" onClick={() => void shiftRest(session, -30_000)}>
+          −30 s
+        </button>
+        <button aria-label={paused ? 'Reanudar descanso' : 'Pausar descanso'} onClick={() => void toggleRest(session)}>
+          {paused ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}
+        </button>
+        <button aria-label="Añadir 30 segundos" onClick={() => void shiftRest(session, 30_000)}>
+          +30 s
+        </button>
+        <button onClick={() => void saveItems(session.id, session.items, null)}>Saltar</button>
       </div>
-      {item.workSets.map((w, i) => (
-        <SetRow key={i} n={i + 1} set={w} prev={prev?.[i]} onSave={(next, startRest) => setAt(i, next, startRest ? Date.now() + item.restSec * 1000 : undefined)} />
-      ))}
-      <button className="btn ghost" onClick={addSet}>
-        <Plus size={18} aria-hidden /> Serie
-      </button>
-    </section>
+    </div>
   )
 }
 
 const str = (n: number | null) => (n == null ? '' : String(n))
-// Letra visible en la insignia de la serie (las efectivas muestran su número).
-const SHORT: Partial<Record<SetType, string>> = { calentamiento: 'C', dropset: 'D', fallo: 'F', backoff: 'B' }
 
-function SetRow({ n, set, prev, onSave }: { n: number; set: WorkSet; prev?: WorkSet; onSave: (w: WorkSet, startRest?: boolean) => void }) {
+type RowProps = { n: number; set: WorkSet; prev?: WorkSet; active: boolean; onSave: (p: Partial<WorkSet>) => void; onDone: (p: Partial<WorkSet>) => void; onRir: () => void }
+
+function SetRow({ n, set, prev, active, onSave, onDone, onRir }: RowProps) {
   const [kg, setKg] = useState(str(set.weightKg))
   const [reps, setReps] = useState(str(set.reps))
-  const [rir, setRir] = useState(str(set.rir))
-  // Precarga desde fuera: solo cuando la serie pasa de "sin dato" a "con dato" y el campo está vacío.
-  // Nunca rellena un campo que el usuario acaba de borrar para reescribirlo.
+  // Los botones − y + cambian el valor guardado: el campo lo sigue solo si ese dato cambió fuera de aquí.
   const [seen, setSeen] = useState(set)
   if (seen !== set) {
     setSeen(set)
-    if (kg === '' && seen.weightKg == null && set.weightKg != null) setKg(str(set.weightKg))
-    if (reps === '' && seen.reps == null && set.reps != null) setReps(str(set.reps))
+    if (seen.weightKg !== set.weightKg && parseNum(kg) !== set.weightKg) setKg(str(set.weightKg))
+    if (seen.reps !== set.reps && parseNum(reps) !== set.reps) setReps(str(set.reps))
   }
-  const parsed = { weightKg: parseNum(kg), reps: parseNum(reps), rir: parseNum(rir) }
-  const tooBig = (parsed.weightKg ?? 0) > 1000 || (parsed.reps ?? 0) > 200 || (parsed.rir ?? 0) > 10
-  const bad = Object.values(parsed).some((v) => Number.isNaN(v)) || (parsed.reps != null && !Number.isInteger(parsed.reps)) || tooBig
+  const p = { weightKg: parseNum(kg), reps: parseNum(reps) }
+  const badKg = Number.isNaN(p.weightKg) || (p.weightKg ?? 0) > 1000
+  const badReps = Number.isNaN(p.reps) || (p.reps ?? 0) > 200 || (p.reps != null && !Number.isInteger(p.reps))
+  const bad = badKg || badReps
   const done = !!set.completedAt
   const label = `serie ${n}`
-
-  const commit = (extra: Partial<WorkSet> = {}, startRest = false) => !bad && onSave({ ...set, ...parsed, ...extra }, startRest)
-  const toggle = () => {
-    if (done) return commit({ completedAt: null })
-    if (!parsed.reps || parsed.reps < 1) return
-    commit({ completedAt: new Date().toISOString() }, set.type !== 'calentamiento')
-  }
+  const commit = () => !bad && (p.weightKg !== set.weightKg || p.reps !== set.reps) && onSave(p)
 
   return (
-    <div className={`set-row${done ? ' done' : ''}`}>
+    <div className={`set-row${done ? ' done' : active ? ' act' : ''}`}>
       <span className={`set-badge t-${set.type}`}>
         <span aria-hidden>{SHORT[set.type] ?? n}</span>
-        <select value={set.type} onChange={(e) => onSave({ ...set, ...(bad ? {} : parsed), type: e.target.value as SetType })} aria-label={`Tipo de ${label}`}>
-        {TYPES.map((t) => (
-          <option key={t} value={t}>
-            {TYPE_LABEL[t]}
-          </option>
-        ))}
+        <select value={set.type} onChange={(e) => onSave({ type: e.target.value as SetType })} aria-label={`Tipo de ${label}`}>
+          {TYPES.map((t) => (
+            <option key={t} value={t}>
+              {TYPE_LABEL[t]}
+            </option>
+          ))}
         </select>
       </span>
-      <span className="prev num" title={prev ? 'Misma serie la última vez' : undefined}>
-        {prev?.weightKg != null && prev.reps != null ? `${prev.weightKg}×${prev.reps}` : '–'}
-      </span>
-      <input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} onBlur={() => commit()} aria-label={`Peso ${label} (kg)`} aria-invalid={Number.isNaN(parsed.weightKg) || (parsed.weightKg ?? 0) > 1000} />
-      <input inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} onBlur={() => commit()} aria-label={`Repeticiones ${label}`} aria-invalid={Number.isNaN(parsed.reps) || (parsed.reps ?? 0) > 200} />
-      <input inputMode="numeric" value={rir} onChange={(e) => setRir(e.target.value)} onBlur={() => commit()} aria-label={`RIR ${label}`} aria-invalid={Number.isNaN(parsed.rir) || (parsed.rir ?? 0) > 10} />
-      <button className={`icon-btn check${done ? ' on' : ''}`} onClick={toggle} disabled={bad || (!done && !parsed.reps)} aria-label={done ? `Desmarcar ${label}` : `Marcar ${label} como hecha`} aria-pressed={done}>
-        <Check size={20} aria-hidden />
+      {done && set.type !== 'calentamiento' ? (
+        <button className="link plain prev" style={{ textAlign: 'center' }} onClick={onRir} aria-label={`Cambiar reserva de ${label}: ${set.rir ?? 'sin dato'}`}>
+          {set.rir == null ? '¿reserva?' : `${set.rir === 4 ? '4+' : set.rir} en res.`}
+        </button>
+      ) : (
+        <span className="prev">{prev?.weightKg != null && prev.reps != null ? `${prev.weightKg} × ${prev.reps}` : '–'}</span>
+      )}
+      <input inputMode="decimal" value={kg} placeholder="–" onChange={(e) => setKg(e.target.value)} onFocus={(e) => e.target.select()} onBlur={commit} aria-label={`Peso ${label} (kg)`} aria-invalid={badKg} />
+      <input inputMode="numeric" value={reps} placeholder="–" onChange={(e) => setReps(e.target.value)} onFocus={(e) => e.target.select()} onBlur={commit} aria-label={`Repeticiones ${label}`} aria-invalid={badReps} />
+      <button className="chk" onClick={() => (done ? onSave({ completedAt: null }) : onDone(p))} disabled={bad || (!done && !p.reps)} aria-label={done ? `Desmarcar ${label}` : `Marcar ${label} como hecha`} aria-pressed={done}>
+        <Check size={23} strokeWidth={3} aria-hidden />
       </button>
     </div>
   )

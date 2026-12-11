@@ -6,40 +6,40 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 
 | Área | no iniciado | existente por verificar | en desarrollo | verificado local | verificado integrado | bloqueado | futuro nativo aprobado | Total |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| Nutrición | 6 | 0 | 11 | 0 | 0 | 2 | 0 | 19 |
+| Nutrición | 6 | 0 | 13 | 0 | 0 | 0 | 0 | 19 |
 | Progreso | 3 | 0 | 5 | 1 | 0 | 0 | 0 | 9 |
 | Coach | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 5 |
 | Entrenar | 11 | 0 | 20 | 0 | 0 | 0 | 0 | 31 |
 | Agenda | 2 | 0 | 7 | 1 | 0 | 4 | 0 | 14 |
 | Avisos | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
-| QA | 6 | 4 | 12 | 7 | 0 | 3 | 0 | 32 |
+| QA | 6 | 4 | 12 | 8 | 0 | 2 | 0 | 32 |
 | Hoy | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
 | Cuenta | 1 | 0 | 3 | 0 | 0 | 2 | 0 | 6 |
 | Datos | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 3 |
 | Seguridad | 0 | 1 | 1 | 1 | 0 | 0 | 0 | 3 |
 | Diseño | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
-| **Total** | 36 | 5 | 66 | 11 | 0 | 11 | 0 | 129 |
+| **Total** | 36 | 5 | 68 | 12 | 0 | 8 | 0 | 129 |
 
 ## Nutrición
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
-| V2-N-01 | Diario con comidas personalizadas, hora real/planificada, notas, CRUD, copiar ayer, repetir favoritos y porciones editables. | en desarrollo | src/features/Nutrition.tsx | App.test.tsx, nutrition.test.tsx | hora planificada, notas, favoritos, repetir comidas | — | V3-N1 |
+| V2-N-01 | Diario con comidas personalizadas, hora real/planificada, notas, CRUD, copiar ayer, repetir favoritos y porciones editables. | en desarrollo | src/features/Nutrition.tsx, src/features/DayLine.tsx, src/domain/day.ts | App.test.tsx, nutrition.test.tsx, day.test.ts | hora planificada, notas, favoritos | — | V3-N1 |
 | V2-N-02 | Metas kcal/P/C/G en gramos, porcentajes o manual; barras de progreso y valores restantes; distintas metas días de descanso/entreno, snapshots diarios. | en desarrollo | src/features/Settings.tsx, src/domain/plan.ts | plan.test.ts, onboarding.test.tsx | metas en %, metas distintas en día de entreno y de descanso | — | V3-N4 |
 | V2-N-03 | Búsqueda de alimentos, catálogo propio, por 100g, porción, unidades, crudo/cocido, fuente y fecha. Alimento personalizado con etiqueta manual. | en desarrollo | src/features/AddFood.tsx | nutrition.test.ts | catálogo oficial, marca crudo/cocido, filtro por fuente | — | V3-N2 |
 | V2-N-04 | Agua en ml con botones rápidos, vaso personalizado, historial, meta manual y recordatorios ajustables. | en desarrollo | src/features/Today.tsx | App.test.tsx | vaso personalizado, historial, recordatorios | — | V3-7 |
-| V2-N-06 | Foto cámara/galería, múltiples imágenes opcionales, compresión, previsualización y análisis multimodal con revisión humana. No asumir peso real de una foto. | bloqueado | src/features/AiMeal.tsx, supabase/functions/analyze-meal | aiMeal.test.ts | prueba de punta a punta, varias imágenes | El dueño guarda GEMINI_API_KEY en Supabase | V3-N1 |
-| V2-N-07 | Texto libre en español peruano: cantidades, porciones, marcas, preparaciones y unidades; clarificación y búsqueda de coincidencias. | bloqueado | src/features/AiMeal.tsx | aiMeal.test.ts | prueba de punta a punta; analizador local sin IA | GEMINI_API_KEY | V3-N1 |
-| V2-N-08 | Voz: dictado del teclado o Web Speech cuando disponible; MediaRecorder + transcripción opcional con consentimiento, edición del texto antes de confirmar; fallback manual. | en desarrollo | src/features/AiMeal.tsx | — | hoy solo dictado del teclado; falta grabación con permiso | GEMINI_API_KEY para transcribir | V3-N1 |
+| V2-N-06 | Foto cámara/galería, múltiples imágenes opcionales, compresión, previsualización y análisis multimodal con revisión humana. No asumir peso real de una foto. | en desarrollo | src/features/AiMeal.tsx, supabase/functions/analyze-meal | aiMeal.test.ts, aiMeal.test.tsx | revisar con fotos reales la precisión; varias imágenes | — | V3-N1 |
+| V2-N-07 | Texto libre en español peruano: cantidades, porciones, marcas, preparaciones y unidades; clarificación y búsqueda de coincidencias. | en desarrollo | src/features/AiMeal.tsx | aiMeal.test.ts, aiMeal.test.tsx | analizador local sin IA; aclarar dudas | — | V3-N1 |
+| V2-N-08 | Voz: dictado del teclado o Web Speech cuando disponible; MediaRecorder + transcripción opcional con consentimiento, edición del texto antes de confirmar; fallback manual. | en desarrollo | src/features/AiMeal.tsx | — | hoy solo dictado del teclado; falta grabación con permiso | — | V3-N1 |
 | V2-N-09 | Código de barras EAN/UPC, cámara con librería fallback (ZXing u otra compatible), buscar producto, confirmar etiqueta; ingreso manual si no detecta. | no iniciado | — | — | escáner con cámara, búsqueda en Open Food Facts, ingreso manual del código | — | V3-N1 |
-| V2-N-10 | OCR/IA de etiqueta, por 100 g/ml vs porción, número de porciones, decimal coma, valores desconocidos, comprobar consistencia y editable. | no iniciado | — | — | lectura de etiqueta con revisión | GEMINI_API_KEY | V3-N1 |
+| V2-N-10 | OCR/IA de etiqueta, por 100 g/ml vs porción, número de porciones, decimal coma, valores desconocidos, comprobar consistencia y editable. | no iniciado | — | — | lectura de etiqueta con revisión | — | V3-N1 |
 | V2-N-11 | Recetas caseras con ingredientes, peso final cocinado, rendimiento, raciones y duplicación/versionado. Importar receta URL solo con permiso/fuente compatible y revisar datos. | en desarrollo | src/features/RecipeForm.tsx | nutrition.test.tsx | duplicar y versionar; importar por URL | — | V3-N2 |
 | V2-N-12 | Planificador diario/semanal según macros restantes, preferencias, presupuesto en PEN, ingredientes disponibles, alergias, tiempo de cocinar y horarios. Sustituir comidas sin alterar registros anteriores. | en desarrollo | src/features/Plan.tsx, src/domain/plan.ts | plan.test.ts | hoy solo diario; falta semana, presupuesto, alergias, despensa, tiempo de cocina | — | V3-N3 |
 | V2-N-13 | Lista de compras consolidada por unidades compatibles, despensa opcional, marcar comprado, meal prep, sobras y raciones. | no iniciado | — | — | lista de compras, despensa, sobras | — | V3-N3 |
 | V2-N-14 | Fibra, azúcar, saturadas, sodio, vitaminas y minerales cuando hay fuente. Indicador de cobertura de datos; nulo ≠ cero. | no iniciado | — | — | fibra, sodio, azúcar, micronutrientes y su cobertura | — | V3-N3 |
 | V2-N-18 | Ayuno opcional solo para adultos elegibles, deshabilitado por defecto; no recomendar a menores o si hay contraindicaciones. Suplementos como registro opcional, no prescripción. | no iniciado | — | — | ayuno opcional apagado por defecto; suplementos como registro | — | — |
 | V2-N-19 | Comidas compartidas y planes por persona con porciones independientes, solo con consentimiento y permisos separados. | no iniciado | — | — | comidas compartidas con permiso | Requiere dos cuentas reales | — |
-| V3-N1 | Registrar por foto, texto, audio, código y etiqueta en 3–4 pasos | en desarrollo | src/features/AiMeal.tsx | aiMeal.test.ts | código de barras, etiqueta, audio, escanear sin guardar | GEMINI_API_KEY | V2-N-06..10 |
+| V3-N1 | Registrar por foto, texto, audio, código y etiqueta en 3–4 pasos | en desarrollo | src/features/AiMeal.tsx, src/features/AddFood.tsx | aiMeal.test.ts, aiMeal.test.tsx | código de barras, etiqueta, audio, escanear sin guardar | — | V2-N-06..10 |
 | V3-N2 | Catálogo con fuentes, favoritos y desconocidos como null | en desarrollo | src/data/foodCatalog.ts | plan.test.ts | USDA y Open Food Facts, platos peruanos con fuente | Permiso de reutilización del INS | V2-N-03 |
 | V3-N3 | Plan de comidas dinámico separado de lo consumido | en desarrollo | src/features/Plan.tsx | plan.test.ts | plan semanal, compras, sustituciones | — | V2-N-12, V2-N-13 |
 | V4-NUT-1 | Nutrición completa | en desarrollo | src/features/Nutrition.tsx | nutrition.test.tsx | ver V3-N1 a V3-N4 | — | V3-N1, V3-N2, V3-N3 |
@@ -62,7 +62,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
-| V2-N-15 | Coach nutricional: sugerencias para completar macros, porciones y recetas alternativas; si no alcanza objetivo, sugerir opciones sin forzar restricción. | en desarrollo | src/features/Plan.tsx | plan.test.ts | sugerir según lo que resta, no solo el plan del día | — | V3-9 |
+| V2-N-15 | Coach nutricional: sugerencias para completar macros, porciones y recetas alternativas; si no alcanza objetivo, sugerir opciones sin forzar restricción. | en desarrollo | src/features/Plan.tsx, src/domain/day.ts | plan.test.ts, day.test.ts | hoy sugiere proteína según lo que resta y el historial; faltan los demás macros y recetas | — | V3-9 |
 | V2-N-16 | Check-in semanal con tendencia de peso, registro energético, objetivo, energía/hambre voluntarias. Proponer ajuste conservador de metas, no cambiar automáticamente. | no iniciado | — | — | revisión semanal con propuesta que se acepta o rechaza | — | V3-N4 |
 | V3-N4 | Coach adaptativo con propuestas explicadas | no iniciado | — | — | ajuste por tendencia de varias semanas | — | V2-N-16 |
 | V3-9 | Smart Coach transversal | no iniciado | — | — | motor de reglas con aceptar, editar, ignorar y por qué | — | V4-PROG-2 |
@@ -75,7 +75,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-G-01 | Biblioteca de ejercicios en español, sinónimos, grupo muscular primario/secundario, patrón, máquina/equipo, tipo, instrucciones, foto/video licenciado opcional. | en desarrollo | src/data/exercises.ts | training.test.tsx | 24 ejercicios con un solo músculo; faltan secundarios, patrón, técnica, visuales, más ejercicios | Licencia de imágenes | V3-G1 |
 | V2-G-02 | Ejercicios propios y perfiles por gimnasio: máquina específica, marca/modelo opcional, unidad, peso por placa/incremento, polea, ajustes asiento, notas, foto privada opcional. | en desarrollo | src/features/training/Exercises.tsx | training.test.tsx | perfiles de gimnasio y máquina | — | V3-G1 |
 | V2-G-03 | Crear y editar rutinas, días, orden, series/reps/rangos, carga, descanso, notas; duplicar plantilla. | en desarrollo | src/features/training/RoutineEdit.tsx | training.test.tsx | duplicar rutina, notas | — | V3-G2 |
-| V2-G-04 | Sesión activa: iniciar, pausar, guardar estado, añadir/quitar/reordenar ejercicios, sustituir por equipo disponible, cancelar, finalizar. | en desarrollo | src/features/training/Session.tsx | training.test.tsx | pausar sesión, sustituir por equipo disponible | — | V3-G4 |
+| V2-G-04 | Sesión activa: iniciar, pausar, guardar estado, añadir/quitar/reordenar ejercicios, sustituir por equipo disponible, cancelar, finalizar. | en desarrollo | src/features/training/Session.tsx | training.test.tsx | pausar sesión; filtrar el cambio de ejercicio por equipo disponible | — | V3-G4 |
 | V2-G-05 | Series: calentamiento, efectiva, dropset, fallo voluntario, backoff; peso, repeticiones, tiempo/distancia si aplica, completada, RIR/RPE opcional. Mostrar última serie equivalente. | en desarrollo | src/features/training/Session.tsx | training.test.tsx | tiempo y distancia | — | V3-G4 |
 | V2-G-06 | Temporizador de descanso por ejercicio/serie, pausa y añadir tiempo; timestamp persistente y aviso foreground. | en desarrollo | src/features/training/Session.tsx, src/domain/training.ts | domain/training.test.ts | aviso con la app cerrada | Web Push + iPhone físico | V3-G5 |
 | V2-G-07 | Historial por ejercicio/máquina y fecha: último peso, mejor peso, mejores reps, volumen, notas; gráficas semanales. | en desarrollo | src/features/training/Exercises.tsx | domain/training.test.ts | historial por máquina, gráfica semanal por ejercicio | — | V3-G7 |
@@ -138,7 +138,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-N1 | Registrar 150g de alimento ficticio de 100 kcal/100g ⇒ 150 kcal; editar a 200g ⇒ 200 kcal; totales coherentes. | verificado local | src/domain/nutrition.ts | nutrition.test.ts | — | — | V2-N-01 |
 | V2-N2 | Meta 140g proteína, consumido 105 ⇒ 35 restante; consumido 150 ⇒ 10 exceso y restante 0. | verificado local | src/domain/nutrition.ts | nutrition.test.ts | — | — | V2-N-02 |
 | V2-N3 | Nutriente faltante se muestra desconocido, no cero; crudo/cocido no se mezclan. | verificado local | src/domain/nutrition.ts, src/domain/progress.ts | nutrition.test.ts, progress.test.ts | marca crudo/cocido | — | V2-N-03 |
-| V2-N4 | Foto/voz/texto genera candidatos, no registra hasta confirmación; corregir porción actualiza cálculos. | bloqueado | src/features/AiMeal.tsx | aiMeal.test.ts | prueba real | GEMINI_API_KEY | V2-N-06 |
+| V2-N4 | Foto/voz/texto genera candidatos, no registra hasta confirmación; corregir porción actualiza cálculos. | verificado local | src/features/AiMeal.tsx, src/features/AddFood.tsx | aiMeal.test.tsx | repetir en iPhone con cámara real | — | V2-N-06 |
 | V2-N5 | IA deshabilitada, 429, timeout, permiso cámara/micrófono denegado ⇒ búsqueda/entrada manual funcional. | existente por verificar | src/features/AiMeal.tsx | — | prueba de 429, tiempo agotado y permiso denegado | — | V2-N-06 |
 | V2-N6 | Receta con rendimiento 4 porciones, 800 kcal totales ⇒ 200 por porción; cambio de receta no altera log anterior. | verificado local | src/features/RecipeForm.tsx | nutrition.test.tsx | — | — | V2-N-11 |
 | V2-G1 | Iniciar rutina, log 3×10×50 kg ⇒ 1500 kg de tonelaje externo para ejercicio válido; warmups separados. | verificado local | src/domain/training.ts | domain/training.test.ts | — | — | V2-G-05 |
@@ -157,9 +157,9 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-P1 | Pages subruta, reload deep link, install manifest/icons, offline shell, update sin perder gym. | en desarrollo | vite.config.ts | e2e/smoke.spec.ts | actualizar sin perder una sesión activa | — | V4-CTA-8 |
 | V2-P2 | 320/390/430/768/1440 px; sin scroll horizontal, labels y navegación teclado/reader; contraste accesible. | en desarrollo | e2e/ | e2e/smoke.spec.ts | lector de pantalla y contraste automáticos | — | — |
 | V2-P3 | Web Push validado en iPhone físico instalado y cerrado cuando el usuario tenga acceso; indicar pendiente de prueba si no. | bloqueado | — | — | Web Push | iPhone físico del dueño | V2-A-05 |
-| V2-C1 | Free tier limitado: sin cargos automáticos; AI quota fallback y cron dedup; backup export disponible. | en desarrollo | supabase/functions/analyze-meal | — | probar el límite de cuota | GEMINI_API_KEY | V4-CTA-7 |
+| V2-C1 | Free tier limitado: sin cargos automáticos; AI quota fallback y cron dedup; backup export disponible. | en desarrollo | supabase/functions/analyze-meal | — | probar el límite de cuota | — | V4-CTA-7 |
 | V3-QA1 | Perfil, cuenta, tema y metas sin perder el histórico | en desarrollo | src/features/Account.tsx | onboarding.test.tsx | Google, tema manual | Cuentas reales | — |
-| V3-QA2 | Registrar comida por todos los medios con respaldo manual | en desarrollo | — | App.test.tsx | foto, voz y código reales | GEMINI_API_KEY | V3-N1 |
+| V3-QA2 | Registrar comida por todos los medios con respaldo manual | en desarrollo | — | App.test.tsx | foto real en iPhone, voz y código | — | V3-N1 |
 | V3-QA3 | Sesión completa de 120 min | en desarrollo | — | training.test.tsx | simulación de 120 min con cambios de pestaña | — | V3-G4, V3-G5 |
 | V3-QA4 | Mapa muscular con datos conocidos | no iniciado | — | — | mapa muscular | — | V3-G6 |
 | V3-QA5 | Google Calendar de punta a punta | bloqueado | — | — | todo | Proyecto de Google Cloud del dueño | V3-A2 |

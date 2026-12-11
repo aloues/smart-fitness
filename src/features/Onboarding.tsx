@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ArrowLeft, Beef, Droplet, Flame, Wheat } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { db } from '../data/db'
 import { ACTIVITY } from '../domain/nutrition'
 import { goalsFor, OBJECTIVES, type Objective, type Profile } from '../domain/plan'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
-import { Ring } from '../components/Ring'
+import { MACRO_UI } from '../components/Plate'
 
 export const SKIP_KEY = 'sf-onboarding'
 
@@ -108,20 +108,19 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
     body = goals ? (
       <>
         <h1>Tu plan inicial</h1>
-        <div className="card hero">
-          <div>
-            <p className="hero-num num">{goals.kcal.toLocaleString('es-PE')}</p>
-            <p>kcal al día</p>
-            <p className="muted small num">Mantenimiento ≈ {goals.tdee.toLocaleString('es-PE')} kcal</p>
-          </div>
-          <Ring ratio={1} color="var(--c-energy)" size={88} stroke={10}>
-            <Flame size={22} />
-          </Ring>
+        <div>
+          <p className="ancho kcal">{goals.kcal.toLocaleString('es-PE')}</p>
+          <p>
+            kcal al día <span className="muted">(para mantenerte serían {goals.tdee.toLocaleString('es-PE')})</span>
+          </p>
         </div>
         <div className="macro-cards">
-          <MacroGoal label="Proteína" g={goals.protein_g} color="var(--c-protein)" Icon={Beef} />
-          <MacroGoal label="Carbohidratos" g={goals.carbs_g} color="var(--c-carbs)" Icon={Wheat} />
-          <MacroGoal label="Grasas" g={goals.fat_g} color="var(--c-fat)" Icon={Droplet} />
+          {MACRO_UI.map(({ key, name, color }) => (
+            <div key={key} className="macro-card" style={{ borderTop: `8px solid ${color}` }}>
+              <p className="macro-card-num num">{goals[key]} g</p>
+              <p className="muted small cap">{name}</p>
+            </div>
+          ))}
         </div>
         <p className="muted small">
           Es una estimación, no una prescripción médica. Si en 2–3 semanas tu peso no va en la dirección que buscas, ajusta las metas en Ajustes. No aplica a
@@ -150,18 +149,6 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
         </button>
       </div>
       {body}
-    </div>
-  )
-}
-
-function MacroGoal({ label, g, color, Icon }: { label: string; g: number; color: string; Icon: typeof Beef }) {
-  return (
-    <div className="macro-card">
-      <p className="macro-card-num num">{g} g</p>
-      <p className="muted small">{label}</p>
-      <Ring ratio={1} color={color} size={56} stroke={6}>
-        <Icon size={16} />
-      </Ring>
     </div>
   )
 }

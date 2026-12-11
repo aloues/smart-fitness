@@ -75,3 +75,18 @@ export function repRecords(sets: WorkSet[]) {
   for (const s of sets.filter(loaded)) if ((best.get(s.reps) ?? 0) < s.weightKg) best.set(s.reps, s.weightKg)
   return [...best].sort((a, b) => a[0] - b[0])
 }
+
+/** Marca la serie `i` como hecha; las siguientes vacías copian su peso y repeticiones (marcar = 1 toque). */
+export const completeSet = (sets: WorkSet[], i: number, p: Partial<WorkSet>, at: string) => {
+  const done = { ...sets[i], ...p, completedAt: at }
+  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && x.weightKg == null && x.reps == null ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
+}
+
+/** Ejercicios cuyo máximo estimado superó todo lo anterior. La primera vez no cuenta: no hay con qué comparar. */
+export function sessionRecords(items: { exerciseId: string; name: string; workSets: WorkSet[] }[], before: { exerciseId: string; workSets: WorkSet[] }[]) {
+  return items.flatMap((i) => {
+    const now = bestE1rm(i.workSets)
+    const old = bestE1rm(before.filter((b) => b.exerciseId === i.exerciseId).flatMap((b) => b.workSets))
+    return now != null && old != null && now > old + 0.01 ? [{ name: i.name, now, before: old }] : []
+  })
+}

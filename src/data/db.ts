@@ -115,6 +115,8 @@ export interface MealItem extends Macros {
   foodId: string
   foodName: string
   grams: number
+  /** Hora en que se comió (HH:MM). Sin ella se usa la del registro, si fue el mismo día. */
+  time?: string
   createdAt: string
 }
 

@@ -91,7 +91,7 @@ export function Progress() {
       </section>
 
       <section className="card">
-        <h2>Nutrición · últimos 7 días</h2>
+        <h2>Nutrición en los últimos 7 días</h2>
         {nutrition.loggedDays === 0 ? (
           <p className="muted">Sin registros esta semana.</p>
         ) : (
@@ -118,7 +118,7 @@ export function Progress() {
       </section>
 
       <section className="card">
-        <h2>Entrenamiento · tonelaje por semana</h2>
+        <h2>Kilos movidos por semana</h2>
         {data.weeks.every((w) => w.sessions === 0) ? (
           <p className="muted">Termina una sesión para ver tu volumen semanal.</p>
         ) : (
@@ -149,7 +149,7 @@ export function Progress() {
       <Attendance grid={data.grid} />
 
       <section className="card">
-        <h2>Series efectivas por músculo · esta semana</h2>
+        <h2>Series por músculo esta semana</h2>
         {data.muscles.length === 0 ? (
           <p className="muted">Sin series esta semana.</p>
         ) : (
@@ -211,7 +211,7 @@ function Attendance({ grid }: { grid: { date: string; count: number | null }[][]
   const days = grid.flat().filter((c) => c.count)
   return (
     <section className="card">
-      <h2>Asistencia · 12 semanas</h2>
+      <h2>Asistencia en 12 semanas</h2>
       <p className="muted small">
         {days.length} {days.length === 1 ? 'día' : 'días'} con entrenamiento. Cada columna es una semana (lunes arriba).
       </p>

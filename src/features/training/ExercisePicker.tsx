@@ -26,7 +26,7 @@ export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => 
             <button className="list-row pick" onClick={() => onPick(e)}>
               <span>{e.name}</span>
               <span className="muted small">
-                {e.muscle} · {e.equipment}
+                {e.muscle}, {e.equipment.toLowerCase()}
               </span>
             </button>
           </li>

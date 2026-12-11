@@ -34,10 +34,17 @@ it('receta en porciones (N6), editar cantidad y copiar de ayer', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Por porción (200 g): 200 kcal · Proteína 30 g')
   await u.click(screen.getByRole('button', { name: 'Guardar receta' }))
 
-  // Se registra por porciones: 1 porción
-  expect(await screen.findByLabelText('Porciones (1 = 200 g)')).toHaveValue('1')
-  await u.click(screen.getByRole('button', { name: 'Guardar' }))
-  expect(await screen.findByText(/200 kcal · P 30/)).toBeInTheDocument()
+  // Entra al plato con una porción, y − / + se mueven de porción en porción
+  expect(await screen.findByLabelText('Gramos de Arroz con pollo')).toHaveValue('200')
+  await u.click(screen.getByRole('button', { name: 'Más Arroz con pollo' }))
+  expect(screen.getByLabelText('Gramos de Arroz con pollo')).toHaveValue('400')
+  await u.click(screen.getByRole('button', { name: 'Menos Arroz con pollo' }))
+  // Se puede sumar otro alimento antes de guardar, y quitarlo
+  await u.click(screen.getByRole('button', { name: /Poner Arroz crudo, 50 g/ }))
+  expect(screen.getByText('2 alimentos')).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Quitar Arroz crudo' }))
+  await u.click(screen.getByRole('button', { name: 'Guardar almuerzo' }))
+  expect(await screen.findByText('200 g, 200 kcal')).toBeInTheDocument()
 
   // Editar cantidad: 200 g → 300 g reescala a 300 kcal
   await u.click(screen.getByRole('button', { name: 'Cambiar cantidad de Arroz con pollo' }))
@@ -45,11 +52,11 @@ it('receta en porciones (N6), editar cantidad y copiar de ayer', async () => {
   await u.clear(g)
   await u.type(g, '300')
   await u.click(screen.getByRole('button', { name: 'OK' }))
-  expect(await screen.findByText(/300 kcal · P 45/)).toBeInTheDocument()
+  expect(await screen.findByText('300 g, 300 kcal')).toBeInTheDocument()
 
   // Copiar el desayuno de ayer
   const desayuno = screen.getByRole('heading', { name: 'Desayuno' }).closest('section')!
   await u.click(within(desayuno).getByRole('button', { name: 'Copiar de ayer (1)' }))
-  expect(await within(desayuno).findByText(/50 kcal/)).toBeInTheDocument()
+  expect(await within(desayuno).findByText('50 g, 50 kcal')).toBeInTheDocument()
   expect(await db.mealItems.where('localDate').equals(today).count()).toBe(2)
 })

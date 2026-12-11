@@ -99,11 +99,11 @@ export function EventForm() {
           </select>
         </label>
       )}
-      <div className="grid3">
-        <label className="field">
+      <label className="field">
           Fecha
           <input type="date" value={ev.startDate} onChange={(e) => e.target.value && set({ startDate: e.target.value })} />
-        </label>
+      </label>
+      <div className="grid2">
         <label className="field">
           Inicio
           <input type="time" value={ev.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />

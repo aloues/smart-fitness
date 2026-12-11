@@ -1,62 +1,35 @@
-import { useState } from 'react'
-import { Camera, Sparkles, X } from 'lucide-react'
-import { db, type Food, type MealItem, type MealType } from '../data/db'
-import { analyzeMeal, hasAiConsent, setAiConsent } from '../data/ai'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { Camera } from 'lucide-react'
+import { analyzeMeal, hasAiConsent, setAiConsent, takePhoto } from '../data/ai'
 import { cloud } from '../data/sync'
-import { matchOwnFood, type AiItem } from '../domain/aiMeal'
-import { scale } from '../domain/nutrition'
+import type { AiItem } from '../domain/aiMeal'
 import { compressPhoto } from '../lib/image'
-import { parseNum } from '../lib/parseNum'
 import { useSession } from './useSession'
 
-type Row = AiItem & { on: boolean; g: string }
-
-/** Registrar una comida describiéndola o con una foto; la IA propone y el usuario revisa antes de guardar. */
-export function AiMeal({ foods, mealType, date, onSaved }: { foods: Food[]; mealType: MealType; date: string; onSaved: () => void }) {
+/** Reconocer una comida con foto o texto: la IA propone alimentos para el plato y la persona corrige antes de guardar. */
+export function AiMeal({ mode, onItems }: { mode: 'foto' | 'texto'; onItems: (items: AiItem[]) => void }) {
   const session = useSession()
   const [consent, setConsent] = useState(hasAiConsent)
   const [text, setText] = useState('')
-  const [photo, setPhotoState] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
-  const setPhoto = (f: File | null) => {
-    if (preview) URL.revokeObjectURL(preview)
-    setPhotoState(f)
-    setPreview(f ? URL.createObjectURL(f) : null)
-  }
   const [busy, setBusy] = useState(false)
+  const [found, setFound] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const [last, setLast] = useState<File | null>(null)
 
-  if (!cloud) return null
-  if (session === undefined) return null
-  if (!session)
-    return (
-      <section className="card ai-card">
-        <h2><Sparkles size={20} aria-hidden /> Registrar con IA</h2>
-        <p className="muted small">Describe tu plato o tómale una foto. Necesitas iniciar sesión (en Ajustes) para usarlo.</p>
-      </section>
-    )
-  if (!consent)
-    return (
-      <section className="card ai-card">
-        <h2><Sparkles size={20} aria-hidden /> Registrar con IA</h2>
-        <p className="small">
-          La foto (reducida y sin ubicación) o el texto se envían a Google Gemini para reconocer los alimentos. En el plan gratis,
-          <strong> Google puede usarlos para mejorar sus productos</strong>. No se guardan en Smart Fitness. Tú revisas todo antes de registrar.
-        </p>
-        <button className="btn primary" onClick={() => (setAiConsent(true), setConsent(true))}>
-          Acepto, usar IA
-        </button>
-      </section>
-    )
-
-  async function analyze() {
+  async function analyze(photo: File | null) {
     setBusy(true)
     setError(null)
+    setFound(0)
+    setLast(photo)
+    if (photo) setPreview(URL.createObjectURL(photo))
     try {
-      const items = await analyzeMeal({ text: text.trim() || undefined, image: photo ? await compressPhoto(photo) : undefined })
-      if (!items.length) setError('No reconocí alimentos. Prueba con otra foto o describe el plato.')
-      setRows(items.map((i) => ({ ...i, on: true, g: String(i.grams) })))
+      const items = await analyzeMeal(photo ? { image: await compressPhoto(photo) } : { text: text.trim() })
+      if (!items.length) return setError(photo ? 'No reconocí alimentos en la foto. Prueba otra o descríbelo con palabras.' : 'No reconocí alimentos. Escríbelo con más detalle.')
+      setFound(items.length)
+      setText('')
+      onItems(items)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo analizar.')
     } finally {
@@ -64,100 +37,102 @@ export function AiMeal({ foods, mealType, date, onSaved }: { foods: Food[]; meal
     }
   }
 
-  const ready = rows?.flatMap((r) => {
-    const g = parseNum(r.g)
-    if (!r.on || g == null || !(g > 0) || g > 5000) return []
-    const own = matchOwnFood(r, foods)
-    return [{ r, g, own, m: scale(own ?? r, g) }]
-  })
+  const ready = !!cloud && !!session && consent
+  // La foto tomada desde «Registrar» llega aquí; si falta cuenta o permiso, espera a que se den.
+  useEffect(() => {
+    if (!ready) return
+    const photo = takePhoto()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- es una entrada externa, una sola vez
+    if (photo) void analyze(photo)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
 
-  async function save() {
-    if (!ready?.length) return
-    const now = new Date().toISOString()
-    const items: MealItem[] = ready.map(({ r, g, own, m }) => ({
-      ...m,
-      id: crypto.randomUUID(),
-      localDate: date,
-      mealType,
-      foodId: own?.id ?? 'ia',
-      foodName: own?.name ?? r.name,
-      grams: g,
-      createdAt: now,
-    }))
-    await db.mealItems.bulkAdd(items)
-    onSaved()
-  }
+  if (session === undefined) return null
+  if (!cloud || !session)
+    return (
+      <Gate title="Necesitas tu cuenta para esto">
+        <p className="muted">La foto y el texto se reconocen en internet. Inicia sesión una vez y queda listo; mientras tanto, puedes buscar o crear alimentos.</p>
+        <Link className="btn primary" to="/ajustes">
+          Iniciar sesión
+        </Link>
+      </Gate>
+    )
+  if (!consent)
+    return (
+      <Gate title="Antes de usar la IA">
+        <p>
+          La foto (reducida y sin ubicación) o el texto se envían a Google Gemini para reconocer los alimentos. En el plan gratis,
+          <strong> Google puede usarlos para mejorar sus productos</strong>. Smart Fitness no los guarda, y tú revisas todo antes de registrar.
+        </p>
+        <button className="btn primary" onClick={() => (setAiConsent(true), setConsent(true))}>
+          Acepto, usar IA
+        </button>
+      </Gate>
+    )
 
-  const r0 = (n: number | null) => (n == null ? '—' : Math.round(n))
-
-  return (
-    <section className="card ai-card" aria-label="Registrar con IA">
-      <h2><Sparkles size={20} aria-hidden /> Registrar con IA</h2>
-      {!rows ? (
-        <>
-          <label className="field">
-            Describe lo que comiste
-            <textarea rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ej.: lomo saltado con arroz, un vaso de chicha" />
-          </label>
-          <p className="muted small">Tip: en el teclado del teléfono puedes tocar el micrófono para dictar.</p>
-          {preview && (
-            <div className="ai-photo">
-              <img src={preview} alt="Foto de la comida" />
-              <button className="icon-btn round" aria-label="Quitar foto" onClick={() => setPhoto(null)}>
-                <X size={18} aria-hidden />
-              </button>
-            </div>
-          )}
-          <div className="actions">
-            <label className="btn">
-              <Camera size={18} aria-hidden /> {photo ? 'Cambiar foto' : 'Foto'}
-              <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-            </label>
-            <button className="btn primary" disabled={busy || (!text.trim() && !photo)} onClick={() => void analyze()}>
-              {busy ? 'Analizando…' : 'Analizar'}
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="muted small">Revisa y corrige los gramos. Los valores son estimados; si ya tienes ese alimento guardado, se usan los tuyos.</p>
-          <ul className="list">
-            {rows.map((r, i) => {
-              const own = matchOwnFood(r, foods)
-              const g = parseNum(r.g)
-              const m = g != null && g > 0 && g <= 5000 ? scale(own ?? r, g) : null
-              const set = (p: Partial<Row>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...p } : x)))
-              return (
-                <li key={i} className="ai-row">
-                  <label className="ai-check">
-                    <input type="checkbox" checked={r.on} onChange={(e) => set({ on: e.target.checked })} />
-                    <span>
-                      {own?.name ?? r.name}
-                      <span className="muted small"> · {own ? 'tu alimento' : r.confidence < 0.5 ? 'poco seguro' : 'estimado'}</span>
-                    </span>
-                  </label>
-                  <input className="ai-grams" inputMode="decimal" aria-label={`Gramos de ${r.name}`} value={r.g} onChange={(e) => set({ g: e.target.value })} />
-                  <span className="muted small num">g · {m ? r0(m.kcal) : '—'} kcal</span>
-                </li>
-              )
-            })}
-          </ul>
-          {ready && ready.length > 0 && (
-            <p className="num small">
-              Total: {r0(ready.reduce((s, x) => s + (x.m.kcal ?? 0), 0))} kcal · Proteína {r0(ready.reduce((s, x) => s + (x.m.protein_g ?? 0), 0))} g
-            </p>
-          )}
-          <div className="actions">
-            <button className="btn ghost" onClick={() => setRows(null)}>
-              Volver
-            </button>
-            <button className="btn primary" disabled={!ready?.length} onClick={() => void save()}>
-              Registrar {ready?.length ?? 0}
-            </button>
-          </div>
-        </>
+  const problem = error && (
+    <div className="notice" role="alert">
+      <p className="error">{error}</p>
+      {last && (
+        <button className="link" onClick={() => void analyze(last)}>
+          Reintentar con la misma foto
+        </button>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
-    </section>
+    </div>
+  )
+
+  if (mode === 'texto')
+    return (
+      <form className="card" onSubmit={(e) => (e.preventDefault(), void analyze(null))}>
+        <label className="field">
+          Describe lo que comiste
+          <textarea rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Lomo saltado con arroz y un vaso de chicha" />
+        </label>
+        <p className="muted small">También puedes dictarlo con el micrófono de tu teclado.</p>
+        <button className="btn primary block" disabled={busy || !text.trim()}>
+          {busy ? 'Buscando alimentos…' : 'Reconocer alimentos'}
+        </button>
+        {problem}
+      </form>
+    )
+  return (
+    <>
+      <label className="visor">
+        {preview && <img src={preview} alt="Foto de tu comida" />}
+        <span className={`marco${busy ? ' scan' : ''}`} aria-hidden />
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) void analyze(f)
+          }}
+        />
+        {preview ? (
+          <span className="visor-txt" role="status">
+            {busy ? 'Buscando alimentos…' : found ? `${found} en tu plato. Toca para otra foto` : 'Toca para repetir la foto'}
+          </span>
+        ) : (
+          <span>
+            <span className="disp">
+              <Camera size={30} aria-hidden />
+            </span>
+            Tomar foto del plato
+          </span>
+        )}
+      </label>
+      {problem}
+    </>
   )
 }
+
+const Gate = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="card">
+    <h2>{title}</h2>
+    {children}
+  </section>
+)

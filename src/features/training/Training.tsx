@@ -1,21 +1,31 @@
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Play, Plus } from 'lucide-react'
+import { ChevronRight, Pencil, Play, Plus } from 'lucide-react'
+import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
 import { activeSession, finishedSessions, startSession } from '../../data/training'
 import { tonnage } from '../../domain/training'
-import { longDate } from '../../lib/dates'
+import { localDate, longDate } from '../../lib/dates'
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+const time = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** Días desde la última vez, en palabras. */
+const ago = (date: string) => {
+  const n = Math.round((Date.parse(localDate()) - Date.parse(date)) / 864e5)
+  return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`
+}
 
 export function Training() {
   const navigate = useNavigate()
   const data = useLiveQuery(async () => {
-    const [active, routines, done] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions()])
-    return { active, routines, recent: done.slice(0, 10) }
+    const [active, routines, done, exercises] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray()])
+    return { active, routines, done, names: new Map(exercises.map((e) => [e.id, e.name])) }
   })
   if (!data) return <p className="muted">Cargando…</p>
-  const { active, routines, recent } = data
+  const { active, done, names } = data
+  const last = (id: string) => done.find((s) => s.routineId === id)
+  // Primero la rutina que lleva más tiempo sin hacerse: es la que toca.
+  const routines = [...data.routines].sort((a, b) => (last(a.id)?.startedAt ?? '').localeCompare(last(b.id)?.startedAt ?? ''))
 
   const start = async (routineId: string | null) => {
     await startSession(routineId ? ((await db.routines.get(routineId)) ?? null) : null)
@@ -26,79 +36,80 @@ export function Training() {
     <>
       <header className="page-head">
         <h1>Entrenar</h1>
+        <Link className="btn" to="/entrenar/ejercicios">
+          Ejercicios
+        </Link>
       </header>
 
       {active && (
-        <section className="card accent">
-          <div className="list-row">
-            <span>
-              <strong>{active.name}</strong>
-              <br />
-              <span className="muted small">En curso desde las {time(active.startedAt)}</span>
-            </span>
-            <Link className="btn primary" to="/entrenar/sesion">
-              Continuar
-            </Link>
+        <section className="sigue" aria-label="Sesión en curso">
+          <div>
+            <span>En curso desde las {time(active.startedAt)}</span>
+            <b>{active.name}</b>
           </div>
+          <Link className="btn primary" to="/entrenar/sesion">
+            Continuar
+          </Link>
         </section>
       )}
 
-      <section className="card">
-        <h2>Rutinas</h2>
-        {routines.length === 0 && <p className="muted">Aún no tienes rutinas. Crea una o empieza un entreno libre.</p>}
-        <ul className="list">
-          {routines.map((r) => (
-            <li key={r.id} className="list-row">
-              <span>
-                {r.name}
-                <span className="muted small"> · {r.items.length} ejercicios</span>
-              </span>
-              <span className="row-actions">
-                <Link className="btn ghost" to={`/entrenar/rutina/${r.id}`}>
-                  Editar
-                </Link>
-                <button className="btn" onClick={() => start(r.id)} disabled={!!active} aria-label={`Iniciar ${r.name}`}>
-                  <Play size={16} aria-hidden /> Iniciar
+      {routines.length === 0 && <p className="notice">Aún no tienes rutinas. Crea una o empieza un entreno libre y añade ejercicios sobre la marcha.</p>}
+      {routines.map((r) => {
+        const l = last(r.id)
+        return (
+          <section key={r.id} className="card rutina" aria-label={r.name}>
+            <div>
+              <h3 className="ancho">{r.name}</h3>
+              <p className="muted small">
+                {r.items.length === 1 ? '1 ejercicio' : `${r.items.length} ejercicios`}, {l ? `última vez ${ago(l.localDate)}` : 'aún sin hacer'}
+              </p>
+              <p className="small dos">{r.items.map((i) => names.get(i.exerciseId)).filter(Boolean).join(', ')}</p>
+            </div>
+            <span className="row-actions">
+              <Link className="icon-btn" to={`/entrenar/rutina/${r.id}`} aria-label={`Editar ${r.name}`}>
+                <Pencil size={18} aria-hidden />
+              </Link>
+              {!active && (
+                <button className="icon-btn" style={{ width: 54, height: 54, background: 'var(--boton)', color: '#fff' }} onClick={() => void start(r.id)} aria-label={`Iniciar ${r.name}`}>
+                  <Play size={22} fill="currentColor" aria-hidden />
                 </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-        {active && routines.length > 0 && <p className="muted small">Termina la sesión en curso para iniciar otra.</p>}
-        <div className="actions">
-          <Link className="btn ghost" to="/entrenar/rutina/nueva">
-            <Plus size={18} aria-hidden /> Nueva rutina
-          </Link>
-          <button className="btn" onClick={() => start(null)} disabled={!!active}>
-            Entreno libre
-          </button>
-        </div>
-      </section>
+              )}
+            </span>
+          </section>
+        )
+      })}
+      {active && routines.length > 0 && <p className="muted small">Termina la sesión en curso para iniciar otra.</p>}
+      <div className="grid2">
+        <Link className="btn" to="/entrenar/rutina/nueva">
+          <Plus size={18} aria-hidden /> Nueva rutina
+        </Link>
+        <button className="btn" onClick={() => void start(null)} disabled={!!active}>
+          Entreno libre
+        </button>
+      </div>
 
       <section className="card">
-        <div className="list-row">
-          <h2>Historial</h2>
-          <Link className="btn ghost" to="/entrenar/ejercicios">
-            Ejercicios
-          </Link>
-        </div>
-        {recent.length === 0 ? (
+        <h2>Historial</h2>
+        {done.length === 0 ? (
           <p className="muted">Todavía no terminas ninguna sesión.</p>
         ) : (
           <ul className="list">
-            {recent.map((s) => {
+            {done.slice(0, 10).map((s) => {
               const sets = s.items.flatMap((i) => i.workSets)
-              const done = sets.filter((w) => w.completedAt && w.type !== 'calentamiento').length
+              const n = sets.filter((w) => w.completedAt && w.type !== 'calentamiento').length
               const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null
               return (
-                <li key={s.id} className="list-row">
-                  <span>
-                    {s.name}
-                    <br />
-                    <span className="muted small cap">
-                      {longDate(s.localDate)} · {min ?? '—'} min · {done} series · {Math.round(tonnage(sets)).toLocaleString('es-PE')} kg
+                <li key={s.id}>
+                  <Link className="list-row" to={`/entrenar/resumen/${s.id}`} style={{ textDecoration: 'none', padding: '8px 0' }}>
+                    <span>
+                      <b>{s.name}</b> <span className="muted small">{longDate(s.localDate)}</span>
+                      <br />
+                      <span className="muted small">
+                        {min ?? '—'} min, {n} series, {fmt(tonnage(sets))} kg
+                      </span>
                     </span>
-                  </span>
+                    <ChevronRight size={18} aria-hidden />
+                  </Link>
                 </li>
               )
             })}

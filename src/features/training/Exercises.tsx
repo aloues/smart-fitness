@@ -62,7 +62,7 @@ export function ExerciseHistory() {
       <header className="page-head">
         <h1>{ex.name}</h1>
         <p className="muted small">
-          {ex.muscle} · {ex.equipment} · salto mínimo {ex.incrementKg} kg
+          {ex.muscle}, {ex.equipment.toLowerCase()}, salto mínimo {ex.incrementKg} kg
         </p>
       </header>
 

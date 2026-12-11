@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestE1rm, e1rm, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet } from './training'
+import { bestE1rm, e1rm, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, sessionRecords } from './training'
 
 const set = (weightKg: number | null, reps: number | null, extra: Partial<WorkSet> = {}): WorkSet => ({
   type: 'efectiva',
@@ -59,4 +59,16 @@ describe('récords y discos', () => {
       [10, 65],
     ])
   })
+})
+
+it('marcar una serie rellena las siguientes vacías, sin tocar las que ya tienen dato', () => {
+  const w = (p: Partial<WorkSet> = {}): WorkSet => ({ type: 'efectiva', weightKg: null, reps: null, rir: null, completedAt: null, ...p })
+  const out = completeSet([w(), w(), w({ weightKg: 40, reps: 12 })], 0, { weightKg: 50, reps: 10 }, 't')
+  expect(out.map((x) => [x.weightKg, x.reps, x.completedAt])).toEqual([[50, 10, 't'], [50, 10, null], [40, 12, null]])
+})
+
+it('una marca exige haber hecho antes el ejercicio y superar el máximo estimado', () => {
+  const item = (exerciseId: string, weightKg: number) => ({ exerciseId, name: exerciseId, workSets: [{ type: 'efectiva' as const, weightKg, reps: 5, rir: null, completedAt: 't' }] })
+  const out = sessionRecords([item('banca', 62.5), item('remo', 50), item('nuevo', 30)], [item('banca', 60), item('remo', 50)])
+  expect(out.map((r) => r.name)).toEqual(['banca'])
 })

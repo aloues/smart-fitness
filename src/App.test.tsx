@@ -23,32 +23,38 @@ it('flujo: metas → crear alimento → registrar → Hoy muestra restante, y se
 
   await u.click(screen.getByRole('link', { name: 'Hoy' }))
   await u.click(await screen.findByRole('link', { name: 'Añadir a Almuerzo' }))
-  await u.click(screen.getByRole('button', { name: 'Crear alimento nuevo' }))
+  await u.click(await screen.findByRole('button', { name: 'Crear alimento' }))
   await u.type(screen.getByLabelText('Nombre'), 'Alimento ficticio')
   await u.type(screen.getByLabelText('Energía (kcal)'), '100')
   await u.type(screen.getByLabelText('Proteína (g)'), '70')
   await u.click(screen.getByRole('button', { name: 'Guardar alimento' }))
 
-  const qty = await screen.findByLabelText('Cantidad (g)')
+  // Entra al plato; se ve el efecto en la meta antes de guardar
+  const qty = await screen.findByLabelText('Gramos de Alimento ficticio')
   await u.clear(qty)
   await u.type(qty, '150')
-  await u.click(screen.getByRole('button', { name: 'Guardar' }))
+  expect(screen.getByText('te quedarían 2,350 kcal y 35 g de proteína')).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Guardar almuerzo' }))
 
-  // Diario: 150 g → 150 kcal, 105 g proteína
-  expect(await screen.findByText(/150 kcal · P 105/)).toBeInTheDocument()
+  // Vuelve a Hoy: 150 g → 150 kcal en la línea del día
+  const dia = await screen.findByRole('list', { name: 'Tu día' })
+  expect(await within(dia).findByText('150 kcal')).toBeInTheDocument()
+  expect(within(dia).getByText('Alimento ficticio')).toBeInTheDocument()
+  await u.click(screen.getByRole('link', { name: 'Nutrición' }))
+  const almuerzo = await screen.findByRole('region', { name: 'Almuerzo' })
+  expect(await within(almuerzo).findByText('150 g, 150 kcal')).toBeInTheDocument()
 
   await u.click(screen.getByRole('button', { name: 'Eliminar Alimento ficticio' }))
   expect(await screen.findByText(/Eliminado: Alimento ficticio/)).toBeInTheDocument()
   await u.click(screen.getByRole('button', { name: 'Deshacer' }))
-  expect(await screen.findByText(/150 kcal · P 105/)).toBeInTheDocument()
+  expect(await screen.findByText('150 g, 150 kcal')).toBeInTheDocument()
 
   await u.click(screen.getByRole('link', { name: 'Hoy' }))
   const resumen = await screen.findByRole('region', { name: 'Resumen del día' })
   expect(await within(resumen).findByText('35 g')).toBeInTheDocument()
-  expect(within(resumen).getByText('Proteína restante')).toBeInTheDocument()
   expect(within(resumen).getByText('2,350')).toBeInTheDocument()
   expect(within(resumen).getByText('kcal restantes')).toBeInTheDocument()
   // Carbs y grasas sin dato: se dice, no se cuenta como cero
-  expect(within(resumen).getByText('Carbohidratos · sin meta')).toBeInTheDocument()
-  expect(within(resumen).getAllByText('1 registro sin este dato')).toHaveLength(2)
+  expect(within(resumen).getByText('carbos, sin meta')).toBeInTheDocument()
+  expect(within(resumen).getByText('1 registro no tiene carbohidratos, grasa: el total puede ser mayor.')).toBeInTheDocument()
 })

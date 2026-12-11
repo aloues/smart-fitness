@@ -57,6 +57,7 @@ it('evento semanal de gym → conflicto → posponer/omitir/deshacer → iniciar
 
   // Hueco libre mañana a partir de las 06:00 (no hay nada planificado)
   window.location.hash = `#/agenda?fecha=${shiftDate(today, 1)}`
+  await screen.findByText('Nada planificado este día.')
   await u.click(await screen.findByRole('button', { name: 'Buscar' }))
   expect(await screen.findByText('06:00–07:00')).toBeInTheDocument()
 })

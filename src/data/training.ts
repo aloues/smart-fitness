@@ -67,6 +67,13 @@ export async function startSession(routine: Routine | null): Promise<Session> {
 export const saveItems = (id: string, items: SessionItem[], restEndAt?: number | null) =>
   db.sessions.update(id, restEndAt === undefined ? { items } : { items, restEndAt, restPausedMs: null })
 
+/** Cambia los ejercicios a partir de lo último guardado: dos toques seguidos no se pisan. */
+export const patchItems = (id: string, fn: (items: SessionItem[]) => SessionItem[], restEndAt?: number | null) =>
+  db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(id)
+    if (s) await saveItems(id, fn(s.items), restEndAt)
+  })
+
 /** Pausa o reanuda el descanso; la hora de fin se recalcula, no se cuenta con un intervalo. */
 export const toggleRest = (s: Session, now = Date.now()) =>
   db.sessions.update(

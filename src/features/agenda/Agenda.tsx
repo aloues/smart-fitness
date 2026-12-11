@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { AlertTriangle, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react'
 import { occurrencesOn, postpone, setOverride, type Occurrence } from '../../data/agenda'
 import { db } from '../../data/db'
 import { activeSession, startSession } from '../../data/training'
@@ -12,7 +12,7 @@ import { toIcs } from '../../lib/ics'
 import { EVENT_TYPES } from './types'
 
 const LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-const STATUS_LABEL = { planificado: 'Planificado', hecho: 'Hecho', omitido: 'Omitido' }
+const STATUS_LABEL = { hecho: 'Hecho', omitido: 'Omitido' }
 
 export function Agenda() {
   const [params, setParams] = useSearchParams()
@@ -59,7 +59,7 @@ export function Agenda() {
         </Link>
       </div>
 
-      {data && <SlotFinder date={date} list={data.day} />}
+      {data && <SlotFinder key={date} date={date} list={data.day} />}
 
       <section className="card">
         <h2>Llevar a otro calendario</h2>
@@ -90,9 +90,14 @@ function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) 
                   {o.start}–{o.end}
                 </span>
                 <br />
-                <strong>{o.ev.title}</strong> <span className="muted small">· {EVENT_TYPES[o.ev.type]}</span>
+                <strong>{o.ev.title}</strong> {!o.ev.title.toLowerCase().includes(EVENT_TYPES[o.ev.type].toLowerCase()) && <span className="muted small">{EVENT_TYPES[o.ev.type]}</span>}
               </span>
-              <span className={`chip ${o.status}`}>{STATUS_LABEL[o.status]}</span>
+              <span className="row-actions">
+                {o.status !== 'planificado' && <span className={`chip ${o.status}`}>{STATUS_LABEL[o.status]}</span>}
+                <Link className="icon-btn" to={`/agenda/evento/${o.ev.id}`} aria-label={`Editar ${o.ev.title}`}>
+                  <Pencil size={18} aria-hidden />
+                </Link>
+              </span>
             </div>
             {clash.has(i) && (
               <p className="warn small">
@@ -115,7 +120,7 @@ function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) 
                     </button>
                   )}
                   {o.ev.type === 'comida' && o.ev.mealType && (
-                    <Link className="btn primary" to={`/nutricion/agregar?comida=${o.ev.mealType}&fecha=${o.date}`}>
+                    <Link className="btn" to={`/nutricion/agregar?comida=${o.ev.mealType}&fecha=${o.date}`}>
                       Registrar
                     </Link>
                   )}
@@ -137,9 +142,6 @@ function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) 
                   Deshacer
                 </button>
               )}
-              <Link className="btn ghost" to={`/agenda/evento/${o.ev.id}`} aria-label={`Editar ${o.ev.title}`}>
-                Editar
-              </Link>
             </div>
           </li>
         ))}
@@ -163,7 +165,7 @@ function SlotFinder({ date, list }: { date: string; list: Occurrence[] }) {
     <section className="card">
       <h2>Buscar hueco libre</h2>
       <p className="muted small">Entre 06:00 y 22:00, con 15 min de margen alrededor de lo ya planificado. Solo propone: no mueve nada.</p>
-      <div className="row-actions">
+      <div className="row-actions wrap">
         <label className="field inline">
           Duración
           <select value={duration} onChange={(e) => (setDuration(Number(e.target.value)), setSlots(null))}>
