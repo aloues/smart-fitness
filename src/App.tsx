@@ -36,7 +36,7 @@ export default function App() {
   const [skipped, setSkipped] = useState(() => localStorage.getItem(SKIP_KEY) === 'omitido')
   const [authSkipped, setAuthSkipped] = useState(() => localStorage.getItem(AUTH_SKIP) === 'omitido')
   const session = useSession()
-  const empty = useLiveQuery(async () => !(await db.profile.count()) && !(await db.goals.count()))
+  const empty = useLiveQuery(async () => !(await db.profile.get('me')) && !(await db.goals.count()))
   if (empty === undefined || session === undefined) return null
   const needsOnboarding = empty && !skipped
   // Primero la cuenta (si la nube está configurada); quien ya tiene datos aquí no la ve forzada.

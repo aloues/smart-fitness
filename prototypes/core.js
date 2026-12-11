@@ -49,7 +49,6 @@ const act = {
   ir: (v) => ((S.view = v), v === 'sesion' && (S.start ??= Date.now()), (S.sheet = false), v === 'camara' && (S.cam = 'visor')),
   mas: () => (S.sheet = !S.sheet),
   agua: () => ((S.agua += 250), (S.sheet = false), toast('250 ml de agua registrados', () => (S.agua -= 250))),
-  vaso: (i) => { const antes = S.agua; S.agua = (+i + 1) * 250 === antes ? antes - 250 : (+i + 1) * 250; toast(`Agua: ${S.agua / 1000} litros`, () => (S.agua = antes)) },
   foto: () => { S.cam = 'analizando'; setTimeout(() => S.view === 'camara' && ((S.cam = 'revisar'), paint()), 1100) },
   gr: (i, d) => (S.foods[i].gr = Math.max(10, S.foods[i].gr + +d)),
   guardar: () => {
@@ -64,8 +63,13 @@ const act = {
   serie: (i) => {
     const e = S.ex[S.cur]
     const s = e.sets[i]
-    s.done = !s.done
-    S.rest = s.done ? { end: Date.now() + e.rest * 1000, total: e.rest, paused: null } : null
+    if (s.done) {
+      // Desmarcar es corregir un registro: no toca el descanso en curso y se puede deshacer.
+      s.done = false
+      return toast(`Serie ${+i + 1} desmarcada`, () => (s.done = true))
+    }
+    s.done = true
+    S.rest = { end: Date.now() + e.rest * 1000, total: e.rest, paused: null }
     if (s.done) navigator.vibrate?.(10)
     if (e.sets.every((x) => x.done) && S.cur < S.ex.length - 1) setTimeout(() => (S.cur++, paint()), 650)
   },
@@ -82,7 +86,7 @@ const act = {
 }
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
-let lastView
+let lastView, wasSheet
 export function paint() {
   const root = document.getElementById('app')
   const old = new Map([...root.querySelectorAll('[data-k]')].map((e) => [e.dataset.k, [e.style.getPropertyValue('--v'), +e.dataset.n]]))
@@ -94,7 +98,12 @@ export function paint() {
   lastView = S.view + S.cam
   const sc = root.querySelector('.scroll')
   if (sc && same) sc.scrollTop = top
-  if (focus) root.querySelector(`[data-a="${focus}"]`)?.focus({ preventScroll: true })
+  // Con la hoja abierta, el resto queda inerte: el foco entra en ella y vuelve al botón + al cerrar.
+  root.firstElementChild.inert = S.sheet
+  const target = S.sheet ? '.hoja button' : focus && `[data-a="${focus}"]`
+  if (target) root.querySelector(target)?.focus({ preventScroll: true })
+  else if (wasSheet) root.querySelector('[data-a=mas]')?.focus({ preventScroll: true })
+  wasSheet = S.sheet
   if (calm.matches) return
   // Continuidad: cada medidor arranca desde su valor anterior, no desde cero.
   for (const e of root.querySelectorAll('[data-k]')) {
@@ -128,6 +137,7 @@ export function start(fn) {
     act[a](...r)
     paint()
   })
+  addEventListener('keydown', (e) => e.key === 'Escape' && S.sheet && ((S.sheet = false), paint()))
   // El tiempo se actualiza en su sitio: el reloj nunca redibuja la pantalla.
   setInterval(() => {
     if (S.rest && restLeft() <= 0) {

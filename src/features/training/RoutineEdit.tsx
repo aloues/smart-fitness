@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { db, type RoutineItem } from '../../data/db'
-import { DEFAULT_ITEM } from '../../data/training'
+import { defaultItem } from '../../data/training'
 import { move } from '../../lib/move'
 import { ExercisePicker } from './ExercisePicker'
 
@@ -62,8 +62,8 @@ export function RoutineEdit() {
     return (
       <ExercisePicker
         onCancel={() => setPicking(false)}
-        onPick={(e) => {
-          setItems([...items, { exerciseId: e.id, ...DEFAULT_ITEM }])
+        onPick={async (e) => {
+          setItems([...items, { exerciseId: e.id, ...(await defaultItem()) }])
           setPicking(false)
         }}
       />

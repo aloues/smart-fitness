@@ -17,7 +17,7 @@ h1, h2, .n { letter-spacing: -.025em; font-weight: 700; line-height: 1.05; }
 .dias span { display: grid; gap: 3px; justify-items: center; color: #dcc9e6; }
 .dias b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: #fff; }
 .dias .hoy b { background: var(--aji); color: #24102f; font-weight: 800; }
-.frase { font-size: 35px; margin: 20px 0 16px; max-width: 11.5em; }
+.frase { font-size: 36px; margin: 20px 0 16px; max-width: 11.5em; }
 .mac { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; font-size: 14.5px; }
 .mac b { font-size: 19px; display: block; }
 .riel { display: block; height: 6px; border-radius: 3px; background: #ffffff30; margin-bottom: 8px; overflow: hidden; }
@@ -25,8 +25,9 @@ h1, h2, .n { letter-spacing: -.025em; font-weight: 700; line-height: 1.05; }
 
 .agua { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 10px; border-bottom: 1px solid var(--line); }
 .vasos { display: flex; }
-.vasos button { width: 24px; height: 44px; display: grid; place-items: center; }
-.vasos i { width: 15px; height: 24px; border: 2px solid var(--cielo); border-top: 0; border-radius: 2px 2px 6px 6px; overflow: hidden; display: flex; }
+.vasos { gap: 4px; }
+.agua button { min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--sup2); font-weight: 700; }
+.vasos i { width: 12px; height: 22px; border: 2px solid var(--cielo); border-top: 0; border-radius: 2px 2px 6px 6px; overflow: hidden; display: flex; }
 .vasos i::after { content: ''; flex: 1; background: var(--cielo); transform-origin: bottom; transform: scaleY(var(--v)); transition: transform .35s var(--spring); }
 
 /* El eje del día: la altura de cada bloque es su duración. */
@@ -77,7 +78,8 @@ h1, h2, .n { letter-spacing: -.025em; font-weight: 700; line-height: 1.05; }
 .pie .ok { min-height: 58px; border-radius: 20px; background: var(--aji); color: #24102f; font-weight: 700; font-size: 18px; }
 
 /* Sesión: una sola serie a la vez, enorme, al alcance del pulgar. */
-.ses { background: var(--maiz); color: #fff; position: relative; overflow: hidden; }
+.ses { background: var(--maiz); color: #fff; position: relative; overflow: hidden; min-height: calc(100dvh - 76px); display: flex; flex-direction: column; }
+.dial { margin-top: auto; }
 .ses > * { position: relative; }
 .ses .cab { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + 12px) 16px 0; font-weight: 600; }
 .ses h1 { font-size: 34px; padding: 14px 20px 0; }
@@ -95,8 +97,8 @@ h1, h2, .n { letter-spacing: -.025em; font-weight: 700; line-height: 1.05; }
 .rir button { width: 44px; height: 44px; border-radius: 50%; background: #ffffff1f; font-weight: 600; }
 .rir .si { background: #fff; color: #3d1152; }
 .lista { padding: 22px 20px; flex: none; width: calc(100% - 40px); margin: 16px 20px 22px; min-height: 62px; border-radius: 20px; background: var(--aji); color: #24102f; font-weight: 700; font-size: 19px; display: block; padding: 0; }
-.des { position: absolute !important; inset: calc(env(safe-area-inset-top) + 66px) 0 0; border-radius: 26px 26px 0 0; overflow: hidden; z-index: 4; background: var(--maiz); display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; animation: aparece .25s; }
-.des::before { content: ''; position: absolute; inset: 0; background: var(--aji); transform-origin: bottom; transform: scaleY(var(--r, 1)); transition: transform .25s linear; }
+.des { position: absolute !important; inset: calc(env(safe-area-inset-top) + 222px) 0 0; border-radius: 26px 26px 0 0; overflow: hidden; z-index: 4; background: var(--maiz); display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; animation: aparece .25s; }
+.des::before { content: ''; position: absolute; inset: 0; background: var(--maiz2); transform-origin: bottom; transform: scaleY(var(--r, 1)); transition: transform .25s linear; }
 /* El texto va sobre su propia placa: se lee igual con el fondo lleno o vacío. */
 .des .pl { position: relative; background: var(--bg); color: var(--fg); border-radius: 26px; padding: 18px 18px 16px; }
 .des .n { font-size: 96px; line-height: .9; text-align: center; }
@@ -106,7 +108,7 @@ h1, h2, .n { letter-spacing: -.025em; font-weight: 700; line-height: 1.05; }
 .cola { list-style: none; padding: 8px 20px 24px; }
 .cola button { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 56px; border-bottom: 1px solid var(--line); text-align: left; }
 .cola .si { font-weight: 800; }
-@media (max-width: 350px) { .mac b { font-size: 16px; } .mac { font-size: 13.5px; gap: 10px; } .agua > b { font-size: 14px; white-space: nowrap; } .vasos button { width: 20px; } .vasos i { width: 13px; } }
+@media (max-width: 350px) { .mac b { font-size: 16px; } .mac { font-size: 13.5px; gap: 10px; } .agua > b { font-size: 14px; white-space: nowrap; } .vasos { gap: 2px; } .vasos i { width: 10px; } }
 </style>
 <div id="app"></div>
 <script type="module">
@@ -122,9 +124,9 @@ function hoy() {
   const kc = (m) => `${fmt(m.kcal)} kcal, ${fmt(m.p)} g de proteína`
   return `<div class="pant"><div class="scroll"><header class="top">
 <div class="dias">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<span class="${i === 3 ? 'hoy' : ''}">${d}<b>${7 + i}</b></span>`).join('')}</div>
-<h1 class="frase">Te quedan <span data-k="kcal" data-n="${Math.max(0, r)}">${fmt(Math.max(0, r))}</span> kcal y una sesión de empuje</h1>
+<h1 class="frase">Te quedan <span data-k="kcal" data-n="${Math.max(0, r)}">${fmt(Math.max(0, r))}</span> kcal</h1>
 <div class="mac">${[['p', 'proteína'], ['c', 'carbos'], ['g', 'grasa']].map(([k, l]) => `<div><span class="riel"><i data-k="m${k}" style="--v:${Math.min(1, t[k] / GOAL[k])}"></i></span><b>${fmt(t[k])} de ${GOAL[k]}</b>g de ${l}</div>`).join('')}</div></header>
-<div class="agua"><b>${(S.agua / 1000).toLocaleString('es-PE')} de 2.5 L</b><div class="vasos">${Array.from({ length: 10 }, (_, i) => `<button data-a="vaso:${i}" aria-label="Agua hasta ${(i + 1) * 250} ml" aria-pressed="${S.agua >= (i + 1) * 250}"><i data-k="v${i}" style="--v:${S.agua >= (i + 1) * 250 ? 1 : 0}"></i></button>`).join('')}</div></div>
+<div class="agua"><b>${(S.agua / 1000).toLocaleString('es-PE')} de 2.5 L</b><div class="vasos">${Array.from({ length: 10 }, (_, i) => `<i data-k="v${i}" style="--v:${S.agua >= (i + 1) * 250 ? 1 : 0}"></i>`).join('')}</div><button data-a="agua">+250 ml</button></div>
 <ol class="eje">
 ${bl('07:40', 'hecho', 44, 'comida', S.log[0].n, kc(S.log[0]))}
 ${bl('09:00', '', 92, 'bolsa', 'Trabajo', 'hasta las 17:30')}
@@ -154,7 +156,7 @@ function sesion() {
   const e = S.ex[S.cur]
   const n = next()
   const s = n.s ?? e.sets.at(-1)
-  return `<div class="pant"><div class="scroll"><section class="ses"><div class="cab"><button class="red" data-a="ir:hoy" aria-label="Minimizar sesión">${ic('atras')}</button><span data-t="total">${clock((Date.now() - S.start) / 1000)}</span><button style="min-height:44px">Terminar</button></div>
+  return `<div class="pant"><div class="scroll"><section class="ses"><div class="cab"><button class="red" data-a="ir:hoy" aria-label="Minimizar sesión">${ic('atras')}</button><span data-t="total">${clock((Date.now() - S.start) / 1000)}</span><button style="min-height:44px" data-a="ir:hoy">Terminar</button></div>
 <h1>${e.name}</h1><p class="sub">${e.muscle}. La vez pasada: ${s.prev}</p>
 <div class="puntos">${e.sets.map((x, i) => `<button class="${i === n.i ? 'si' : x.done ? 'ya' : ''}" ${x.done ? `data-a="serie:${i}" aria-label="Desmarcar serie ${i + 1}"` : ''}>${x.done ? `${x.kg} × ${x.reps}` : `Serie ${i + 1}`}</button>`).join('')}</div>
 <div class="dial"><div><div class="n">${s.kg}</div>kg<div class="aj"><button data-a="ajuste:kg:-2.5" aria-label="Menos peso">−</button><button data-a="ajuste:kg:2.5" aria-label="Más peso">+</button></div></div><div><div class="n">${s.reps}</div>repeticiones<div class="aj"><button data-a="ajuste:reps:-1" aria-label="Menos repeticiones">−</button><button data-a="ajuste:reps:1" aria-label="Más repeticiones">+</button></div></div></div>

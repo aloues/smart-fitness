@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=block">
 <link rel="stylesheet" href="base.css">
 <style>
-:root { --font: Archivo, system-ui, sans-serif; --bg: #000; --sup: #191b1f; --sup2: #272a30; --fg: #fff; --mute: #a3a8b1; --line: #33373e; --rojo: #e5372c; --azul: #2f6fed; --ama: #f2b807; --verde: #14804a; --vivo: #19a35b; --acero: #c5cad1; --acero2: #7c838d; --foco: #8ab4ff; color-scheme: dark; }
+:root { --font: Archivo, system-ui, sans-serif; --bg: #000; --sup: #191b1f; --sup2: #272a30; --fg: #fff; --mute: #a3a8b1; --line: #33373e; --rojo: #e5372c; --boton: #d42a20; --azul: #2f6fed; --ama: #f2b807; --verde: #14804a; --vivo: #19a35b; --acero: #c5cad1; --acero2: #7c838d; --foco: #8ab4ff; color-scheme: dark; }
 @media (prefers-color-scheme: light) { :root { --bg: #eceef1; --sup: #fff; --sup2: #dfe3e8; --fg: #0c0e12; --mute: #565d68; --line: #cdd2d9; --rojo: #d42a20; --azul: #1f5fe0; --ama: #eba900; --vivo: #16a05a; --acero: #a3aab4; --acero2: #6b727c; --foco: #1f5fe0; color-scheme: light; } }
 .ancho { font-stretch: 125%; font-weight: 800; letter-spacing: -.02em; }
 .red { width: 46px; height: 46px; border-radius: 50%; background: #0009; color: #fff; display: grid; place-items: center; }
@@ -20,11 +20,11 @@
 .sem .hoy { color: var(--fg); font-weight: 800; }
 .sem .hoy i { border: 2px solid var(--fg); }
 
-.hero { padding: 24px 20px 0; }
+.hero { padding: 20px 20px 0; }
 .hero b { font-size: 70px; line-height: .9; display: block; margin-left: -3px; }
 .hero span { font-size: 17px; }
 /* La barra del día: cada macro es un disco que se carga al comer. */
-.barra { position: relative; height: 190px; margin-top: 16px; display: flex; align-items: center; gap: 7px; padding-left: 46px; }
+.barra { position: relative; height: 140px; margin-top: 12px; display: flex; align-items: center; gap: 7px; padding-left: 46px; }
 .barra::before { content: ''; position: absolute; left: 0; right: 14px; height: 16px; border-radius: 0 8px 8px 0; background: linear-gradient(var(--acero), var(--acero2)); }
 .barra::after { content: ''; position: absolute; left: 25px; width: 14px; height: 54px; border-radius: 4px; background: linear-gradient(var(--acero), var(--acero2)); }
 .disco { position: relative; z-index: 1; border-radius: 13px; overflow: hidden; background: color-mix(in srgb, var(--c) 26%, var(--sup)); }
@@ -35,7 +35,7 @@
 
 .sigue { margin: 26px 20px 0; padding: 18px; border-radius: 22px; background: var(--fg); color: var(--bg); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; }
 .sigue b { font-size: 25px; line-height: 1.1; }
-.sigue button { grid-area: 1 / 2 / span 3; background: var(--rojo); color: #fff; border-radius: 14px; min-height: 52px; padding: 0 18px; font-weight: 700; }
+.sigue button { grid-area: 1 / 2 / span 3; background: var(--boton); color: #fff; border-radius: 14px; min-height: 52px; padding: 0 18px; font-weight: 700; }
 .consejo { padding: 24px 20px 0; }
 .consejo p { font-size: 18px; max-width: 34ch; }
 .consejo button { border-bottom: 2px solid var(--rojo); font-weight: 700; min-height: 40px; margin-top: 6px; }
@@ -61,7 +61,7 @@
 .modos button { min-height: 44px; padding: 0 15px; border-radius: 12px; font-weight: 600; }
 .modos .on { background: #fff; color: #000; }
 .disp { display: block; margin: auto; width: 78px; height: 78px; border-radius: 50%; background: #fff; border: 6px solid #15181c; outline: 4px solid #fff; }
-.rev { flex: 2; min-height: 0; background: var(--sup); border-radius: 26px 26px 0 0; margin-top: -24px; position: relative; padding: 20px 20px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; animation: sube .34s var(--out); }
+.rev { flex: 3.4; min-height: 0; background: var(--sup); border-radius: 26px 26px 0 0; margin-top: -24px; position: relative; padding: 20px 20px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; animation: sube .34s var(--out); }
 .rev h1 { font-size: 24px; line-height: 1.1; }
 .tot { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 6px; }
 .tot b { font-size: 46px; line-height: 1; }
@@ -74,7 +74,7 @@
 .paso b { min-width: 58px; text-align: center; }
 .pie { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; padding-top: 12px; }
 .pie button { min-height: 54px; border-radius: 16px; font-weight: 700; background: var(--sup2); }
-.pie .ok { background: var(--rojo); color: #fff; }
+.pie .ok { background: var(--boton); color: #fff; }
 
 .prog { display: flex; gap: 5px; padding: 8px 20px 0; }
 .prog button { flex: 1; height: 44px; display: flex; align-items: center; }
@@ -84,7 +84,7 @@
 .ejer { padding: 8px 20px 0; }
 .ejer h1 { font-size: 33px; line-height: 1; }
 .ejer p { margin-top: 8px; }
-.carga { position: relative; height: 146px; margin-top: 6px; display: flex; align-items: center; gap: 4px; padding-left: 92px; }
+.carga { position: relative; height: 146px; zoom: .8; margin-top: 6px; display: flex; align-items: center; gap: 4px; padding-left: 92px; }
 .carga::before { content: ''; position: absolute; left: 0; right: 40px; height: 13px; background: linear-gradient(var(--acero), var(--acero2)); border-radius: 0 6px 6px 0; }
 .carga::after { content: ''; position: absolute; left: 76px; width: 11px; height: 42px; border-radius: 3px; background: var(--acero2); }
 .d { position: relative; z-index: 1; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 800; animation: mete .35s var(--spring); }
@@ -112,13 +112,21 @@
 .desc .t b { font-size: 64px; line-height: .9; }
 .bt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
 .bt button { min-height: 52px; border-radius: 14px; background: #0005; font-weight: 700; display: grid; place-items: center; }
-.fin { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); }
-.fin button { width: 100%; min-height: 58px; border-radius: 18px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 17px; }
+.fin { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: var(--sup); border-radius: 26px 26px 0 0; }
+.aj { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; }
+.aj .paso { justify-content: space-between; }
+.aj .paso b { min-width: 0; white-space: nowrap; }
+.rir { display: flex; align-items: center; gap: 6px; font-size: 14.5px; }
+.rir span { flex: 1; line-height: 1.2; }
+.fin .rir button { width: 44px; min-height: 44px; border-radius: 12px; background: var(--sup2); color: var(--fg); font-size: 16px; }
+.fin .rir .si { background: var(--fg); color: var(--bg); }
+.fin > button { width: 100%; min-height: 58px; border-radius: 18px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 17px; }
+@media (max-width: 350px) { .rir { flex-wrap: wrap; } .rir span { flex: 1 0 100%; } .fin .rir button { flex: 1; } .aj .paso button { width: 40px; } .ejer h1 { font-size: 27px; } }
 </style>
 <div id="app"></div>
 <script type="module">
 import { S, GOAL, fmt, clock, eaten, plate, doneSets, totalSets, restLeft, perSide, next, start, ic, plato, tabs, overlays } from './core.js'
-const M = [['p', 'proteína', '--rojo', 76, 184], ['c', 'carbos', '--azul', 76, 184], ['g', 'grasa', '--ama', 60, 148], ['agua', 'agua', '--vivo', 46, 112]]
+const M = [['p', 'proteína', '--rojo', 76, 136], ['c', 'carbos', '--azul', 76, 136], ['g', 'grasa', '--ama', 60, 110], ['agua', 'agua', '--vivo', 46, 84]]
 const rest = () => (S.rest ? restLeft() / S.rest.total : 0)
 const barra = (t) => `<div class="barra" role="img" aria-label="Avance de proteína, carbohidratos, grasa y agua">${M.map(([k, , c, w, h]) => `<div class="disco" style="--c:var(${c});width:${w}px;height:${h}px"><i data-k="d${k}" style="--v:${Math.min(1, t[k] / GOAL[k])}"></i></div>`).join('')}</div>
 <div class="eti">${M.map(([k, l, , w]) => { const r = GOAL[k] - t[k]; return k === 'agua' ? `<div style="width:${w + 14}px"><b>${((GOAL.agua - t.agua) / 1000).toLocaleString('es-PE')} L</b>agua</div>` : `<div style="width:${w}px"><b data-k="e${k}" data-n="${Math.abs(r)}">${fmt(Math.abs(r))}</b>g ${r < 0 ? 'de más' : l}</div>` }).join('')}</div>`
@@ -154,14 +162,14 @@ function sesion() {
   const n = next()
   const kg = (n.s ?? e.sets.at(-1)).kg
   const side = perSide(kg)
-  return `<div class="pant"><header class="cab"><button class="red" data-a="ir:hoy" aria-label="Minimizar sesión">${ic('atras')}</button><span><b data-t="total">${clock((Date.now() - S.start) / 1000)}</b> <span class="mute">de 72 min</span></span><button style="font-weight:700;min-height:44px">Terminar</button></header>
+  return `<div class="pant"><header class="cab"><button class="red" data-a="ir:hoy" aria-label="Minimizar sesión">${ic('atras')}</button><span><b data-t="total">${clock((Date.now() - S.start) / 1000)}</b> <span class="mute">de 72 min</span></span><button style="font-weight:700;min-height:44px" data-a="ir:hoy">Terminar</button></header>
 <div class="prog">${S.ex.map((x, i) => `<button data-a="ej:${i}" aria-label="${x.name}" ${i === S.cur ? 'aria-current="true"' : ''}><i data-k="pr${i}" style="--v:${x.sets.filter((s) => s.done).length / 3}"></i></button>`).join('')}</div>
 <div class="scroll"><section class="ejer"><h1 class="ancho">${e.name}</h1><p class="mute">${e.muscle}. 3 series de 8 a 12, deja 2 en reserva</p></section>
 ${e.bar ? `<div class="carga" role="img" aria-label="Discos por lado para ${kg} kilos: ${side.join(', ')}">${side.map((d) => `<div class="d" style="background:${D[d][0]};height:${D[d][1]}px;width:${D[d][2]}px;font-size:${d < 5 ? 9.5 : 14}px">${d}</div>`).join('')}<em>${side.join(' + ')} kg por lado</em></div>` : '<div class="man" aria-hidden="true"><i></i><i class="g"></i><u></u><i class="g"></i><i></i></div>'}
 <table class="tab"><thead><tr><th>Serie</th><th>Anterior</th><th>kg</th><th>Reps</th><th aria-label="Hecha"></th></tr></thead><tbody>${e.sets.map((s, i) => `<tr class="${s.done ? 'hecha' : i === n.i ? 'act' : ''}"><td>${i + 1}</td><td class="pre">${s.prev}</td><td class="ancho">${s.kg}</td><td class="ancho">${s.reps}</td><td><button class="chk" data-a="serie:${i}" aria-pressed="${s.done}" aria-label="Serie ${i + 1} hecha">${ic('ok', 24)}</button></td></tr>`).join('')}</tbody></table>
 <p class="mute nota">Subiste de ${e.sets[0].prev.split(' ')[0]} a ${e.sets[0].kg} kg porque llegaste al tope de repeticiones en todas las series.</p></div>
 ${S.rest ? `<section class="desc" role="timer" aria-label="Descanso" data-t="bar" style="--r:${rest()}"><div class="t"><b class="ancho" data-t="rest">${clock(Math.ceil(restLeft()))}</b><span>${n.s ? `Luego: ${n.s.kg} kg × ${n.s.reps}` : `Luego: ${S.ex[S.cur + 1]?.name ?? 'terminar'}`}</span></div><div class="bt"><button data-a="suma:-30">−30 s</button><button data-a="pausa" aria-label="${S.rest.paused != null ? 'Reanudar' : 'Pausar'}">${ic(S.rest.paused != null ? 'play' : 'pausa')}</button><button data-a="suma:30">+30 s</button><button data-a="saltar">Saltar</button></div></section>`
-    : `<div class="fin">${n.s ? `<button data-a="serie:${n.i}">Serie ${n.i + 1} hecha: ${n.s.kg} kg × ${n.s.reps}</button>` : `<button data-a="ej:${Math.min(S.cur + 1, 4)}">Siguiente ejercicio</button>`}</div>`}</div>`
+    : `<div class="fin">${n.s ? `<div class="aj"><div class="paso"><button data-a="ajuste:kg:-2.5" aria-label="Menos peso">−</button><b>${n.s.kg} kg</b><button data-a="ajuste:kg:2.5" aria-label="Más peso">+</button></div><div class="paso"><button data-a="ajuste:reps:-1" aria-label="Menos repeticiones">−</button><b>${n.s.reps} reps</b><button data-a="ajuste:reps:1" aria-label="Más repeticiones">+</button></div></div><div class="rir"><span>¿Cuántas más podías?</span>${[0, 1, 2, 3, 4].map((v) => `<button data-a="rir:${v}" class="${n.s.rir === v ? 'si' : ''}" aria-pressed="${n.s.rir === v}">${v}${v === 4 ? '+' : ''}</button>`).join('')}</div><button data-a="serie:${n.i}">Serie ${n.i + 1} hecha: ${n.s.kg} kg × ${n.s.reps}</button>` : `<button data-a="ej:${Math.min(S.cur + 1, 4)}">Siguiente ejercicio</button>`}</div>`}</div>`
 }
 start(() => ({ hoy, camara, sesion })[S.view]() + overlays())
 </script>

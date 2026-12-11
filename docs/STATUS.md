@@ -1,6 +1,27 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-09
+Última actualización: 2026-12-10
+
+## Rediseño V4 (rama `redesign/v4`, sin publicar)
+
+| Fase | Estado |
+|---|---|
+| S0 — Auditoría de herramientas | Hecha: [SKILL_AUDIT](security/SKILL_AUDIT.md) |
+| S1 — Línea base | Hecha: [BASELINE](audit/BASELINE.md) |
+| S2 — Referencias visuales | Hecha con material público: [REFERENCE_MATRIX](design/REFERENCE_MATRIX.md). Refcat espera que el dueño inicie sesión |
+| S3 — Dos propuestas | Prototipos listos en `prototypes/`. **Falta que el dueño elija.** `DESIGN.md`, `MOTION.md` y `COMPONENTS.md` se escriben con la dirección elegida |
+| S4 a S6 | Sin empezar |
+
+El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 129 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
+
+Nuevo en esta rama, probado en local (61 pruebas, e2e en Chromium y WebKit):
+
+- Bandeja de sincronización transaccional en IndexedDB (Codex la hizo, Claude la revisó). Falta probarla con la nube real y dos dispositivos.
+- Descanso: pausa, −30, +30 y tiempo por defecto editable en Ajustes (180 s).
+- Restaurar una copia exportada: añade y reemplaza, nunca borra; todo o nada.
+- El promedio de nutrición ya no cuenta un dato desconocido como 0.
+
+Para ver los prototipos: `npx vite --port 5199` y abrir `/prototypes/a.html` o `/prototypes/b.html`. Sus capturas y su recorrido: `node prototypes/capture.mjs`.
 
 ## Funciona (verificado)
 
@@ -66,8 +87,8 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 ## No funciona todavía
 
 - Recuperar contraseña olvidada: no está hecho.
-- Riesgos aceptados tras 2 rondas de Codex (poco probables con 3 usuarios; se resuelven moviendo la bandeja a IndexedDB): dos pestañas editando en el mismo milisegundo pueden pisarse la bandeja; una edición hecha durante la primera vinculación puede quedar sin subir hasta la siguiente edición; una escritura que confirma más de 2 min tarde se recupera en la relectura semanal completa.
-- Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, límite de lote por bytes, mover la bandeja de `localStorage` a IndexedDB, avisar si falla el guardado por falta de espacio.
+- Riesgo aceptado: una escritura que confirma más de 2 min tarde se recupera en la relectura semanal completa.
+- Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, avisar si falla el guardado por falta de espacio.
 - Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
 - Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
@@ -83,5 +104,6 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
-2. Superseries y unilaterales (G-10); importar .ics (A-04).
+1. El dueño elige la propuesta visual (A, B o una mezcla) y empieza S4 por Hoy.
+2. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
+3. Superseries y unilaterales (G-10); importar .ics (A-04).

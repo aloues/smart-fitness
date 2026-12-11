@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Pause, Play, Plus, Trash2 } from 'lucide-react'
 import { db, type Session, type SessionItem } from '../../data/db'
-import { activeSession, endSession, lastSetsFor, saveItems, sessionItem } from '../../data/training'
+import { activeSession, defaultItem, endSession, lastSetsFor, saveItems, sessionItem, shiftRest, toggleRest } from '../../data/training'
 import { platesPerSide, restRemaining, suggestNext, type SetType, type WorkSet } from '../../domain/training'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
@@ -46,7 +46,7 @@ export function SessionScreen() {
       <ExercisePicker
         onCancel={() => setPicking(false)}
         onPick={async (e) => {
-          await setItems([...s.items, await sessionItem(e, { sets: 3, repMin: 8, repMax: 12, restSec: 90, targetRir: 2 })])
+          await setItems([...s.items, await sessionItem(e, await defaultItem())])
           setPicking(false)
         }}
       />
@@ -108,7 +108,8 @@ export function SessionScreen() {
 }
 
 function RestBar({ session, now }: { session: Session; now: number }) {
-  const left = session.restEndAt ? restRemaining(session.restEndAt, now) : 0
+  const paused = session.restPausedMs != null
+  const left = paused ? Math.ceil(session.restPausedMs! / 1000) : session.restEndAt ? restRemaining(session.restEndAt, now) : 0
   const wasRunning = useRef(false)
   useEffect(() => {
     if (left > 0) wasRunning.current = true
@@ -118,15 +119,26 @@ function RestBar({ session, now }: { session: Session; now: number }) {
     }
   }, [left])
   if (!left) return null
-  const set = (restEndAt: number | null) => saveItems(session.id, session.items, restEndAt)
+  const skip = () => {
+    wasRunning.current = false // saltar no es terminar: no vibra
+    return saveItems(session.id, session.items, null)
+  }
   return (
     <div className="rest" role="timer" aria-label="Descanso">
-      <span className="num">Descanso {clock(left)}</span>
+      <span className="num">
+        {paused ? 'En pausa' : 'Descanso'} {clock(left)}
+      </span>
       <span className="row-actions">
-        <button className="btn" onClick={() => set(session.restEndAt! + 30_000)}>
-          +30 s
+        <button className="btn" aria-label="Quitar 30 segundos" onClick={() => shiftRest(session, -30_000)}>
+          −30
         </button>
-        <button className="btn ghost" onClick={() => set(null)}>
+        <button className="btn" aria-label={paused ? 'Reanudar descanso' : 'Pausar descanso'} onClick={() => toggleRest(session)}>
+          {paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}
+        </button>
+        <button className="btn" aria-label="Añadir 30 segundos" onClick={() => shiftRest(session, 30_000)}>
+          +30
+        </button>
+        <button className="btn ghost" onClick={skip}>
           Saltar
         </button>
       </span>

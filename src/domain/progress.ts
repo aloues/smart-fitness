@@ -43,12 +43,14 @@ export function setsByMuscle(sessions: SessionLike[], muscleOf: (exerciseId: str
   return [...out].sort((a, b) => b[1] - a[1])
 }
 
-/** Promedio diario solo sobre días con registros (un día sin registrar no es un día de 0 kcal). */
+/** Promedio diario por nutriente, solo sobre días con algún dato conocido (ni un día sin registrar ni un dato desconocido valen 0). */
 export function dailyAverage(items: { localDate: string; kcal: number | null; protein_g: number | null }[], dates: string[]) {
   const logged = dates.filter((d) => items.some((i) => i.localDate === d))
-  if (!logged.length) return { loggedDays: 0, kcal: null, protein_g: null }
-  const sum = (k: 'kcal' | 'protein_g') => items.filter((i) => logged.includes(i.localDate)).reduce((a, i) => a + (i[k] ?? 0), 0) / logged.length
-  return { loggedDays: logged.length, kcal: sum('kcal'), protein_g: sum('protein_g') }
+  const avg = (k: 'kcal' | 'protein_g') => {
+    const known = items.filter((i) => i[k] != null && logged.includes(i.localDate))
+    return known.length ? known.reduce((a, i) => a + i[k]!, 0) / new Set(known.map((i) => i.localDate)).size : null
+  }
+  return { loggedDays: logged.length, kcal: avg('kcal'), protein_g: avg('protein_g') }
 }
 
 /** Cuadrícula semanas × 7 días (lunes primero) con sesiones por día; días futuros = null. */

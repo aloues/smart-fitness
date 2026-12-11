@@ -42,6 +42,15 @@ describe('progreso', () => {
     expect(dailyAverage(items, ['2026-12-07', '2026-12-08', '2026-12-09'])).toEqual({ loggedDays: 2, kcal: 1750, protein_g: 80 })
     expect(dailyAverage([], ['2026-12-07']).kcal).toBeNull()
   })
+
+  it('un dato desconocido no baja el promedio ni se muestra como 0', () => {
+    const items = [
+      { localDate: '2026-12-08', kcal: 2000, protein_g: 120 },
+      { localDate: '2026-12-09', kcal: 1800, protein_g: null },
+    ]
+    expect(dailyAverage(items, ['2026-12-08', '2026-12-09'])).toEqual({ loggedDays: 2, kcal: 1900, protein_g: 120 })
+    expect(dailyAverage(items, ['2026-12-09'])).toEqual({ loggedDays: 1, kcal: 1800, protein_g: null })
+  })
 })
 
 describe('asistencia', () => {

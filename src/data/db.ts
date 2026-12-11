@@ -77,6 +77,14 @@ export interface Session {
   items: SessionItem[]
   /** Fin del descanso en ms epoch; persiste para sobrevivir al cierre de la app. */
   restEndAt: number | null
+  /** Milisegundos que quedaban al pausar; mientras está en pausa restEndAt es null. */
+  restPausedMs?: number | null
+}
+
+/** Preferencias: una fila propia en `profile`, así se sincroniza sin tabla nueva. */
+export interface Prefs {
+  id: 'prefs'
+  restSec: number
 }
 
 export type MealType = 'desayuno' | 'almuerzo' | 'cena' | 'snack'
@@ -256,6 +264,7 @@ export function createDb() {
 }
 
 export const db = createDb()
+export const prefs = db.table<Prefs, 'prefs'>('profile')
 // Las claves que empiezan con «|» guardan metadatos y quedan fuera de la cola.
 export const pendingEntries = () => db.outbox.where('key').below('|')
 

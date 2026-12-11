@@ -1,8 +1,15 @@
 import type { WorkSet } from '../domain/training'
 import { localDate } from '../lib/dates'
-import { db, type Exercise, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
+import { db, prefs, type Exercise, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
-export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 90, targetRir: 2 }
+export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 180, targetRir: 2 }
+export const REST_PRESETS = [60, 90, 120, 180, 240, 300]
+
+/** Valores de un ejercicio nuevo, con el descanso elegido en Ajustes. */
+export async function defaultItem() {
+  const p = await prefs.get('prefs')
+  return { ...DEFAULT_ITEM, ...(p && { restSec: p.restSec }) }
+}
 
 export const activeSession = () => db.sessions.where('status').equals('activa').first()
 
@@ -58,7 +65,20 @@ export async function startSession(routine: Routine | null): Promise<Session> {
 }
 
 export const saveItems = (id: string, items: SessionItem[], restEndAt?: number | null) =>
-  db.sessions.update(id, restEndAt === undefined ? { items } : { items, restEndAt })
+  db.sessions.update(id, restEndAt === undefined ? { items } : { items, restEndAt, restPausedMs: null })
+
+/** Pausa o reanuda el descanso; la hora de fin se recalcula, no se cuenta con un intervalo. */
+export const toggleRest = (s: Session, now = Date.now()) =>
+  db.sessions.update(
+    s.id,
+    s.restPausedMs != null ? { restEndAt: now + s.restPausedMs, restPausedMs: null } : { restEndAt: null, restPausedMs: Math.max(0, s.restEndAt! - now) },
+  )
+
+/** Suma o resta tiempo, también en pausa. Si no queda nada, el descanso termina. */
+export function shiftRest(s: Session, ms: number, now = Date.now()) {
+  if (s.restPausedMs != null) return db.sessions.update(s.id, { restPausedMs: s.restPausedMs + ms > 0 ? s.restPausedMs + ms : null })
+  return db.sessions.update(s.id, { restEndAt: s.restEndAt! + ms > now ? s.restEndAt! + ms : null })
+}
 
 export const endSession = (id: string, status: 'terminada' | 'cancelada') =>
-  db.sessions.update(id, { status, endedAt: new Date().toISOString(), restEndAt: null })
+  db.sessions.update(id, { status, endedAt: new Date().toISOString(), restEndAt: null, restPausedMs: null })

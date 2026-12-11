@@ -50,7 +50,8 @@ for (const r of routes) {
   await page.waitForTimeout(900)
   const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   await page.screenshot({ path: `${dir}/${name}-${width}-${theme}-${engine}.png`, fullPage: !process.env.FOLD })
+  if (await page.getByText('Página no encontrada').isVisible()) errors.push(`${name}: la ruta ${path} no existe`)
   console.log(name, over > 0 ? `DESBORDE ${over}px` : 'ok')
 }
-if (errors.length) console.log('ERRORES', errors)
+if (errors.length) (console.log('ERRORES', errors), (process.exitCode = 1))
 await browser.close()

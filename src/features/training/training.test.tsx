@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { db } from '../../data/db'
+import { db, prefs } from '../../data/db'
+import { defaultItem, shiftRest } from '../../data/training'
 import { SEED_EXERCISES } from '../../data/exercises'
 
 beforeEach(async () => {
@@ -37,7 +38,16 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   expect(await screen.findByText(/Primera vez con este ejercicio/)).toBeInTheDocument()
 
   await logSet(u, 1, '50', '10')
-  expect(await screen.findByText('Descanso 1:30')).toBeInTheDocument()
+  expect(await screen.findByText('Descanso 3:00')).toBeInTheDocument()
+
+  // Pausar conserva lo que falta; −30 y +30 también valen en pausa; reanudar sigue desde ahí
+  await u.click(screen.getByRole('button', { name: 'Pausar descanso' }))
+  const frozen = (await db.sessions.toCollection().first())!
+  expect(frozen.restEndAt).toBeNull()
+  await u.click(await screen.findByRole('button', { name: 'Reanudar descanso' }))
+  await screen.findByRole('button', { name: 'Pausar descanso' })
+  await u.click(screen.getByRole('button', { name: 'Quitar 30 segundos' }))
+  expect(await screen.findByText(/Descanso 2:(30|29|28)/)).toBeInTheDocument()
 
   // Cerrar y reabrir la app: la sesión y la serie siguen ahí
   first.unmount()
@@ -68,4 +78,21 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   await u.click(within(card).getByRole('link', { name: 'Press de banca' }))
   expect(await screen.findByText('Mejor e1RM (estimado)')).toBeInTheDocument()
   expect(screen.getByRole('cell', { name: '1,500 kg' })).toBeInTheDocument()
+})
+
+it('el descanso elegido en Ajustes se usa en los ejercicios nuevos', async () => {
+  expect((await defaultItem()).restSec).toBe(180)
+  await prefs.put({ id: 'prefs', restSec: 120 })
+  expect((await defaultItem()).restSec).toBe(120)
+})
+
+it('quitar más tiempo del que queda termina el descanso, en marcha o en pausa', async () => {
+  const base = { id: 's1', routineId: null, name: 'x', localDate: '2026-12-01', startedAt: '2026-12-01', endedAt: null, status: 'activa' as const, items: [] }
+  await db.sessions.add({ ...base, restEndAt: 20_000 })
+  await shiftRest({ ...base, restEndAt: 20_000 }, -30_000, 0)
+  expect((await db.sessions.get('s1'))!.restEndAt).toBeNull()
+  await shiftRest({ ...base, restEndAt: null, restPausedMs: 20_000 }, 30_000)
+  expect((await db.sessions.get('s1'))!.restPausedMs).toBe(50_000)
+  await shiftRest({ ...base, restEndAt: null, restPausedMs: 20_000 }, -30_000)
+  expect((await db.sessions.get('s1'))!.restPausedMs).toBeNull()
 })

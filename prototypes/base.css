@@ -43,3 +43,4 @@ button:disabled { opacity: .38; cursor: not-allowed; }
 @keyframes golpe { from { transform: scale(.8); } }
 @keyframes barre { from { transform: translateY(-100%); } to { transform: translateY(340%); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01ms !important; } }
+@media (max-width: 350px) { .tabs button { font-size: 10.5px; letter-spacing: -.02em; } }
