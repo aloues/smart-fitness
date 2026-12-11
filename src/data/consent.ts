@@ -49,12 +49,26 @@ export function recordConsent(docs: ConsentDoc[], how: string, uid?: string, act
   write([...consentLog(), ...docs.map((doc) => ({ id: crypto.randomUUID(), doc, version: VERSIONS[doc], action, how, accepted_at, ...(uid && { uid }) }))])
 }
 
-export const useConsentLog = () => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), consentLog)
+// «storage» avisa de lo que se acepta o retira en otra pestaña.
+const subscribe = (f: () => void) => (subs.add(f), addEventListener('storage', f), () => (subs.delete(f), removeEventListener('storage', f)))
+export const useConsentLog = () => useSyncExternalStore(subscribe, consentLog)
 
 export const unsentConsents = (uid: string) => consentLog().filter((r) => r.uid === uid && !r.sent)
 
 /** Sube lo que falte y trae lo aceptado o retirado en otros dispositivos. Repetirlo no duplica: el id lo pone el dispositivo. */
 export async function syncConsents(client: SupabaseClient, uid: string) {
+  // El orden lo da el servidor: los relojes de dos teléfonos no sirven para saber cuál respuesta fue la última.
+  const list = async () => {
+    const { data, error } = await client.from('consents').select('id,doc,version,action,how,accepted_at').eq('user_id', uid).order('recorded_at')
+    if (error) throw error
+    return data
+  }
+  const offlineYes = (r: ConsentRecord) => r.uid === uid && !r.sent && r.doc === 'ia' && r.action === 'acepta'
+  if (consentLog().some(offlineYes)) {
+    // Un «sí» a la IA guardado sin conexión no revive un permiso que se retiró después en otro teléfono: se descarta y se vuelve a pedir.
+    const here = new Set(consentLog().map((r) => r.id))
+    if ((await list()).some((r) => r.doc === 'ia' && r.action === 'retira' && !here.has(r.id))) write(consentLog().filter((r) => !offlineYes(r)))
+  }
   const pending = unsentConsents(uid)
   if (pending.length) {
     const { error } = await client.from('consents').upsert(
@@ -63,10 +77,9 @@ export async function syncConsents(client: SupabaseClient, uid: string) {
     )
     if (error) throw error
   }
-  // El orden lo da el servidor: los relojes de dos teléfonos no sirven para saber cuál respuesta fue la última.
-  const { data, error } = await client.from('consents').select('id,doc,version,action,how,accepted_at').eq('user_id', uid).order('recorded_at')
-  if (error) throw error
+  const data = await list()
   const known = new Set(data.map((r) => r.id))
   const rest = consentLog().filter((r) => !known.has(r.id))
+  if (rest.some((r) => r.uid === uid && r.sent)) return // respuesta atrasada: otra consulta ya trajo algo más nuevo
   write([...rest.filter((r) => r.uid !== uid), ...data.map((r) => ({ ...r, uid, sent: true }) as ConsentRecord), ...rest.filter((r) => r.uid === uid)])
 }

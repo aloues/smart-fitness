@@ -5,6 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 
 const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite'
 const DAILY_CAP = 20
+const IA_VERSION = '2026-12-11' // la misma que VERSIONS.ia en src/data/consent.ts
 const ORIGINS = ['https://aloues.github.io', 'http://localhost:5173', 'http://localhost:4173']
 const MIMES = ['image/jpeg', 'image/webp', 'image/png']
 
@@ -94,9 +95,9 @@ Deno.serve(async (req) => {
   if (!text && !image) return json({ error: label ? 'Envía una foto de la etiqueta.' : 'Envía una foto o una descripción.' }, 400)
 
   // Lo último que respondió la cuenta, en cualquier dispositivo: si retiró el permiso, no sale nada hacia Google.
-  const { data: ia, error: iaErr } = await admin.from('consents').select('action').eq('user_id', auth.user.id).eq('doc', 'ia').order('recorded_at', { ascending: false }).limit(1).maybeSingle()
+  const { data: ia, error: iaErr } = await admin.from('consents').select('action,version').eq('user_id', auth.user.id).eq('doc', 'ia').order('recorded_at', { ascending: false }).limit(1).maybeSingle()
   if (iaErr) return json({ error: 'No se pudo comprobar tu permiso. Inténtalo otra vez.' }, 500)
-  if (ia?.action !== 'acepta') return json({ error: 'Primero acepta el uso de la IA.' }, 403)
+  if (ia?.action !== 'acepta' || ia.version !== IA_VERSION) return json({ error: 'Primero acepta el uso de la IA.' }, 403)
 
   const { data: used, error: capErr } = await admin.rpc('ai_take', { p_user: auth.user.id, p_cap: DAILY_CAP })
   if (capErr) return json({ error: 'No se pudo comprobar el límite diario.' }, 500)

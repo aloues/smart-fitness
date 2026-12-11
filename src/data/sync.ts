@@ -241,13 +241,25 @@ export async function signOutAndWipe(confirmLoss: (pending: number) => boolean) 
   await wipeLocal()
 }
 
+/** Cliente suelto, sin guardar sesión: lo que haga otra pestaña con su cuenta no cambia a quién se aplica. */
+const isolated = () => createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sf-suelto' } })
+
+/** La sesión de `uid`, en un cliente suelto. */
+export async function isolatedSession(uid: string) {
+  const { session } = (await cloud!.auth.getSession()).data
+  if (session?.user.id !== uid) throw new Error('La cuenta cambió en otra pestaña. Recarga e inténtalo otra vez.')
+  const client = isolated()
+  const { error } = await client.auth.setSession(session)
+  if (error) throw error
+  return client
+}
+
 /**
  * Borra la cuenta y todo lo que hay en la nube. Pide la contraseña otra vez y el servidor lo comprueba:
  * una sesión abierta en un teléfono ajeno no basta.
- * Usa un cliente aparte: si otra pestaña cambia de cuenta a mitad, se borra la que escribió su contraseña y no la otra.
  */
 export async function deleteAccount(uid: string, email: string, password: string) {
-  const once = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sf-borrar' } })
+  const once = isolated()
   const { data, error } = await once.auth.signInWithPassword({ email, password })
   if (error) throw error
   if (data.user.id !== uid) throw new Error('La cuenta cambió en otra pestaña. Recarga e inténtalo otra vez.')
@@ -256,11 +268,15 @@ export async function deleteAccount(uid: string, email: string, password: string
     await once.auth.signOut({ scope: 'local' }).catch(() => {})
     throw failed
   }
-  const now = await currentUid()
-  const owner = localStorage.getItem(OWNER)
-  if ((now && now !== uid) || (owner && owner !== uid)) return location.reload() // lo de este dispositivo es de otra persona
-  await cloud!.auth.signOut({ scope: 'local' }).catch(() => {}) // la cuenta ya no existe
-  await wipeLocal()
+  const clean = async () => {
+    const now = await currentUid()
+    const owner = localStorage.getItem(OWNER)
+    if ((now && now !== uid) || (owner && owner !== uid)) return location.reload() // lo de este dispositivo es de otra persona
+    await cloud!.auth.signOut({ scope: 'local' }).catch(() => {}) // la cuenta ya no existe
+    await wipeLocal()
+  }
+  // El mismo turno que la sincronización: otra pestaña no puede vincular su cuenta a mitad de la limpieza.
+  await (navigator.locks ? navigator.locks.request('sf-sync', clean) : clean())
 }
 
 /**
@@ -268,12 +284,13 @@ export async function deleteAccount(uid: string, email: string, password: string
  * puede llevarse sus datos sin que nada se guarde en este dispositivo.
  */
 export async function exportMine() {
-  const out = { ...(await exportAll()), aceptaciones: consentLog() } as Record<string, unknown>
+  const [copy, waiting] = await db.transaction('r', [...SYNCED, db.outbox], async () => [await exportAll(), new Set(await db.outbox.toCollection().primaryKeys())] as const)
+  const out = { ...copy, aceptaciones: consentLog() } as Record<string, unknown>
   const uid = cloud && (await currentUid())
   if (uid)
     await pull(uid, '1970-01-01T00:00:00Z', async (rows) => {
       for (const r of rows) {
-        if (!SYNCED.includes(r.tbl) || (await db.outbox.get(`${r.tbl}|${r.id}`))) continue
+        if (!SYNCED.includes(r.tbl) || waiting.has(`${r.tbl}|${r.id}`)) continue
         const pk = table(r.tbl).schema.primKey.keyPath as string
         const rest = (out[r.tbl] as Record<string, unknown>[]).filter((x) => x[pk] !== r.id)
         out[r.tbl] = r.data == null ? rest : [...rest, r.data]

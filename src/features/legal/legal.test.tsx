@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { CONSENTS, consentLog, hasAccepted, hasConsent, recordConsent, syncConsents } from '../../data/consent'
+import { CONSENTS, consentLog, hasAccepted, hasConsent, recordConsent, syncConsents, VERSIONS } from '../../data/consent'
 import { db } from '../../data/db'
 import { LEGAL } from './docs'
+import analyzeMeal from '../../../supabase/functions/analyze-meal/index.ts?raw'
 
 vi.mock('./responsable', () => ({ RESPONSABLE: { nombre: 'Nombre', domicilio: 'Domicilio', correo: 'correo@ejemplo.com', bancoDeDatos: null } }))
 
@@ -86,6 +87,24 @@ it('retirar la IA en un teléfono vale en el otro, aunque su reloj esté adelant
   expect(hasConsent('ia', 'ana')).toBe(true)
   await syncConsents(s.client, 'ana')
   expect(hasConsent('ia', 'ana')).toBe(false)
+})
+
+it('un «sí» a la IA guardado sin conexión no revive un permiso retirado después en otro teléfono', async () => {
+  const s = server()
+  recordConsent(['ia'], 'a', 'ana')
+  await syncConsents(s.client, 'ana')
+  recordConsent(['ia'], 'sin conexión', 'ana')
+  s.rows.push({ id: 'otro', doc: 'ia', version: LEGAL.terminos.version, action: 'retira', how: 'b', accepted_at: '2020-01-01T00:00:00Z', user_id: 'ana' })
+  await syncConsents(s.client, 'ana')
+  expect(hasConsent('ia', 'ana')).toBe(false)
+  expect(s.rows).toHaveLength(2)
+  recordConsent(['ia'], 'otra vez', 'ana')
+  await syncConsents(s.client, 'ana')
+  expect(hasConsent('ia', 'ana')).toBe(true)
+})
+
+it('la función del servidor exige la misma versión del permiso de IA que la app', () => {
+  expect(analyzeMeal).toContain(`IA_VERSION = '${VERSIONS.ia}'`)
 })
 
 // Cada aceptación guarda la versión: si el texto cambia sin cambiar la fecha, ya no se sabría qué se aceptó.

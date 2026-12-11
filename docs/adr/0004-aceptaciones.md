@@ -10,7 +10,7 @@ Fecha: 2026-12-11. Estado: aceptada; la migración todavía no está aplicada.
 - Cada aceptación es una fila nueva: documento, versión, acción, forma, hora del teléfono y hora del servidor. Ni la app ni la persona pueden cambiarla o borrarla; retirar un permiso es otra fila.
 - Cada documento tiene una versión con fecha. Una prueba falla si cambia el texto, para que no se olvide subir la versión. Al subirla, la app vuelve a preguntar.
 - Cada aceptación lleva su cuenta. La de otra persona, la de un acceso fallido o la de quien usaba el dispositivo sin cuenta no sirven: al entrar se vuelve a marcar.
-- Sin aceptación vigente la app no sincroniza, y la base rechaza guardar datos de una cuenta que nunca aceptó. Leer lo propio sí se permite: quien no acepta puede llevarse sus datos.
+- Sin aceptación vigente la app no sincroniza, y la base rechaza guardar datos de una cuenta que nunca aceptó. Leer lo propio sí se permite: quien ya tiene cuenta puede entrar sin marcar las casillas, y la app solo le deja aceptar, descargar sus datos o borrar la cuenta.
 - El permiso de IA se comprueba en el servidor antes de enviar a Google. Retirarlo en un dispositivo vale en todos.
 
 **Consecuencias.**

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { X } from 'lucide-react'
+import { exportAll } from '../../data/db'
 import { consentLog, recordConsent } from '../../data/consent'
 import { cloud, exportMine, syncNow, wipeLocal } from '../../data/sync'
 import { DeleteAccount } from '../Account'
@@ -61,19 +62,19 @@ export function LegalLink({ id, children }: { id: LegalId; children?: ReactNode 
 }
 
 /** Las dos casillas, separadas y sin marcar de antemano, cada una con su documento al lado. */
-export function ConsentBoxes({ value, onChange }: { value: [boolean, boolean]; onChange: (v: [boolean, boolean]) => void }) {
+export function ConsentBoxes({ value, onChange, optional }: { value: [boolean, boolean]; onChange: (v: [boolean, boolean]) => void; optional?: boolean }) {
   return (
     <fieldset className="consent">
       <legend className="sr-only">Aceptación de documentos</legend>
       <div>
         <label className="casilla">
-          <input type="checkbox" required checked={value[0]} onChange={(e) => onChange([e.target.checked, value[1]])} /> Acepto los términos y condiciones
+          <input type="checkbox" required={!optional} checked={value[0]} onChange={(e) => onChange([e.target.checked, value[1]])} /> Acepto los términos y condiciones
         </label>
         <LegalLink id="terminos">Leer términos</LegalLink>
       </div>
       <div>
         <label className="casilla">
-          <input type="checkbox" required checked={value[1]} onChange={(e) => onChange([value[0], e.target.checked])} /> Acepto la política de privacidad, incluido el uso de mis datos de salud
+          <input type="checkbox" required={!optional} checked={value[1]} onChange={(e) => onChange([value[0], e.target.checked])} /> Acepto la política de privacidad, incluido el uso de mis datos de salud
         </label>
         <LegalLink id="privacidad">Leer política</LegalLink>
       </div>
@@ -84,6 +85,7 @@ export function ConsentBoxes({ value, onChange }: { value: [boolean, boolean]; o
 /** Para quien ya usaba la app o no pasa por el formulario de cuenta: nadie registra datos sin haber aceptado. */
 export function ConsentGate({ uid, email }: { uid?: string; email?: string }) {
   const [boxes, setBoxes] = useState<[boolean, boolean]>([false, false])
+  const save = (all: object) => download(`smart-fitness-${localDate()}.json`, JSON.stringify({ aceptaciones: consentLog(), ...all }, null, 2), 'application/json')
   const before = consentLog().some((r) => r.doc === 'terminos' && r.uid === uid)
   return (
     <main className="shell">
@@ -100,7 +102,7 @@ export function ConsentGate({ uid, email }: { uid?: string; email?: string }) {
           <summary>No quiero aceptar</summary>
           <p className="muted small">Puedes llevarte lo que ya registraste y salir. No hace falta aceptar nada para borrar tus datos.</p>
           <div className="actions">
-            <button type="button" className="btn" onClick={() => void exportMine().then((all) => download(`smart-fitness-${localDate()}.json`, JSON.stringify(all, null, 2), 'application/json'), () => alert('No se pudo leer tu copia de la nube. Revisa tu conexión e inténtalo otra vez.'))}>
+            <button type="button" className="btn" onClick={() => void exportMine().then(save, async () => confirm('No se pudo leer tu copia de la nube. ¿Descargar solo lo que hay en este dispositivo?') && save(await exportAll()))}>
               Descargar mis datos
             </button>
             <button

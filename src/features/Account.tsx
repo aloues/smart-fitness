@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { useSession } from './useSession'
 import { setAiConsent } from '../data/ai'
 import { hasConsent, recordConsent, useConsentLog, VERSIONS } from '../data/consent'
 import { ConsentBoxes, LegalLink } from './legal/Legal'
-import { cloud, deleteAccount, onSyncState, pendingCount, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
+import { cloud, deleteAccount, isolatedSession, onSyncState, pendingCount, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
 
 function useSyncState() {
   const [s, set] = useState<SyncState>(syncState)
@@ -52,7 +53,7 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
     setBusy(false)
     if (error) return setMsg({ error: say(error) })
     // Se anota solo cuando ya se sabe de qué cuenta es: si el acceso falla, no queda a nombre de nadie.
-    recordConsent(['terminos', 'privacidad'], mode === 'crear' ? 'casillas al crear la cuenta' : 'casillas al iniciar sesión', data.user?.id)
+    if (ready) recordConsent(['terminos', 'privacidad'], mode === 'crear' ? 'casillas al crear la cuenta' : 'casillas al iniciar sesión', data.user?.id)
     void syncNow()
     if (mode === 'crear' && !data.session) setMsg({ info: `Te enviamos un correo a ${email}. Abre el enlace para confirmar y luego inicia sesión aquí.` })
   }
@@ -90,7 +91,8 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
           Mínimo {MIN} caracteres. Que no sea la de otro sitio.
         </p>
       )}
-      {mode !== 'olvide' && <ConsentBoxes value={boxes} onChange={setBoxes} />}
+      {mode !== 'olvide' && <ConsentBoxes value={boxes} onChange={setBoxes} optional={mode === 'entrar'} />}
+      {mode === 'entrar' && <p className="muted small">Si no aceptas, igual puedes entrar para descargar tus datos o borrar tu cuenta.</p>}
       {msg.error && (
         <p className="error" role="alert">
           {msg.error}
@@ -101,7 +103,7 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
           {msg.info}
         </p>
       )}
-      <button className="btn primary block" disabled={busy || (mode !== 'olvide' && !ready)}>
+      <button className="btn primary block" disabled={busy || (mode === 'crear' && !ready)}>
         {busy ? 'Un momento…' : mode === 'crear' ? 'Crear cuenta' : mode === 'entrar' ? 'Iniciar sesión' : 'Enviarme el enlace'}
       </button>
       {mode === 'entrar' && (
@@ -119,30 +121,36 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
 }
 
 /** Contraseña nueva tras abrir el enlace del correo. */
-export function NewPassword({ onDone }: { onDone: () => void }) {
+export function NewPassword({ uid, onDone }: { uid: string; onDone: () => void }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState<SupabaseClient | null>(null) // la contraseña ya cambió; falta cerrar las otras sesiones
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError('')
-    if (!saved) {
-      const { error } = await cloud!.auth.updateUser({ password })
-      if (error) return (setBusy(false), setError(say(error)))
-      setSaved(true)
+    try {
+      const client = saved ?? (await isolatedSession(uid))
+      if (!saved) {
+        const { error } = await client.auth.updateUser({ password })
+        if (error) throw error
+        setSaved(client)
+      }
+      const { error } = await client.auth.signOut({ scope: 'others' }) // quien tuviera la contraseña anterior queda fuera
+      if (error) return setError('Tu contraseña ya cambió, pero no se pudo cerrar la sesión en tus otros dispositivos.')
+      onDone()
+    } catch (err) {
+      setError(say(err))
+    } finally {
+      setBusy(false)
     }
-    const { error } = await cloud!.auth.signOut({ scope: 'others' }) // quien tuviera la contraseña anterior queda fuera
-    setBusy(false)
-    if (error) return setError('Tu contraseña ya cambió, pero no se pudo cerrar la sesión en tus otros dispositivos.')
-    onDone()
   }
   return (
     <form className="card" onSubmit={submit}>
       <label className="field">
         Contraseña nueva
-        <input type="password" autoComplete="new-password" required minLength={MIN} disabled={saved} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="np-hint" />
+        <input type="password" autoComplete="new-password" required minLength={MIN} disabled={!!saved} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="np-hint" />
       </label>
       <p id="np-hint" className="muted small">
         Mínimo {MIN} caracteres. Se cerrará la sesión en tus otros dispositivos; puede tardar hasta una hora.

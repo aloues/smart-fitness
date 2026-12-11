@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       # Los documentos legales deben nombrar a un responsable real antes de publicarse (Ley 29733, art. 18).
       - run: |
-          ! grep -n "POR COMPLETAR" src/features/legal/responsable.ts
+          if grep -n "POR COMPLETAR" src/features/legal/responsable.ts; then exit 1; fi
           test "$(grep -cE "^  (nombre|domicilio|correo): '[^']{6,}'" src/features/legal/responsable.ts)" = 3
       - run: npm ci
       # Solo lo que llega al navegador; lo de desarrollo lo avisa Dependabot.

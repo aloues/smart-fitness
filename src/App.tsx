@@ -55,7 +55,7 @@ export default function App() {
         <main className="shell">
           <div className="onboarding">
             <h1>Elige una contraseña nueva</h1>
-            <NewPassword onDone={endRecovery} />
+            <NewPassword uid={session.user.id} onDone={endRecovery} />
           </div>
         </main>
       ) : locked ? (

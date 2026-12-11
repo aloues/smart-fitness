@@ -28,6 +28,8 @@ Las dos ramas esperan permiso del dueño. `s6/legal-seguridad` contiene a `s5/pl
 - Recuperar la contraseña, borrar la cuenta y retirar el permiso de IA.
 - [Documento de seguridad](security/SEGURIDAD.md) y [leyes del Perú](legal/CUMPLIMIENTO_PERU.md), con lo que falta.
 
+Comprobado: 119 pruebas, e2e en Chromium y WebKit, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó en 2 rondas; los arreglos de la última no tuvieron otra revisión.
+
 **Para publicar, en este orden:** datos del responsable en `src/features/legal/responsable.ts` (la CI lo exige) → migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
 
 **Sin probar:** iPhone físico, dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
