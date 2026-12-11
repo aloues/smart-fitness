@@ -16,7 +16,6 @@ export function Share({ card }: { card: Card }) {
   async function open() {
     sheet.current?.showModal()
     setError('')
-    setImage(null)
     const mine = ++turn.current
     try {
       const file = new File([await shareCard(card)], 'entreno.png', { type: 'image/png' })
@@ -39,7 +38,7 @@ export function Share({ card }: { card: Card }) {
       <button className="btn" onClick={() => void open()}>
         <Share2 size={18} aria-hidden /> Compartir
       </button>
-      <dialog ref={sheet} className="hoja" aria-labelledby="compartir-t" onClick={(e) => e.target === e.currentTarget && sheet.current?.close()}>
+      <dialog ref={sheet} className="hoja" aria-labelledby="compartir-t" onClose={() => (turn.current++, setImage(null))} onClick={(e) => e.target === e.currentTarget && sheet.current?.close()}>
         <div className="hoja-cab">
           <h2 id="compartir-t">Tu entreno en una imagen</h2>
           <button className="icon-btn lleno" aria-label="Cerrar" onClick={() => sheet.current?.close()}>

@@ -379,7 +379,7 @@ function RestPanel({ session, total, then, sound, children }: { session: Session
         <button aria-label="Quitar 30 segundos" onClick={() => void shiftRest(session.id, -30_000)}>
           −30 s
         </button>
-        <button aria-label={paused ? 'Reanudar descanso' : 'Pausar descanso'} onClick={() => void toggleRest(session.id)}>
+        <button aria-label={paused ? 'Reanudar descanso' : 'Pausar descanso'} onClick={() => (readyBell(), void toggleRest(session.id))}>
           {paused ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}
         </button>
         <button aria-label="Añadir 30 segundos" onClick={() => void shiftRest(session.id, 30_000)}>

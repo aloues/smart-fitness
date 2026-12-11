@@ -482,15 +482,8 @@ details.dia { display: block; padding-block: 10px; }
 .col:not(:has(i)) { border-bottom: 2px solid var(--border); }
 .meta-linea { position: absolute; left: 0; right: 0; top: calc(149px - var(--meta) * 146px); border-top: 2px dashed var(--fg); z-index: 1; pointer-events: none; }
 
-/* Entrar en un detalle: la pantalla llega desde la derecha y el dibujo viaja hasta su ficha. La base no se mueve. */
+/* «Cargando…» solo se ve si de verdad tarda. */
 [data-carga] { animation: aparece .2s .25s both; }
-.dock { view-transition-name: base; }
-.mov { view-transition-name: dibujo; }
-::view-transition-group(*) { animation-duration: .32s; animation-timing-function: var(--out); }
-::view-transition-old(root) { animation: sale .16s var(--out) both; }
-::view-transition-new(root) { animation: llega .32s var(--out) both; }
-@keyframes sale { to { opacity: 0; transform: translateX(-18px); } }
-@keyframes llega { from { opacity: 0; transform: translateX(36px); } }
 
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 @keyframes aparece { from { opacity: 0; } }

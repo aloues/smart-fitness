@@ -20,8 +20,9 @@ type Work = { exerciseId: string; workSets: WorkSet[]; perSide?: boolean; assist
 /** Kilos movidos en un ejercicio: por lado cuenta los dos lados y la ayuda de una máquina no es carga. */
 export const itemTonnage = (i: Omit<Work, 'exerciseId'>) => (i.assist ? 0 : tonnage(i.workSets) * (i.perSide ? 2 : 1))
 export const totalTonnage = (items: Omit<Work, 'exerciseId'>[]) => items.reduce((a, i) => a + itemTonnage(i), 0)
-/** Para mostrar: null si ninguna serie tiene carga anotada (peso corporal, máquina asistida o peso vacío). No es lo mismo que 0 kg. */
-export const movedKg = (items: Omit<Work, 'exerciseId'>[]) => totalTonnage(items) || null
+/** Para mostrar: null si ninguna serie tiene carga anotada (peso vacío o máquina asistida). No es lo mismo que 0 kg. */
+export const movedKg = (items: Omit<Work, 'exerciseId'>[]) =>
+  items.some((i) => !i.assist && i.workSets.some((w) => counts(w) && w.weightKg != null && w.reps != null)) ? totalTonnage(items) : null
 
 /**
  * Superserie: tras la serie de `cur`, a qué ejercicio del grupo se pasa y si toca descansar.
@@ -57,7 +58,9 @@ export function estimateMin(items: { sets: number; restSec: number; group?: stri
     const later = it.group ? items.slice(i + 1).filter((x) => x.group === it.group).map((x) => x.sets) : []
     return a + it.sets * (it.perSide ? 80 : 40) + Math.max(0, it.sets - Math.max(0, ...later)) * it.restSec + 60
   }, 0)
-  const last = items.at(-1)
+  // El último descanso no se hace: es el de quien cierra la última ronda, que en una superserie desigual no es el último de la lista.
+  const tail = items.at(-1)
+  const last = items.filter((x) => x === tail || (!!tail?.group && x.group === tail.group)).reduce<typeof tail>((a, x) => (a && a.sets > x.sets ? a : x), undefined)
   return Math.round((sec - (last ? last.restSec + 60 : 0)) / 60 / 5) * 5
 }
 

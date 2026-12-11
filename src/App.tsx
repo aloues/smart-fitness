@@ -1,5 +1,5 @@
-import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { HashRouter, Link, Route, Routes } from 'react-router'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { HashRouter, Link, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { Today } from './features/Today'
 import { Nutrition } from './features/Nutrition'
 import { AddFood } from './features/AddFood'
@@ -18,7 +18,6 @@ import { Plan } from './features/Plan'
 import { Onboarding, SKIP_KEY } from './features/Onboarding'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './data/db'
-import { useStage } from './lib/useStage'
 import { AuthForm, NewPassword } from './features/Account'
 import { ConsentGate, LegalPage } from './features/legal/Legal'
 import { hasAccepted, useConsentLog } from './data/consent'
@@ -29,6 +28,7 @@ const AUTH_SKIP = 'sf-auth'
 
 // Pantallas de una sola tarea: ocupan todo, sin pestañas.
 const FOCUS = ['/nutricion/agregar', '/entrenar/sesion']
+const TABS = ['/', '/nutricion', '/entrenar', '/agenda', '/progreso']
 
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
@@ -107,15 +107,24 @@ export default function App() {
 }
 
 function Screens() {
-  const stage = useStage()
-  const { pathname } = stage
+  const { pathname } = useLocation()
+  const push = useNavigationType() === 'PUSH'
+  const page = useRef<HTMLElement>(null)
   const focus = FOCUS.includes(pathname)
   // Con HashRouter el desplazamiento se queda donde estaba la pantalla anterior.
-  useLayoutEffect(() => void (document.documentElement.scrollTop = 0), [pathname])
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+    // Entrar en un detalle llega desde la derecha. Las pestañas cambian al instante y «atrás» no se anima: el gesto de iOS ya se mueve.
+    // Sin startViewTransition: WebKit 27.2 se cierra al usarlo con la lista de ejercicios.
+    if (!page.current?.animate || !push || TABS.includes(pathname) || FOCUS.includes(pathname) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    page.current.animate([{ opacity: 0, transform: 'translateX(28px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' })
+    // Solo al cambiar de pantalla, no cuando cambia el tipo de navegación.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
   return (
     <div className={focus ? 'shell foco' : 'shell'}>
-      <main>
-        <Routes location={stage}>
+      <main ref={page}>
+        <Routes>
           <Route path="/" element={<Today />} />
           <Route path="/nutricion" element={<Nutrition />} />
           <Route path="/nutricion/agregar" element={<AddFood />} />

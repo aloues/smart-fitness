@@ -63,6 +63,7 @@ test('entreno completo: la imagen para compartir se crea y se guarda, y el tema 
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Entrenar' }).click()
   await page.getByRole('button', { name: /libre/i }).click()
   await page.getByRole('button', { name: 'Añadir ejercicio' }).click()
+  await page.getByRole('searchbox').or(page.getByPlaceholder('Buscar ejercicio')).first().fill('sentadilla')
   await page.getByRole('button', { name: /^Sentadilla/ }).first().click()
   await page.getByLabel('Peso serie 1 (kg)').fill('80')
   await page.getByLabel('Repeticiones serie 1').fill('8')
@@ -77,6 +78,14 @@ test('entreno completo: la imagen para compartir se crea y se guarda, y el tema 
   await page.getByRole('button', { name: 'Guardar' }).click()
   await (await file).saveAs(`.playwright-mcp/e2e-shots/tarjeta-${info.project.name}.png`)
   await page.getByRole('button', { name: 'Cerrar' }).click()
+
+  // Lista → ficha → atrás: con transiciones nativas, WebKit se cerraba aquí
+  await page.getByRole('link', { name: 'Listo' }).click()
+  await page.getByRole('link', { name: 'Ejercicios' }).click()
+  await page.locator('main .ejs a').nth(3).click()
+  await expect(page.getByRole('heading', { name: 'Qué trabaja' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByPlaceholder('Buscar ejercicio')).toBeVisible()
 
   await page.goto('./#/ajustes')
   const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)

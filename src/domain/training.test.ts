@@ -110,11 +110,13 @@ it('duración estimada: cuenta series, descansos y lados; la superserie descansa
   expect(estimateMin([{ ...it3, group: 'a' }, { ...it3, group: 'a' }, it3])).toBeLessThan(25)
   // 5 series con 1 de pareja: descansa en cada una de las 5 rondas, como la sesión
   expect(estimateMin([{ sets: 5, restSec: 180, group: 'a' }, { sets: 1, restSec: 180, group: 'a' }])).toBe(15)
+  expect(estimateMin([{ sets: 3, restSec: 300, group: 'a' }, { sets: 1, restSec: 60, group: 'a' }])).toBe(10)
   expect(estimateMin([{ ...it3, sets: 5, perSide: true }])).toBeGreaterThan(estimateMin([{ ...it3, sets: 5 }]))
 })
 
 it('sin carga anotada los kilos movidos son desconocidos, no cero', () => {
   expect(movedKg([{ workSets: [set(null, 10)] }])).toBeNull()
   expect(movedKg([{ workSets: [set(40, 10)], assist: true }])).toBeNull()
+  expect(movedKg([{ workSets: [set(0, 10)] }])).toBe(0)
   expect(movedKg([{ workSets: [set(40, 10), set(null, 8)] }])).toBe(400)
 })

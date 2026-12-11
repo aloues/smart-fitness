@@ -23,7 +23,7 @@ El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supab
 - Durante el entreno: la pantalla no se apaga, suena un aviso al acabar el descanso (se puede quitar en Ajustes) y cada ejercicio guarda una nota.
 - Al terminar: imagen del entreno para guardar o compartir. Se crea en el teléfono.
 - Gráfica de avance por ejercicio (peso, máximo estimado o kilos movidos), semana de calorías por macro y duración de cada rutina.
-- Tema claro, oscuro o automático, y transición al abrir una ficha.
+- Tema claro, oscuro o automático, y entrada suave al abrir un detalle.
 - Dibujo, indicaciones y músculos en los 60 ejercicios; buscador sin tildes con filtros por músculo y equipo ([ADR 0005](adr/0005-dibujos-de-ejercicios.md)).
 - «El plato del día» en Hoy y Nutrición; agua en vasos.
 - Rutina plegable, agenda con una acción a la vista e historial de ejercicio en filas.
@@ -40,7 +40,7 @@ Comprobado: 137 pruebas, e2e en Chromium y WebKit, capturas en claro y oscuro de
 
 **Para publicar, en este orden:** migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
 
-**Sin probar:** iPhone físico (también el sonido, la pantalla encendida, compartir la imagen y la transición), dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
+**Sin probar:** iPhone físico (también el sonido, la pantalla encendida, y compartir la imagen), dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
 
 S5, ya publicado (86 pruebas, e2e en Chromium y WebKit, 2 rondas de Codex):
 
