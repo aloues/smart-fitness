@@ -254,7 +254,7 @@ export function AccountCard() {
         <button
           className="btn"
           onClick={() =>
-            void signOutAndWipe((n) => confirm(`Hay ${n} cambios que no se pudieron subir y se perderán. ¿Cerrar sesión igual?`)).catch(() =>
+            void signOutAndWipe((n, photos) => confirm(`${n ? `Hay ${n} cambios que no se pudieron subir y se perderán. ` : ''}${photos ? `Se borrarán tus fotos de progreso (${photos}): solo están en este dispositivo. ` : ''}¿Cerrar sesión igual?`)).catch(() =>
               alert('No se pudo cerrar la sesión. Inténtalo de nuevo.'),
             )
           }
@@ -262,7 +262,7 @@ export function AccountCard() {
           Cerrar sesión
         </button>
       </div>
-      <p className="muted small">Al cerrar sesión se sube lo pendiente y se borran los datos de este dispositivo; vuelven al entrar.</p>
+      <p className="muted small">Al cerrar sesión se sube lo pendiente y se borran los datos de este dispositivo; vuelven al entrar. Las fotos de progreso no vuelven: no están en la nube.</p>
     </section>
   )
 }

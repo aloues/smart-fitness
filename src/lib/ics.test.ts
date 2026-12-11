@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { weekday } from '../domain/schedule'
-import { localDate } from './dates'
+import { localDate, shiftDate } from './dates'
 import { fromIcs, toIcs } from './ics'
 
 it('exporta evento semanal con RRULE, EXDATE y texto escapado', () => {
@@ -90,4 +90,13 @@ it('un día movido al pasado también se quita de la serie, y una serie corta de
   expect(r.events).toHaveLength(1)
   expect(r.events[0].overrides).toEqual({ '2026-12-14': { status: 'omitido' } })
   expect(r.skipped.map((s) => s.title)).toEqual(['b']) // allí el horario cambia el 4 de abril de 2027
+})
+
+it('con aviso, cada evento con hora lleva su alarma y la propia app lo vuelve a leer bien', async () => {
+  const day = shiftDate(localDate(), 1)
+  const ev = { id: 'a', title: 'Cena', type: 'comida' as const, startDate: day, start: '20:00', end: '20:30', weekdays: [], until: null, routineId: null, mealType: null, overrides: {}, createdAt: '' }
+  const ics = toIcs([ev, { ...ev, id: 'b', allDay: true }], new Date(), 10)
+  expect(ics.match(/BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Cena\r\nTRIGGER:-PT10M\r\nEND:VALARM/g)).toHaveLength(1)
+  expect(toIcs([ev])).not.toContain('VALARM')
+  expect((await fromIcs(ics)).events.map((e) => [e.title, e.start, e.end])).toContainEqual(['Cena', '20:00', '20:30'])
 })

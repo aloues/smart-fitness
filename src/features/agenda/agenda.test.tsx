@@ -100,3 +100,21 @@ it('reimportar con un día movido omite el original en la serie que ya estaba', 
   await u.click(screen.getByRole('button', { name: 'Deshacer' }))
   await vi.waitFor(async () => expect((await db.events.toArray()).map((e) => e.overrides)).toEqual([{}]))
 })
+
+it('vista de mes: semanas completas, eventos por día y cambio de mes sin saltarse los cortos', async () => {
+  const u = userEvent.setup()
+  await db.events.add({ id: 'g', title: 'Gym', type: 'gym', startDate: '2026-01-05', start: '18:00', end: '19:00', weekdays: [0], until: null, routineId: null, mealType: null, overrides: {}, createdAt: '' })
+  window.location.hash = '#/agenda?fecha=2026-01-31'
+  render(<App />)
+  await u.click(await screen.findByRole('button', { name: 'Mes' }))
+  const days = () => within(screen.getByRole('navigation', { name: 'Días del mes' })).getAllByRole('button')
+  expect(days()).toHaveLength(35) // del lunes 29 de diciembre al domingo 1 de febrero
+  expect(await screen.findByRole('button', { name: /12 de enero, 1 eventos/ })).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Mes siguiente' }))
+  expect(await screen.findByRole('heading', { name: 'febrero de 2026' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /28 de febrero/ })).toHaveAttribute('aria-current', 'date')
+  await u.click(screen.getByRole('button', { name: /lunes, 9 de febrero/ }))
+  expect(await within(await screen.findByRole('region', { name: 'Eventos del día' })).findByText('Gym')).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Semana' }))
+  expect(within(screen.getByRole('navigation', { name: 'Días de la semana' })).getAllByRole('button')).toHaveLength(7)
+})

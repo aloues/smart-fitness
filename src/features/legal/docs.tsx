@@ -168,6 +168,9 @@ function Cookies() {
           <b>Tus registros</b> (base de datos local): comidas, entrenamientos, peso, agenda, metas y preferencias. Permiten usar la app sin internet.
         </li>
         <li>
+          <b>Tus fotos de progreso</b>, si añades alguna: se quedan en este dispositivo y no se envían a ningún sitio. Se borran al cerrar sesión.
+        </li>
+        <li>
           <b>Tu sesión</b>, si tienes cuenta: evita pedirte la contraseña cada vez.
         </li>
         <li>

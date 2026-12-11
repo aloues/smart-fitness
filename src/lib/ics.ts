@@ -10,10 +10,11 @@ const dt = (date: string, hhmm: string) => `${day(date)}T${hhmm.replace(':', '')
 
 /**
  * Exporta eventos propios a iCalendar (RFC 5545). Solo título y tipo: nada sensible.
+ * Con `alarmMin`, cada evento con hora lleva un aviso: suena desde el calendario del teléfono aunque la app esté cerrada.
  * shortcut: horas "flotantes" (hora local del dispositivo que importa) y los cambios de hora de un solo día
  * no se exportan (solo los omitidos, como EXDATE); usar TZID/RECURRENCE-ID si se comparte entre zonas.
  */
-export function toIcs(events: CalendarEvent[], now = new Date()) {
+export function toIcs(events: CalendarEvent[], now = new Date(), alarmMin: number | null = null) {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Smart Fitness//ES', 'CALSCALE:GREGORIAN']
   for (const ev of events) {
@@ -24,6 +25,7 @@ export function toIcs(events: CalendarEvent[], now = new Date()) {
       const skipped = Object.entries(ev.overrides).filter(([, o]) => o.status === 'omitido')
       for (const [date] of skipped) lines.push(ev.allDay ? `EXDATE;VALUE=DATE:${day(date)}` : `EXDATE:${dt(date, ev.start)}`)
     }
+    if (alarmMin != null && !ev.allDay) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(ev.title)}`, `TRIGGER:-PT${alarmMin}M`, 'END:VALARM')
     lines.push('END:VEVENT')
   }
   lines.push('END:VCALENDAR')

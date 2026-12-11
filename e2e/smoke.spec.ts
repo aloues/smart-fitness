@@ -171,3 +171,46 @@ test('código de barras: lee la foto con el lector real y llega a la revisión d
   await page.screenshot({ path: `.playwright-mcp/e2e-shots/producto-${info.project.name}.png`, fullPage: true })
   expect(asked).toHaveLength(1) // solo el número, solo a Open Food Facts
 })
+
+test('fotos de progreso, rutinas a medida y vista de mes en un navegador real', async ({ page }, info) => {
+  const blocked: string[] = []
+  page.on('console', (m) => /Content.Security.Policy|Refused to/i.test(m.text()) && blocked.push(m.text()))
+  await page.goto('./')
+  await accept(page)
+  await page.getByRole('button', { name: 'Omitir' }).click()
+  await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
+
+  await page.goto('./#/progreso/fotos')
+  await page.getByLabel('Elegir o tomar foto').setInputFiles('public/icon-512.png')
+  const photo = page.getByRole('img', { name: /^Foto: frente/ })
+  const width = () => photo.evaluate(async (i: HTMLImageElement) => (await i.decode(), i.naturalWidth))
+  await expect(photo).toBeVisible()
+  expect(await width()).toBe(512)
+  // Deshacer devuelve la misma imagen, y sigue ahí al recargar
+  await page.getByRole('button', { name: /^Eliminar la foto/ }).click()
+  await expect(photo).toBeHidden()
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(photo).toBeVisible()
+  await page.reload()
+  await expect(photo).toBeVisible()
+  expect(await width()).toBe(512)
+  await noHorizontalScroll(page)
+
+  await page.goto('./#/entrenar/importar')
+  await expect(page.getByRole('heading', { name: 'Traer entrenos' })).toBeVisible()
+  await noHorizontalScroll(page)
+
+  await page.goto('./#/entrenar/medida')
+  await page.getByLabel('Días por semana').selectOption('5')
+  await page.getByLabel('Ponerlas también en mi agenda').check()
+  await noHorizontalScroll(page)
+  await page.getByRole('button', { name: 'Añadir las 5 rutinas' }).click()
+  await expect(page.getByRole('button', { name: /^Iniciar / })).toHaveCount(5)
+
+  await page.goto('./#/agenda')
+  await page.getByRole('button', { name: 'Mes', exact: true }).click()
+  await expect(page.getByRole('navigation', { name: 'Días del mes' }).getByRole('button', { name: /, 1 eventos/ }).first()).toBeVisible()
+  await noHorizontalScroll(page)
+  await page.screenshot({ path: `.playwright-mcp/e2e-shots/mes-${info.project.name}.png`, fullPage: true })
+  expect(blocked).toEqual([])
+})

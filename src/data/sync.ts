@@ -229,14 +229,16 @@ export async function upload(uid: string, client = cloud!) {
 
 /**
  * Cierra la sesión solo en este dispositivo y borra sus datos locales (ya están en la nube),
- * para que la siguiente persona no vea ni suba datos ajenos. Devuelve los cambios que no se pudieron subir.
+ * para que la siguiente persona no vea ni suba datos ajenos. Pregunta antes si algo se perdería:
+ * cambios que no se pudieron subir o fotos de progreso, que no están en la nube.
  */
-export async function signOutAndWipe(confirmLoss: (pending: number) => boolean) {
+export async function signOutAndWipe(confirmLoss: (pending: number, photos: number) => boolean) {
   if (!cloud) return
   await syncNow()
   const uid = await currentUid()
   const pending = (await pendingCount()) + (uid ? unsentConsents(uid).length : 0)
-  if (pending && !confirmLoss(pending)) return
+  const photos = await db.photos.count()
+  if ((pending || photos) && !confirmLoss(pending, photos)) return
   await cloud.auth.signOut({ scope: 'local' })
   await wipeLocal()
 }
