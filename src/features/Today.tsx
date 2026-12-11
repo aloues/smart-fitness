@@ -2,8 +2,9 @@ import type { CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { GlassWater, Minus, User } from 'lucide-react'
+import { DayPlate } from '../components/DayPlate'
 import { fmt, MACRO_UI } from '../components/Plate'
-import { db, type Goal } from '../data/db'
+import { db } from '../data/db'
 import { nextUp, proteinIdea } from '../domain/day'
 import { progress, type MacroKey, type Total } from '../domain/nutrition'
 import { toMin } from '../domain/schedule'
@@ -24,13 +25,12 @@ export function Today() {
   const plan = useDayLine(date, day?.items, nowMin)
   const history = useLiveQuery(() => db.mealItems.where('localDate').between(shiftDate(today, -45), today, true, true).toArray(), [today])
   const start = useStart()
-  if (!day || !plan) return <p className="muted">Cargando…</p>
+  if (!day || !plan) return <p className="muted" data-carga>Cargando…</p>
 
   const { totals, goal } = day
-  const kcal = progress(goal?.kcal, totals.kcal.value)
   const next = nowMin != null && !plan.active ? nextUp(plan.line, nowMin) : undefined
   const missing = progress(goal?.protein_g, totals.protein_g.value)?.remaining ?? 0
-  const item = nowMin != null && history ? proteinIdea(missing, kcal?.remaining ?? null, history) : null
+  const item = nowMin != null && history ? proteinIdea(missing, progress(goal?.kcal, totals.kcal.value)?.remaining ?? null, history) : null
   const wait = next && nowMin != null ? toMin(next.time) - nowMin : 0
 
   return (
@@ -60,17 +60,15 @@ export function Today() {
       )}
 
       <section aria-label="Resumen del día" className="resumen">
-        <b className="ancho kcal">{fmt(kcal ? kcal.excess || kcal.remaining : totals.kcal.value)}</b>
-        <p>
-          {kcal ? (kcal.excess ? 'kcal por encima de la meta' : 'kcal restantes') : 'kcal consumidas, sin meta'}
-          {kcal && <span className="muted">{` de ${fmt(goal!.kcal!)}`}</span>}
-        </p>
-        <DayBar totals={totals} goal={goal} water={day.water_ml} />
+        <DayPlate totals={totals} goal={goal} count={day.items.length} />
         <Missing totals={totals} />
         <div className="agua">
-          <p>
-            <b>{fmt(day.water_ml)}</b> <span className="muted">{goal?.water_ml ? `de ${fmt(goal.water_ml)} ml de agua` : 'ml de agua'}</span>
-          </p>
+          <div>
+            <p>
+              <b>{fmt(day.water_ml)}</b> <span className="muted">{goal?.water_ml ? `de ${fmt(goal.water_ml)} ml de agua` : 'ml de agua'}</span>
+            </p>
+            {!!goal?.water_ml && <Glasses ml={day.water_ml} goal={goal.water_ml} />}
+          </div>
           <button
             className="icon-btn lleno"
             aria-label="Quitar 250 ml de agua"
@@ -113,36 +111,14 @@ export function Today() {
 }
 
 type Totals = Record<MacroKey, Total>
-const HEIGHT = { protein_g: 138, carbs_g: 138, fat_g: 114 }
-
-/** La barra del día: un disco por macro y otro de agua, que se cargan con lo registrado. */
-export function DayBar({ totals, goal, water }: { totals: Totals; goal: Goal | undefined; water: number }) {
-  const cols = [
-    ...MACRO_UI.map((m) => ({ ...m, label: m.key === 'carbs_g' ? 'carbos' : m.name, value: totals[m.key].value, target: goal?.[m.key], h: HEIGHT[m.key], unit: (n: number) => `${fmt(n)} g` })),
-    { key: 'water', name: 'agua', label: 'agua', color: 'var(--vivo)', value: water, target: goal?.water_ml, h: 88, unit: (n: number) => `${(Math.round(n / 50) / 20).toLocaleString('es-PE')} L` },
-  ].map((c) => ({ ...c, p: progress(c.target, c.value) }))
-  return (
-    <>
-      <div className="barra" aria-hidden>
-        {cols.map((c) => (
-          <div key={c.key} className={c.p ? 'disco' : 'disco libre'} style={{ '--c': c.color, '--h': `${c.h}px` } as CSSProperties}>
-            {c.p && <i style={{ '--v': c.p.ratio } as CSSProperties} />}
-          </div>
-        ))}
-      </div>
-      <div className="eti">
-        <span aria-hidden>{cols.some((c) => c.p) ? 'Faltan' : 'Van'}</span>
-        {cols.map((c) => (
-          <p key={c.key}>
-            <b>{c.p ? (c.p.excess ? `+${c.unit(c.p.excess)}` : c.unit(c.p.remaining)) : c.unit(c.value)}</b>
-            {c.label}
-            {!c.p ? ', sin meta' : c.p.excess ? ' de más' : <span className="sr-only"> por completar</span>}
-          </p>
-        ))}
-      </div>
-    </>
-  )
-}
+/** Un vaso de 250 ml por cada parte de la meta (12 como mucho, para que quepan). */
+const Glasses = ({ ml, goal }: { ml: number; goal: number }) => (
+  <div className="vasos" aria-hidden>
+    {Array.from({ length: Math.min(12, Math.ceil(goal / 250)) }, (_, i) => (
+      <i key={i} style={{ '--v': Math.min(1, Math.max(0, ml / 250 - i)) } as CSSProperties} />
+    ))}
+  </div>
+)
 
 /** Lo desconocido se dice: un registro sin dato no cuenta como cero. */
 export function Missing({ totals }: { totals: Totals }) {

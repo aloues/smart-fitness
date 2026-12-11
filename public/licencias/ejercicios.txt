@@ -1,0 +1,24 @@
+DIBUJOS DE LOS EJERCICIOS (carpeta ejercicios/)
+
+Obra original: Everkinetic, https://github.com/everkinetic/data
+Obra ampliada: Workout Guide, © 2026 Bryl Lim, https://github.com/bryllim/workout-guide
+Versión usada: aac599224bb9780305239607ef98540b7e0ce389
+
+Cambios que Workout Guide ya había hecho: añadió ejercicios y cuadros de animación a los de
+Everkinetic, y adaptó 76 primeras posturas (las pasó a imagen, cambió su color y las volvió a
+trazar como vectores de 512 x 512 con fondo transparente). Detalle y fuente de cada dibujo:
+https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/ATTRIBUTION.md
+https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/packages/workout-guide/manifest.json
+
+Licencia: Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/deed.es
+Texto legal: https://creativecommons.org/licenses/by-sa/4.0/legalcode.es
+
+Cambios hechos para Smart Fitness: se eligieron 60 ejercicios y dos posiciones de cada uno, se
+igualó el grosor de las líneas, se rellenó la silueta, se recortó el encuadre y se guardó en WebP.
+Los cambios se hacen con scripts/ejercicios.mjs.
+
+Estos dibujos adaptados se comparten con la misma licencia CC BY-SA 4.0. Puedes copiarlos y
+modificarlos, incluso con fines comerciales, si citas a los autores, enlazas la licencia, indicas
+tus cambios y compartes el resultado con la misma licencia. Los autores no avalan esta app.
+Esta licencia cubre solo los dibujos, no el resto de la aplicación.

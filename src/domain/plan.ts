@@ -64,3 +64,28 @@ export function totals(items: PlanItem[]) {
   for (const { food, grams } of items) for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += (food[k] * grams) / 100
   return t
 }
+
+// ---- Semana y compras ----
+
+type Goal3 = { protein_g: number; carbs_g: number; fat_g: number }
+type MealId = keyof typeof MEAL_SHARE
+/** Cambia de opción cada día para no repetir siempre lo mismo. */
+const dayIndex = (date: string) => Math.floor(Date.parse(date) / 86_400_000)
+
+/** Comida planificada de un día. `pick` es la opción elegida; si lleva algo que la persona no come se pasa a la siguiente. null = ninguna sirve. */
+export function planMeal(meal: MealId, date: string, goal: Goal3, templates: Record<MealId, Slot[][]>, catalog: Record<string, PlanFood>, pick?: number, avoid: string[] = []) {
+  const options = templates[meal]
+  const from = pick ?? dayIndex(date)
+  const v = options.map((_, i) => (from + i) % options.length).find((i) => !options[i].some((s) => avoid.includes(s.food)))
+  if (v === undefined) return null
+  const share = MEAL_SHARE[meal]
+  const items = solveMeal(options[v], catalog, { protein_g: goal.protein_g * share, carbs_g: goal.carbs_g * share, fat_g: goal.fat_g * share })
+  return { v, items, t: totals(items) }
+}
+
+/** Suma lo que se necesita de cada alimento, en gramos. */
+export function shopping(items: PlanItem[]) {
+  const out = new Map<string, PlanItem>()
+  for (const { food, grams } of items) out.set(food.id, { food, grams: (out.get(food.id)?.grams ?? 0) + grams })
+  return [...out.values()]
+}

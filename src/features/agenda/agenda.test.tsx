@@ -38,6 +38,7 @@ it('evento semanal de gym → conflicto → posponer/omitir/deshacer → iniciar
 
   // Omitir y deshacer
   const gymItem = within(day).getByText('Gym pierna').closest('li')!
+  await u.click(within(gymItem as HTMLElement).getByRole('button', { name: 'Más opciones de Gym pierna' }))
   await u.click(within(gymItem as HTMLElement).getByRole('button', { name: 'Omitir' }))
   expect(await within(day).findByText('Omitido')).toBeInTheDocument()
   await u.click(within(day).getByRole('button', { name: 'Deshacer' }))
@@ -60,4 +61,42 @@ it('evento semanal de gym → conflicto → posponer/omitir/deshacer → iniciar
   await screen.findByText('Nada planificado este día.')
   await u.click(await screen.findByRole('button', { name: 'Buscar' }))
   expect(await screen.findByText('06:00–07:00')).toBeInTheDocument()
+})
+
+it('importa un .ics: avisa lo nuevo, lo guarda una sola vez y un día entero no cruza con nada', async () => {
+  const u = userEvent.setup()
+  const today = localDate()
+  const d = today.replace(/-/g, '')
+  const file = () => new File([`BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:f1\nSUMMARY:Feriado\nDTSTART;VALUE=DATE:${d}\nEND:VEVENT\nBEGIN:VEVENT\nUID:f2\nSUMMARY:Dentista\nDTSTART:${d}T100000\nDTEND:${d}T110000\nEND:VEVENT\nEND:VCALENDAR`], 'c.ics', { type: 'text/calendar' })
+  render(<App />)
+  await u.upload(await screen.findByLabelText('Elegir archivo .ics'), file())
+  await screen.findByText('2 eventos nuevos.')
+  expect(await db.events.count()).toBe(0)
+  await u.click(screen.getByRole('button', { name: 'Añadir a mi agenda' }))
+  const day = await screen.findByRole('region', { name: 'Eventos del día' })
+  expect(await within(day).findByText('Todo el día')).toBeInTheDocument()
+  expect(within(day).queryByText('Se cruza con otro evento.')).toBeNull()
+  await u.upload(screen.getByLabelText('Elegir archivo .ics'), file())
+  expect(await screen.findByText('No hay eventos nuevos.')).toBeInTheDocument()
+  expect(await db.events.count()).toBe(2)
+})
+
+it('reimportar con un día movido omite el original en la serie que ya estaba', async () => {
+  const u = userEvent.setup()
+  const serie = 'BEGIN:VEVENT\nUID:s\nSUMMARY:Clase\nDTSTART:20300107T090000\nDTEND:20300107T100000\nRRULE:FREQ=WEEKLY\nEND:VEVENT\n'
+  const moved = 'BEGIN:VEVENT\nUID:s\nRECURRENCE-ID:20300114T090000\nSUMMARY:Clase movida\nDTSTART:20300115T090000\nDTEND:20300115T100000\nEND:VEVENT\n'
+  const up = async (body: string) => {
+    await u.upload(screen.getByLabelText('Elegir archivo .ics'), new File([`BEGIN:VCALENDAR\n${body}END:VCALENDAR`], 'c.ics'))
+    await u.click(await screen.findByRole('button', { name: 'Añadir a mi agenda' }))
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Añadir a mi agenda' })).toBeNull())
+  }
+  render(<App />)
+  await screen.findByLabelText('Elegir archivo .ics')
+  await up(serie)
+  await up(serie + moved)
+  const all = await db.events.toArray()
+  expect(all).toHaveLength(2)
+  expect(all.find((e) => e.title === 'Clase')!.overrides).toEqual({ '2030-01-14': { status: 'omitido' } })
+  await u.click(screen.getByRole('button', { name: 'Deshacer' }))
+  await vi.waitFor(async () => expect((await db.events.toArray()).map((e) => e.overrides)).toEqual([{}]))
 })

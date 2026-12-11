@@ -32,21 +32,22 @@ export function EventForm() {
         }
       : null,
   )
+  const [wasAllDay, setWasAllDay] = useState(false)
   useEffect(() => {
-    if (!isNew) db.events.get(id!).then((e) => setEv(e ?? null))
+    if (!isNew) db.events.get(id!).then((e) => (setEv(e ?? null), setWasAllDay(!!e?.allDay)))
   }, [id, isNew])
 
   if (!ev) return <p className="muted">{isNew ? 'Cargando…' : 'Cargando… (si no aparece, el evento ya no existe)'}</p>
 
   const set = (patch: Partial<CalendarEvent>) => setEv({ ...ev, ...patch })
-  const badTime = toMin(ev.end) <= toMin(ev.start)
+  const badTime = !ev.allDay && toMin(ev.end) <= toMin(ev.start)
   const badUntil = !!ev.until && ev.until < ev.startDate
   const valid = ev.title.trim() && !badTime && !badUntil
 
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    await db.events.put({ ...ev!, title: ev!.title.trim(), until: ev!.weekdays.length ? ev!.until : null })
+    await db.events.put({ ...ev!, title: ev!.title.trim(), ...(ev!.allDay && { start: '00:00', end: '23:59' }), until: ev!.weekdays.length ? ev!.until : null })
     navigate(`/agenda?fecha=${ev!.startDate}`)
   }
 
@@ -103,7 +104,10 @@ export function EventForm() {
           Fecha
           <input type="date" value={ev.startDate} onChange={(e) => e.target.value && set({ startDate: e.target.value })} />
       </label>
-      <div className="grid2">
+      <label className="casilla">
+        <input type="checkbox" checked={!!ev.allDay} onChange={(e) => set(e.target.checked ? { allDay: true } : { allDay: undefined, ...(wasAllDay && { start: '18:00', end: '19:00' }) })} /> Todo el día
+      </label>
+      {!ev.allDay && <div className="grid2">
         <label className="field">
           Inicio
           <input type="time" value={ev.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
@@ -112,7 +116,7 @@ export function EventForm() {
           Fin
           <input type="time" value={ev.end} onChange={(e) => e.target.value && set({ end: e.target.value })} aria-invalid={badTime} />
         </label>
-      </div>
+      </div>}
       {badTime && <p className="error">El fin debe ser después del inicio (mismo día).</p>}
 
       <fieldset className="days">

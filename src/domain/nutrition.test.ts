@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimateTdee, progress, recipePer100, scale, sum } from './nutrition'
+import { estimateTdee, progress, recipePer100, ringParts, scale, sum } from './nutrition'
 
 const ficticio = { kcal: 100, protein_g: 10, carbs_g: 20, fat_g: null }
 
@@ -23,6 +23,27 @@ describe('motor nutricional', () => {
   it('N3: un dato faltante queda desconocido, no cero', () => {
     expect(scale(ficticio, 150).fat_g).toBeNull()
     expect(sum([scale(ficticio, 100), { ...ficticio, fat_g: 5 }]).fat_g).toEqual({ value: 5, missing: 1 })
+  })
+
+  it('aro del día: se llena según la meta y se reparte por la energía de cada macro', () => {
+    const t = sum([{ kcal: 1000, protein_g: 100, carbs_g: 100, fat_g: 200 / 9 }])
+    const r = ringParts(t, 2000)
+    expect(r.fill).toBe(0.5)
+    expect(r.macros.map((m) => +m.len.toFixed(3))).toEqual([0.2, 0.2, 0.1])
+    expect(r.macros.map((m) => +m.at.toFixed(3))).toEqual([0, 0.2, 0.4])
+    expect(ringParts(t).fill).toBe(1) // sin meta, el aro es lo comido
+    expect(ringParts(t, 800).fill).toBe(1) // pasarse no da más de una vuelta
+    expect(ringParts(sum([]), 2000)).toMatchObject({ fill: 0, macros: [{ len: 0 }, { len: 0 }, { len: 0 }] })
+  })
+
+  it('aro del día: la energía sin macro conocido no se reparte entre los demás', () => {
+    const r = ringParts(sum([{ kcal: 1000, protein_g: 50, carbs_g: null, fat_g: null }]), 2000)
+    expect(r.fill).toBe(0.5)
+    expect(r.macros[0].len).toBeCloseTo(0.1)
+    expect(r.unknown.len).toBeCloseTo(0.4)
+    // Sin energía anotada, el aro no avanza hacia la meta aunque se conozca la proteína.
+    const sinKcal = sum([{ kcal: null, protein_g: 25, carbs_g: null, fat_g: null }])
+    expect(ringParts(sinKcal, 2000).fill).toBe(0)
   })
 
   it('rechaza cantidades imposibles', () => {

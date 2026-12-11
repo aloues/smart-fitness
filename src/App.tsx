@@ -1,5 +1,5 @@
-import { useLayoutEffect, useState } from 'react'
-import { HashRouter, Link, Route, Routes, useLocation } from 'react-router'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { HashRouter, Link, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { Today } from './features/Today'
 import { Nutrition } from './features/Nutrition'
 import { AddFood } from './features/AddFood'
@@ -18,20 +18,25 @@ import { Plan } from './features/Plan'
 import { Onboarding, SKIP_KEY } from './features/Onboarding'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './data/db'
-import { AuthForm } from './features/Account'
+import { AuthForm, NewPassword } from './features/Account'
+import { ConsentGate, LegalPage } from './features/legal/Legal'
+import { hasAccepted, useConsentLog } from './data/consent'
 import { useSession } from './features/useSession'
-import { cloud, OWNER, wipeLocal } from './data/sync'
+import { cloud, endRecovery, onRecovery, OWNER, recoveryUid, wipeLocal } from './data/sync'
 
 const AUTH_SKIP = 'sf-auth'
 
 // Pantallas de una sola tarea: ocupan todo, sin pestañas.
 const FOCUS = ['/nutricion/agregar', '/entrenar/sesion']
+const TABS = ['/', '/nutricion', '/entrenar', '/agenda', '/progreso']
 
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
   const [skipped, setSkipped] = useState(() => localStorage.getItem(SKIP_KEY) === 'omitido')
   const [authSkipped, setAuthSkipped] = useState(() => localStorage.getItem(AUTH_SKIP) === 'omitido')
+  const recovering = useSyncExternalStore(onRecovery, recoveryUid)
   const session = useSession()
+  useConsentLog()
   const empty = useLiveQuery(async () => !(await db.profile.get('me')) && !(await db.goals.count()))
   if (empty === undefined || session === undefined) return null
   const needsOnboarding = empty && !skipped
@@ -44,7 +49,17 @@ export default function App() {
     <HashRouter>
       {/* Siempre montado: registra el service worker desde la primera visita (también en bienvenida). */}
       <UpdateBanner />
-      {locked ? (
+      <Routes>
+        <Route path="/legal/:doc" element={<LegalPage />} />
+        <Route path="*" element={
+      session && recovering === session.user.id ? (
+        <main className="shell">
+          <div className="onboarding">
+            <h1>Elige una contraseña nueva</h1>
+            <NewPassword uid={session.user.id} onDone={endRecovery} />
+          </div>
+        </main>
+      ) : locked ? (
         <main className="shell">
           <div className="onboarding">
             <h1>Datos de otra cuenta</h1>
@@ -76,25 +91,39 @@ export default function App() {
           <AuthForm onSkip={() => (localStorage.setItem(AUTH_SKIP, 'omitido'), setAuthSkipped(true))} />
           </div>
         </main>
+      ) : !hasAccepted(session?.user.id) ? (
+        <ConsentGate uid={session?.user.id} email={session?.user.email} />
       ) : needsOnboarding ? (
         <main className="shell">
           <Onboarding onDone={() => setSkipped(localStorage.getItem(SKIP_KEY) === 'omitido')} />
         </main>
       ) : (
         <Screens />
-      )}
+      )
+        } />
+      </Routes>
     </HashRouter>
   )
 }
 
 function Screens() {
   const { pathname } = useLocation()
+  const push = useNavigationType() === 'PUSH'
+  const page = useRef<HTMLElement>(null)
   const focus = FOCUS.includes(pathname)
   // Con HashRouter el desplazamiento se queda donde estaba la pantalla anterior.
-  useLayoutEffect(() => void (document.documentElement.scrollTop = 0), [pathname])
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+    // Entrar en un detalle llega desde la derecha. Las pestañas cambian al instante y «atrás» no se anima: el gesto de iOS ya se mueve.
+    // Sin startViewTransition: WebKit 27.2 se cierra al usarlo con la lista de ejercicios.
+    if (!page.current?.animate || !push || TABS.includes(pathname) || FOCUS.includes(pathname) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    page.current.animate([{ opacity: 0, transform: 'translateX(28px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' })
+    // Solo al cambiar de pantalla, no cuando cambia el tipo de navegación.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
   return (
     <div className={focus ? 'shell foco' : 'shell'}>
-      <main>
+      <main ref={page}>
         <Routes>
           <Route path="/" element={<Today />} />
           <Route path="/nutricion" element={<Nutrition />} />

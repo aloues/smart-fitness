@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { db, prefs } from '../../data/db'
+import { db, notes, prefs } from '../../data/db'
 import { defaultItem, endRest, finishSet, setPrefs, shiftRest, toggleRest } from '../../data/training'
 import { SEED_EXERCISES } from '../../data/exercises'
 
@@ -35,7 +35,7 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   await u.click(await screen.findByRole('link', { name: /Nueva rutina/ }))
   await u.type(screen.getByLabelText('Nombre de la rutina'), 'Push')
   await u.click(screen.getByRole('button', { name: 'Añadir ejercicio' }))
-  await u.click(await screen.findByRole('button', { name: /^Press de banca ?Pecho/ }))
+  await u.click(await screen.findByRole('button', { name: /^Press de banca ?Barra/ }))
   await u.click(screen.getByRole('button', { name: 'Guardar rutina' }))
 
   await u.click(await screen.findByRole('button', { name: 'Iniciar Push' }))
@@ -86,9 +86,9 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   expect(within(card).queryByText(/Sugerencia/)).not.toBeInTheDocument()
 
   // Historial del ejercicio
-  await u.click(within(card).getByRole('link', { name: 'Press de banca' }))
-  expect(await screen.findByText('Mejor e1RM (estimado)')).toBeInTheDocument()
-  expect(screen.getByRole('cell', { name: '1,500 kg' })).toBeInTheDocument()
+  await u.click(within(card).getByRole('link', { name: 'Ver ficha de Press de banca' }))
+  expect(await screen.findByText('Máximo estimado')).toBeInTheDocument()
+  expect(screen.getByText('1,500 kg movidos')).toBeInTheDocument()
 })
 
 it('el descanso elegido en Ajustes se usa en los ejercicios nuevos', async () => {
@@ -177,4 +177,27 @@ it('un doble toque no repite la serie y dos pestañas no se pisan el peso de la 
   expect((await db.sessions.get('s1'))!).toMatchObject({ restEndAt: null, items: [{ workSets: [{}, { completedAt: null }] }] })
   await Promise.all([setPrefs((p) => ({ barKg: { ...p.barKg, a: 10 } })), setPrefs((p) => ({ barKg: { ...p.barKg, b: 15 } }))])
   expect((await prefs.get('prefs'))!.barKg).toEqual({ a: 10, b: 15 })
+})
+
+it('la ficha muestra el avance y la nota, y la nota aparece al entrenar', async () => {
+  const u = userEvent.setup()
+  const item = (kg: number, done: string | null) => ({ exerciseId: 'ex-press-banca', name: 'Press de banca', sets: 1, repMin: 5, repMax: 8, restSec: 60, targetRir: null, incrementKg: 2.5, workSets: [{ type: 'efectiva' as const, weightKg: kg, reps: 5, rir: null, completedAt: done }] })
+  const base = { routineId: null, name: 'x', restEndAt: null }
+  await db.sessions.bulkAdd([
+    { ...base, id: 'a', localDate: '2026-12-01', startedAt: '2026-12-01T10:00:00Z', endedAt: '2026-12-01T11:00:00Z', status: 'terminada', items: [item(60, 'x')] },
+    { ...base, id: 'b', localDate: '2026-12-04', startedAt: '2026-12-04T10:00:00Z', endedAt: '2026-12-04T11:00:00Z', status: 'terminada', items: [item(65, 'x')] },
+    { ...base, id: 'c', localDate: '2026-12-08', startedAt: new Date().toISOString(), endedAt: null, status: 'activa', items: [item(65, null)] },
+  ])
+  window.location.hash = '#/entrenar/ejercicio/ex-press-banca'
+  const first = render(<App />)
+  expect(await screen.findByRole('img', { name: 'Peso: 2 registros, último 65 kg' })).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Kilos movidos' }))
+  expect(screen.getByRole('img', { name: 'Kilos movidos: 2 registros, último 325 kg' })).toBeInTheDocument()
+  await u.type(screen.getByLabelText('Tu nota'), 'asiento en 4')
+  // Sin salir del campo: se guarda al escribir
+  await waitFor(async () => expect(await notes.get('nota:ex-press-banca')).toMatchObject({ text: 'asiento en 4' }))
+  first.unmount()
+  window.location.hash = '#/entrenar/sesion'
+  render(<App />)
+  expect(await screen.findByText('asiento en 4', { selector: '.nota' })).toBeInTheDocument()
 })

@@ -5,6 +5,8 @@ import { CalendarDays, CalendarPlus, Camera, Dumbbell, GlassWater, House, Messag
 import { handPhoto, takePhoto } from '../data/ai'
 import { activeSession } from '../data/training'
 import { restRemaining } from '../domain/training'
+import { prefs } from '../data/db'
+import { useRestBell } from '../lib/bell'
 import { clock, useNow } from '../lib/clock'
 import { localDate } from '../lib/dates'
 import { drinkWater } from '../features/water'
@@ -129,6 +131,8 @@ function MiniSession() {
   const s = useLiveQuery(() => activeSession())
   const resting = !!s?.restEndAt
   const now = useNow(resting)
+  const sound = useLiveQuery(() => prefs.get('prefs').then((p) => p?.sound), [])
+  useRestBell(s?.restEndAt ?? null, now, sound)
   if (!s) return null
   const item = s.items.find((i) => i.workSets.some((w) => !w.completedAt)) ?? s.items.at(-1)
   const sets = s.items.flatMap((i) => i.workSets)

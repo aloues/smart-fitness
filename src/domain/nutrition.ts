@@ -70,6 +70,30 @@ export function progress(target: number | null | undefined, consumed: number) {
   }
 }
 
+const PER_G = { protein_g: 4, carbs_g: 4, fat_g: 9 } as const
+
+/**
+ * Reparto de un aro (0 a 1): cuánto se llena con lo comido y qué tramo le toca a cada macro.
+ * Con meta, el aro completo es la meta (o lo comido, si la pasó). Sin meta, el aro es lo comido.
+ * Si falta el dato de algún macro, ese hueco queda sin repartir en vez de inflar a los demás.
+ */
+export function ringParts(t: Record<MacroKey, Total>, goalKcal?: number | null) {
+  const keys = ['protein_g', 'carbs_g', 'fat_g'] as const
+  const energy = keys.map((k) => t[k].value * PER_G[k])
+  const sum = energy.reduce((a, e) => a + e, 0)
+  // Contra una meta solo cuenta la energía anotada: deducirla de los macros diría algo distinto que el número.
+  const eaten = t.kcal.value || (goalKcal ? 0 : sum)
+  const all = keys.some((k) => t[k].missing) ? Math.max(sum, eaten) : sum
+  const fill = eaten > 0 ? (goalKcal && goalKcal > 0 ? Math.min(1, eaten / goalKcal) : 1) : 0
+  let at = 0
+  const macros = keys.map((key, i) => {
+    const part = { key, at, len: all > 0 ? (energy[i] / all) * fill : 0 }
+    at += part.len
+    return part
+  })
+  return { fill, macros, unknown: { at, len: Math.max(0, fill - at) } }
+}
+
 /**
  * Receta → valores por 100 g del plato terminado. Si algún ingrediente no tiene un dato,
  * ese dato de la receta queda desconocido (no se suma como cero).

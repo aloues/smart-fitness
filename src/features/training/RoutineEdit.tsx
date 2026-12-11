@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Link2, Link2Off, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Link2, Link2Off, Plus, Trash2 } from 'lucide-react'
 import { db, type RoutineItem } from '../../data/db'
+import { ExerciseThumb } from '../../components/ExerciseArt'
 import { toast } from '../../components/Toast'
 import { defaultItem } from '../../data/training'
 import { toggleGroup } from '../../domain/training'
+import { clock } from '../../lib/clock'
 import { move } from '../../lib/move'
 import { ExercisePicker } from './ExercisePicker'
 
@@ -14,8 +16,8 @@ const NUMS: [NumKey, string][] = [
   ['sets', 'Series'],
   ['repMin', 'Reps mín.'],
   ['repMax', 'Reps máx.'],
-  ['restSec', 'Descanso (s)'],
-  ['targetRir', 'RIR objetivo'],
+  ['restSec', 'Descanso, s'],
+  ['targetRir', 'En reserva'],
 ]
 
 export function RoutineEdit() {
@@ -23,7 +25,8 @@ export function RoutineEdit() {
   const isNew = id === 'nueva'
   const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [items, setItems] = useState<RoutineItem[]>([])
+  // `k` solo existe en el borrador: identifica la fila aunque se mueva o el ejercicio se repita.
+  const [items, setItems] = useState<(RoutineItem & { k: string })[]>([])
   const [picking, setPicking] = useState(false)
   const [loaded, setLoaded] = useState(isNew)
   const names = useLiveQuery(() => db.exercises.toArray().then((all) => new Map(all.map((e) => [e.id, e.name]))), [])
@@ -33,7 +36,7 @@ export function RoutineEdit() {
     db.routines.get(id!).then((r) => {
       if (r) {
         setName(r.name)
-        setItems(r.items)
+        setItems(r.items.map((it) => ({ ...it, k: crypto.randomUUID() })))
       }
       setLoaded(true)
     })
@@ -46,9 +49,11 @@ export function RoutineEdit() {
   const errors = items.some((it) => it.sets < 1 || it.repMin < 1 || it.repMax < it.repMin)
   const valid = name.trim() && items.length > 0 && !errors
 
+  const plain = () => items.map(({ k: _k, ...it }) => it)
+
   async function save() {
     if (!valid) return
-    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items, updatedAt: new Date().toISOString() })
+    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items: plain(), updatedAt: new Date().toISOString() })
     navigate('/entrenar')
   }
 
@@ -56,7 +61,7 @@ export function RoutineEdit() {
   async function duplicate() {
     if (!valid) return
     const copy = crypto.randomUUID()
-    await db.routines.put({ id: copy, name: `${name.trim()} (copia)`, items, updatedAt: new Date().toISOString() })
+    await db.routines.put({ id: copy, name: `${name.trim()} (copia)`, items: plain(), updatedAt: new Date().toISOString() })
     toast(`Creada: ${name.trim()} (copia)`)
     navigate('/entrenar')
   }
@@ -67,14 +72,14 @@ export function RoutineEdit() {
     navigate('/entrenar')
   }
 
-  if (!loaded) return <p className="muted">Cargando…</p>
+  if (!loaded) return <p className="muted" data-carga>Cargando…</p>
 
   if (picking)
     return (
       <ExercisePicker
         onCancel={() => setPicking(false)}
         onPick={async (e) => {
-          setItems([...items, { exerciseId: e.id, ...(await defaultItem()) }])
+          setItems([...items, { exerciseId: e.id, ...(await defaultItem()), k: crypto.randomUUID() }])
           setPicking(false)
         }}
       />
@@ -92,50 +97,56 @@ export function RoutineEdit() {
         </label>
       </section>
 
-      {items.map((it, i) => (
-        <section key={`${it.exerciseId}-${i}`} className="card">
-          <div className="list-row">
-            <h2>{names?.get(it.exerciseId) ?? 'Ejercicio'}</h2>
-            <span className="row-actions">
-              <button className="icon-btn" onClick={() => setItems(move(items, i, -1))} disabled={i === 0} aria-label="Subir">
+      {items.map((it, i) => {
+        const name = names?.get(it.exerciseId) ?? 'Ejercicio'
+        const linked = i > 0 && !!it.group && it.group === items[i - 1].group
+        const bad = it.sets < 1 || it.repMin < 1 || it.repMax < it.repMin
+        return (
+          // Cerrado se lee la rutina completa de un vistazo; se abre solo lo que se quiere ajustar.
+          <details key={it.k} className={`card plegable${linked ? ' unida' : ''}`}>
+            <summary>
+              <ExerciseThumb id={it.exerciseId} />
+              <span>
+                <b>{name}</b>
+                <span className={bad ? 'error small' : 'muted small'}>
+                  {bad ? 'Revisa las series y repeticiones' : `${it.sets} × ${it.repMin === it.repMax ? it.repMin : `${it.repMin} a ${it.repMax}`}, descanso ${clock(it.restSec)}`}
+                  {linked && ', en superserie'}
+                </span>
+              </span>
+            </summary>
+            <div className="grid3">
+              {NUMS.map(([k, label]) => (
+                <label key={k} className="field">
+                  {label}
+                  <input type="number" inputMode="numeric" min={0} value={it[k] ?? ''} onChange={(e) => set(i, k, e.target.value)} />
+                </label>
+              ))}
+            </div>
+            {it.repMax < it.repMin && <p className="error">Las reps máximas deben ser mayores o iguales a las mínimas.</p>}
+            {i > 0 && (
+              <button className="btn" onClick={() => setItems(toggleGroup(items, i))} aria-pressed={linked}>
+                {linked ? <Link2Off size={18} aria-hidden /> : <Link2 size={18} aria-hidden />}
+                {linked ? 'Separar de' : 'Superserie con'} {names?.get(items[i - 1].exerciseId)}
+              </button>
+            )}
+            <div className="actions">
+              <button className="btn ghost danger" onClick={() => setItems(items.filter((_, j) => j !== i))}>
+                <Trash2 size={18} aria-hidden /> Quitar
+              </button>
+              <button className="icon-btn lleno" onClick={() => setItems(move(items, i, -1))} disabled={i === 0} aria-label={`Subir ${name}`}>
                 <ArrowUp size={18} aria-hidden />
               </button>
-              <button className="icon-btn" onClick={() => setItems(move(items, i, 1))} disabled={i === items.length - 1} aria-label="Bajar">
+              <button className="icon-btn lleno" onClick={() => setItems(move(items, i, 1))} disabled={i === items.length - 1} aria-label={`Bajar ${name}`}>
                 <ArrowDown size={18} aria-hidden />
               </button>
-              <button className="icon-btn" onClick={() => setItems(items.filter((_, j) => j !== i))} aria-label="Quitar ejercicio">
-                <Trash2 size={18} aria-hidden />
-              </button>
-            </span>
-          </div>
-          <div className="grid3">
-            {NUMS.map(([k, label]) => (
-              <label key={k} className="field">
-                {label}
-                <input type="number" inputMode="numeric" min={0} value={it[k] ?? ''} onChange={(e) => set(i, k, e.target.value)} />
-              </label>
-            ))}
-          </div>
-          {i > 0 && (
-            <button className="btn ghost" onClick={() => setItems(toggleGroup(items, i))} aria-pressed={!!it.group && it.group === items[i - 1].group}>
-              {it.group && it.group === items[i - 1].group ? (
-                <>
-                  <Link2Off size={18} aria-hidden /> Separar de {names?.get(items[i - 1].exerciseId)}
-                </>
-              ) : (
-                <>
-                  <Link2 size={18} aria-hidden /> Superserie con {names?.get(items[i - 1].exerciseId)}
-                </>
-              )}
-            </button>
-          )}
-          {it.repMax < it.repMin && <p className="error">Las reps máximas deben ser mayores o iguales a las mínimas.</p>}
-        </section>
-      ))}
+            </div>
+          </details>
+        )
+      })}
 
       <section className="card">
         <button className="btn" onClick={() => setPicking(true)}>
-          Añadir ejercicio
+          <Plus size={18} aria-hidden /> Añadir ejercicio
         </button>
         {items.length === 0 && <p className="muted small">Añade al menos un ejercicio.</p>}
         <div className="actions">

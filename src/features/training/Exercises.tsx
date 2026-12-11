@@ -1,39 +1,76 @@
-import { Link, useParams } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Eye } from 'lucide-react'
+import { BodyMap } from '../../components/BodyMap'
+import { TrendChart } from '../../components/Charts'
+import { ExerciseMove } from '../../components/ExerciseArt'
 import { db } from '../../data/db'
+import { HOWTO } from '../../data/howto'
 import { finishedSessions } from '../../data/training'
-import { bestE1rm, itemTonnage, repRecords } from '../../domain/training'
+import { bestE1rm, movedKg, repRecords, type WorkSet } from '../../domain/training'
 import { longDate } from '../../lib/dates'
+import { ExerciseFinder } from './ExerciseFinder'
+import { NewExercise } from './ExercisePicker'
+import { NoteField } from './NoteField'
 
 const kg = (n: number | null) => (n == null ? '—' : `${(Math.round(n * 10) / 10).toLocaleString('es-PE')} kg`)
 
-/** Biblioteca: cada ejercicio enlaza a su historial. */
+/** Biblioteca: cada ejercicio abre su ficha, con el dibujo, cómo se hace y su historial. */
 export function ExerciseLibrary() {
-  const all = useLiveQuery(() => db.exercises.orderBy('name').toArray())
-  if (!all) return <p className="muted">Cargando…</p>
-  const groups = [...new Set(all.map((e) => e.muscle))].sort()
+  const navigate = useNavigate()
+  const [creating, setCreating] = useState<string | null>(null)
   return (
     <>
-      <header className="page-head">
-        <h1>Ejercicios</h1>
-        <p className="muted small">Toca uno para ver su historial. Para crear ejercicios propios, añádelos desde una rutina o sesión.</p>
-      </header>
-      {groups.map((g) => (
-        <section key={g} className="card">
-          <h2>{g}</h2>
-          <ul className="list">
-            {all
-              .filter((e) => e.muscle === g)
-              .map((e) => (
-                <li key={e.id} className="list-row">
-                  <Link to={`/entrenar/ejercicio/${e.id}`}>{e.name}</Link>
-                  <span className="muted small">{e.equipment}</span>
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
+      {creating != null && <NewExercise initialName={creating} onCreated={(e) => navigate(`/entrenar/ejercicio/${e.id}`)} onCancel={() => setCreating(null)} />}
+      {/* Sigue montado: al cancelar se vuelve a la misma búsqueda. */}
+      <div style={{ display: creating == null ? 'contents' : 'none' }}>
+        <header className="page-head">
+          <h1>Ejercicios</h1>
+          <Link className="btn" to="/entrenar">
+            Volver
+          </Link>
+        </header>
+        <ExerciseFinder onCreate={setCreating} />
+      </div>
     </>
+  )
+}
+
+const METRICS = { peso: 'Peso', max: 'Máximo', kilos: 'Kilos movidos' } as const
+type Row = { date: string; sets: WorkSet[]; perSide?: boolean }
+
+/** Cómo va el ejercicio, una medida a la vez. Con ayuda de máquina solo tiene sentido el peso (la ayuda). */
+function Trend({ rows, assist }: { rows: Row[]; assist?: boolean }) {
+  const [metric, setMetric] = useState<keyof typeof METRICS>('peso')
+  const best = assist ? Math.min : Math.max
+  const value = (r: Row) => {
+    const weights = r.sets.filter((w) => w.type !== 'calentamiento').flatMap((w) => w.weightKg ?? [])
+    return metric === 'kilos' ? movedKg([{ workSets: r.sets, perSide: r.perSide }]) : metric === 'max' ? bestE1rm(r.sets) : weights.length ? best(...weights) : null
+  }
+  // Un punto por día; las sesiones llegan de la más reciente a la más antigua.
+  const byDay = new Map<string, number>()
+  for (const r of rows) {
+    const v = value(r)
+    const was = byDay.get(r.date)
+    if (v != null) byDay.set(r.date, was == null ? v : best(was, v))
+  }
+  const points = [...byDay].map(([date, v]) => ({ date, value: v })).reverse().slice(-30)
+  if (rows.length < 2) return null
+  return (
+    <section className="card">
+      <h2>Tu avance</h2>
+      {!assist && (
+        <div className="segmented" role="group" aria-label="Medida">
+          {(Object.keys(METRICS) as (keyof typeof METRICS)[]).map((m) => (
+            <button key={m} aria-pressed={metric === m} onClick={() => setMetric(m)}>
+              {METRICS[m]}
+            </button>
+          ))}
+        </div>
+      )}
+      {points.length < 2 ? <p className="muted">Faltan datos para dibujar esta medida.</p> : <TrendChart label={assist ? 'Ayuda' : METRICS[metric]} unit="kg" points={points} />}
+    </section>
   )
 }
 
@@ -50,9 +87,10 @@ export function ExerciseHistory() {
     return { ex, rows }
   }, [id])
 
-  if (!data) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted" data-carga>Cargando…</p>
   if (!data.ex) return <p className="notice">Ejercicio no encontrado.</p>
   const { ex, rows } = data
+  const how = HOWTO[ex.id.slice(3)]
   const work = rows.flatMap((r) => r.sets).filter((w) => w.type !== 'calentamiento')
   const best = work.reduce<number | null>((m, w) => (w.weightKg != null && (m == null || (ex.assist ? w.weightKg < m : w.weightKg > m)) ? w.weightKg : m), null)
   const lastWork = rows[0]?.sets.filter((w) => w.type !== 'calentamiento') ?? []
@@ -60,13 +98,45 @@ export function ExerciseHistory() {
   return (
     <>
       <header className="page-head">
-        <h1>{ex.name}</h1>
-        <p className="muted small">
-          {ex.muscle}, {ex.equipment.toLowerCase()}, salto mínimo {ex.incrementKg} kg{ex.perSide && ', un lado a la vez'}
-          {!!ex.secondary?.length && <>. Apoyo: {ex.secondary.join(', ').toLowerCase()}</>}
-          {ex.assist && '. El peso es la ayuda de la máquina: menos es mejor, por eso no hay máximo estimado ni kilos movidos'}
-        </p>
+        <div>
+          <h1 className="ancho">{ex.name}</h1>
+          <p className="muted">
+            {ex.muscle}, {ex.equipment.toLowerCase()}
+            {ex.perSide && ', un lado a la vez'}
+          </p>
+        </div>
       </header>
+
+      <ExerciseMove id={ex.id} name={ex.name} />
+
+      {how && (
+        <section className="card" aria-label="Cómo se hace">
+          <p>{how[0]}</p>
+          <p className="ojo">
+            <Eye size={20} aria-hidden /> {how[1]}
+          </p>
+        </section>
+      )}
+
+      <section className="card">
+        <NoteField id={ex.id} />
+      </section>
+
+      <section className="card trabaja">
+        <div>
+          <h2>Qué trabaja</h2>
+          <p>
+            <b>{ex.muscle}</b>
+            {!!ex.secondary?.length && `, con apoyo de ${ex.secondary.join(', ').toLowerCase()}`}.
+          </p>
+          <p className="muted small">
+            El peso sube de {ex.incrementKg.toLocaleString('es-PE')} en {ex.incrementKg.toLocaleString('es-PE')} kg.
+            {ex.assist && ' El peso es la ayuda de la máquina: menos es mejor, por eso no hay máximo estimado ni kilos movidos.'}
+          </p>
+        </div>
+        {/* Principal al máximo y apoyo a media intensidad: aquí el tono indica el papel del músculo, no series hechas. */}
+        <BodyMap sets={[{ muscle: ex.muscle, direct: 20, support: 0 }, ...(ex.secondary ?? []).map((muscle) => ({ muscle, direct: 5, support: 0 }))]} />
+      </section>
 
       {rows.length === 0 ? (
         <p className="notice">Aún no hay series registradas de este ejercicio.</p>
@@ -82,10 +152,12 @@ export function ExerciseHistory() {
               <strong className="num">{kg(best)}</strong>
             </div>
             <div>
-              <span className="muted small">Mejor e1RM (estimado)</span>
+              <span className="muted small">Máximo estimado</span>
               <strong className="num">{kg(ex.assist ? null : bestE1rm(work))}</strong>
             </div>
           </section>
+
+          <Trend rows={rows} assist={ex.assist} />
 
           {!ex.assist && <section className="card">
             <h2>Récords por repeticiones</h2>
@@ -101,34 +173,26 @@ export function ExerciseHistory() {
 
           <section className="card">
             <h2>Sesiones</h2>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Series</th>
-                  <th scope="col">Tonelaje</th>
-                  <th scope="col">e1RM</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="cap">{longDate(r.date)}</td>
-                    <td className="num">
+            <ul className="list holgada">
+              {rows.map((r) => (
+                <li key={r.id}>
+                  <Link className="ses-fila" to={`/entrenar/resumen/${r.id}`}>
+                    <b className="cap">{longDate(r.date)}</b>
+                    {!ex.assist && <span className="num small muted">{kg(movedKg([{ workSets: r.sets, perSide: r.perSide }]))} movidos</span>}
+                    <span className="num">
                       {r.sets.map((w, i) => (
                         <span key={i} className={w.type === 'calentamiento' ? 'muted' : undefined}>
                           {w.weightKg ?? '—'}×{w.reps ?? '—'}
                           {i < r.sets.length - 1 ? ', ' : ''}
                         </span>
                       ))}
-                    </td>
-                    <td className="num">{ex.assist ? '—' : kg(itemTonnage({ workSets: r.sets, perSide: r.perSide }))}</td>
-                    <td className="num">{kg(ex.assist ? null : bestE1rm(r.sets))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="muted small">El tonelaje no incluye calentamientos. El e1RM es una estimación (Epley), no un máximo real.</p>
+                    </span>
+                    {!ex.assist && <span className="num small muted">máx. est. {kg(bestE1rm(r.sets))}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">Los kilos movidos no cuentan el calentamiento. El máximo es una estimación (fórmula de Epley), no un récord real.</p>
           </section>
         </>
       )}

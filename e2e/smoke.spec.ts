@@ -3,8 +3,41 @@ import { expect, test, type Page } from '@playwright/test'
 const noHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
+/** Las dos casillas, una por una: sin ambas no se puede seguir. */
+async function accept(page: Page) {
+  const go = page.getByRole('button', { name: 'Aceptar y continuar' })
+  await expect(go).toBeDisabled()
+  await page.getByLabel(/Acepto los términos/).check()
+  await expect(go).toBeDisabled()
+  await page.getByLabel(/Acepto la política de privacidad/).check()
+  await go.click()
+}
+
+test('documentos: se leen sin aceptar nada, el enlace no borra lo marcado y la política de contenido no bloquea nada', async ({ page }, info) => {
+  const blocked: string[] = []
+  let shooting = false // en WebKit, la propia captura de Playwright inyecta un estilo
+  const shot = async (o: Parameters<Page['screenshot']>[0]) => ((shooting = true), await page.screenshot(o), (shooting = false))
+  page.on('console', (m) => /Content.Security.Policy|Refused to/i.test(m.text()) && !shooting && blocked.push(m.text()))
+  await page.goto('./')
+  await page.getByLabel(/Acepto los términos/).check()
+  await shot({ path: `.playwright-mcp/e2e-shots/aceptar-${info.project.name}.png`, fullPage: true })
+  await page.getByRole('link', { name: 'Leer política' }).click()
+  await expect(page.getByRole('heading', { name: 'Política de privacidad' })).toBeVisible()
+  await page.waitForTimeout(400) // que la hoja termine de subir, solo para la captura
+  await shot({ path: `.playwright-mcp/e2e-shots/politica-${info.project.name}.png` })
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(page.getByLabel(/Acepto los términos/)).toBeChecked()
+  for (const id of ['terminos', 'privacidad', 'cookies', 'reembolsos']) {
+    await page.goto(`./#/legal/${id}`)
+    await expect(page.locator('h1')).toBeVisible()
+    await noHorizontalScroll(page)
+  }
+  expect(blocked).toEqual([])
+})
+
 test('primer uso: registro inicial completo hasta Hoy y navegación por pestañas', async ({ page }, info) => {
   await page.goto('./')
+  await accept(page)
   await expect(page.getByRole('heading', { name: '¿Cuál es tu objetivo?' })).toBeVisible()
   await noHorizontalScroll(page)
   await page.getByRole('button', { name: 'Omitir' }).click()
@@ -20,13 +53,62 @@ test('primer uso: registro inicial completo hasta Hoy y navegación por pestaña
   }
 })
 
+test('entreno completo: la imagen para compartir se crea y se guarda, y el tema elegido se recuerda', async ({ page }, info) => {
+  const problems: string[] = []
+  page.on('pageerror', (e) => problems.push(String(e)))
+  page.on('console', (m) => /Content.Security.Policy|Refused to/i.test(m.text()) && problems.push(m.text()))
+  await page.goto('./')
+  await accept(page)
+  await page.getByRole('button', { name: 'Omitir' }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Entrenar' }).click()
+  await page.getByRole('button', { name: /libre/i }).click()
+  await page.getByRole('button', { name: 'Añadir ejercicio' }).click()
+  await page.getByRole('searchbox').or(page.getByPlaceholder('Buscar ejercicio')).first().fill('sentadilla')
+  await page.getByRole('button', { name: /^Sentadilla/ }).first().click()
+  await page.getByLabel('Peso serie 1 (kg)').fill('80')
+  await page.getByLabel('Repeticiones serie 1').fill('8')
+  await page.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Terminar sesión' }).click()
+  await page.getByRole('button', { name: 'Compartir' }).click()
+  const image = page.getByRole('img', { name: /1 serie, 640 kg movidos/ })
+  await expect(image).toBeVisible()
+  expect(await image.evaluate(async (i: HTMLImageElement) => (await i.decode(), [i.naturalWidth, i.naturalHeight]))).toEqual([1080, 1350])
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await (await file).saveAs(`.playwright-mcp/e2e-shots/tarjeta-${info.project.name}.png`)
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+
+  // Lista → ficha → atrás: con transiciones nativas, WebKit se cerraba aquí
+  await page.getByRole('link', { name: 'Listo' }).click()
+  await page.getByRole('link', { name: 'Ejercicios' }).click()
+  await page.locator('main .ejs a').nth(3).click()
+  await expect(page.getByRole('heading', { name: 'Qué trabaja' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByPlaceholder('Buscar ejercicio')).toBeVisible()
+
+  await page.goto('./#/ajustes')
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  await page.getByRole('button', { name: 'Oscuro' }).click()
+  await expect.poll(bg).toBe('rgb(0, 0, 0)')
+  await page.reload()
+  await expect.poll(bg).toBe('rgb(0, 0, 0)')
+  await page.getByRole('button', { name: 'Claro', exact: true }).click()
+  await expect.poll(bg).toBe('rgb(236, 238, 241)')
+  expect(problems).toEqual([])
+})
+
 test('funciona sin conexión después de la primera visita', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'El service worker de WebKit en Playwright no es fiable; se prueba en iPhone real.')
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: '¿Cuál es tu objetivo?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Antes de seguir' })).toBeVisible()
+  // Los dibujos de los ejercicios también: en el gimnasio suele fallar la señal.
+  expect(await page.evaluate(async () => (await (await fetch('ejercicios/press-banca.webp')).blob()).size)).toBeGreaterThan(1000)
+  await page.goto('./licencias/ejercicios.txt')
+  await expect(page.getByText('Everkinetic').first()).toBeVisible()
 })
 
 /** PNG con el código EAN-13 dibujado, para leerlo con el lector real. */
@@ -55,6 +137,7 @@ test('código de barras: lee la foto con el lector real y llega a la revisión d
   })
   page.on('request', (r) => r.url().includes('jsdelivr') && asked.push(r.url()))
   await page.goto('./')
+  await accept(page)
   await page.getByRole('button', { name: 'Omitir' }).click()
   await page.getByRole('button', { name: 'Registrar' }).click()
   await page.getByRole('link', { name: 'Código' }).click()

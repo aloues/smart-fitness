@@ -13,6 +13,7 @@ const errors = []
 // Siempre a media tarde: así la línea del día tiene pasado, presente y futuro.
 await page.clock.install({ time: new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }) + 'T17:50:00-05:00') })
 page.on('pageerror', (e) => errors.push(String(e)))
+await page.addInitScript(() => localStorage.getItem('sf-consents') || localStorage.setItem('sf-consents', JSON.stringify(['terminos', 'privacidad', 'ia'].map((doc) => ({ id: crypto.randomUUID(), doc, version: '2026-12-11', action: 'acepta', how: 'demo', accepted_at: new Date().toISOString() })))))
 await page.goto(base)
 await page.waitForTimeout(800)
 await page.evaluate(async (sinSesion) => {
@@ -26,7 +27,7 @@ await page.evaluate(async (sinSesion) => {
   await put('foods', [food('avena', 'Avena con plátano', 128, 4.4, 21, 2.8), food('huevos', 'Huevos revueltos', 158, 12.5, 1.7, 10.8), food('acp', 'Arroz con pollo', 160, 9.8, 18, 5.1, 430), food('lomo', 'Lomo saltado', 186, 10.7, 19, 6.7), food('quinua', 'Pollo con quinua', 163, 12.6, 15.8, 4.2), food('palta', 'Palta', 160, 2, 8.5, 14.7), food('yogur', 'Yogur griego natural', 73, 10, 3.9, 1.9)])
   const meal = (d, mealType, foodName, grams, kcal, p, c, f, time, foodId = 'demo') => ({ time, id: id(), localDate: day(d), mealType, foodId, foodName, grams, kcal, protein_g: p, carbs_g: c, fat_g: f, createdAt: new Date().toISOString() })
   const meals = [meal(0, 'desayuno', 'Avena con plátano', 320, 410, 14, 68, 9, '07:40', 'avena'), meal(0, 'desayuno', 'Huevos revueltos', 120, 190, 15, 2, 13, '07:40', 'huevos'), meal(0, 'almuerzo', 'Arroz con pollo', 430, 690, 42, 78, 22, '13:10', 'acp')]
-  for (let d = 1; d < 14; d++) meals.push(meal(d, 'almuerzo', 'Lomo saltado', 420, 780 + d * 9, 45, 80, 28, '13:20', 'lomo'), meal(d, 'cena', 'Pollo con quinua', 380, 620, 48, 60, 16, '20:30', 'quinua'))
+  for (let d = 1; d < 14; d++) meals.push(meal(d, 'almuerzo', 'Lomo saltado', 780, 1680 + d * 9, 45, 80, 28, '13:20', 'lomo'), meal(d, 'cena', 'Pollo con quinua', 380, 620, 48, 60, 16, '20:30', 'quinua'))
   await put('mealItems', meals)
   await put('waterLogs', [0, 1, 2].map(() => ({ id: id(), localDate: day(0), ml: 250, recordedAt: new Date().toISOString() })))
   const ex = [['ex-press-banca', 'Press de banca', 60, 2.5], ['ex-press-inclinado-manc', 'Press inclinado con mancuernas', 22, 2], ['ex-press-militar', 'Press militar', 35, 2.5], ['ex-elev-laterales', 'Elevaciones laterales', 9, 1], ['ex-triceps-polea', 'Extensión de tríceps en polea', 30, 5]]
@@ -43,6 +44,7 @@ await page.evaluate(async (sinSesion) => {
   const ev = (title, type, start, end, routineId = null, mealType = null) => ({ id: id(), title, type, start, end, startDate: day(30), endDate: null, weekdays: [0, 1, 2, 3, 4, 5, 6], routineId, mealType, overrides: {}, createdAt: '' })
   await put('events', [ev('Trabajo', 'trabajo', '09:00', '17:30'), ev('Merienda', 'comida', '17:45', '18:00', null, 'snack'), ev('Gym · Empuje', 'gym', '18:30', '20:30', 'r-push'), ev('Cena', 'comida', '21:00', '21:30', null, 'cena')])
   await put('bodyMetrics', Array.from({ length: 12 }, (_, k) => ({ id: id(), localDate: day(k * 3), weightKg: 72.4 - k * 0.12 + (k % 3) * 0.25, waistCm: null, recordedAt: new Date().toISOString() })))
+  await put('profile', [{ id: 'me', objective: 'perder', c: 5, age: 30, heightCm: 176, weightKg: 72, activity: 1.55, updatedAt: '' }])
   db.close()
 }, !!process.env.SIN_SESION)
 await page.reload()
@@ -100,6 +102,27 @@ if (!process.env.ROUTES) {
   await tap('button', 'Terminar sesión')
   await page.waitForTimeout(500)
   await shot('flujo8-resumen')
+  await tap('button', 'Compartir')
+  await page.locator('.tarjeta img').waitFor()
+  await page.waitForTimeout(500)
+  await shot('flujo8b-compartir')
+  await page.keyboard.press('Escape')
+  delete process.env.FOLD
+  await page.goto(`${base}#/plan`)
+  await tap('button', 'Semana')
+  await shot('flujo9-semana')
+  await tap('button', 'Compras')
+  await tap('checkbox', 'Huevo entero')
+  await shot('flujo10-compras')
+  await page.goto(`${base}#/agenda`)
+  const d = await page.evaluate(() => new Date().toLocaleDateString('en-CA').replaceAll('-', ''))
+  const ev = (uid, title, rest) => `BEGIN:VEVENT\nUID:${uid}\nSUMMARY:${title}\n${rest}\nEND:VEVENT\n`
+  await page.getByLabel('Elegir archivo .ics').setInputFiles({ name: 'c.ics', mimeType: 'text/calendar', buffer: Buffer.from(`BEGIN:VCALENDAR\n${ev(1, 'Feriado', `DTSTART;VALUE=DATE:${d}`)}${ev(2, 'Clase de inglés', `DTSTART:${d}T073000\nDTEND:${d}T083000\nRRULE:FREQ=WEEKLY`)}${ev(3, 'Pago de tarjeta', `DTSTART:${d}T100000\nRRULE:FREQ=MONTHLY`)}END:VCALENDAR`) })
+  await page.getByText('2 eventos nuevos.').waitFor()
+  await shot('flujo11-importar')
+  await tap('button', 'Añadir a mi agenda')
+  await page.waitForTimeout(400)
+  await shot('flujo12-importado')
   console.log('recorridos ok')
 }
 if (errors.length) (console.log('ERRORES', errors), (process.exitCode = 1))

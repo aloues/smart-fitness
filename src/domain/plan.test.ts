@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { goalsFor, MEAL_SHARE, solveMeal, totals } from './plan'
-import { CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
+import { goalsFor, MEAL_SHARE, planMeal, shopping, solveMeal, totals } from './plan'
+import { AISLES, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
 import type { MealType } from '../data/db'
 
 const base = { c: 5 as const, age: 30, heightCm: 180, weightKg: 80, activity: 1.55 }
@@ -35,5 +35,23 @@ describe('plan de comidas', () => {
         expect(Math.abs(got.kcal / (g.kcal * share) - 1), `${meal} kcal`).toBeLessThan(0.15)
       }
     }
+  })
+})
+
+describe('semana y compras', () => {
+  const g = goalsFor({ ...base, objective: 'mantener' })!
+  const meal = (pick?: number, avoid?: string[]) => planMeal('almuerzo', '2026-12-11', g, TEMPLATES, CATALOG_BY_ID, pick, avoid)
+  it('cambia de opción cada día y respeta lo que no se come', () => {
+    expect(planMeal('almuerzo', '2026-12-12', g, TEMPLATES, CATALOG_BY_ID)!.v).not.toBe(meal()!.v)
+    for (const p of [0, 1, 2]) expect(meal(p, ['cat-res', 'cat-pescado'])!.items.map((i) => i.food.id)).toContain('cat-pollo')
+    expect(meal(1, ['cat-arroz'])!.v).toBe(1) // la elegida sigue sirviendo: no cambia
+    expect(meal(0, ['cat-aceite'])).toBeNull()
+  })
+  it('la lista suma el mismo alimento y cada alimento tiene su pasillo', () => {
+    const all = [...meal(0)!.items, ...meal(0)!.items]
+    const list = shopping(all)
+    expect(list).toHaveLength(meal(0)!.items.length)
+    expect(list[0].grams).toBe(meal(0)!.items[0].grams * 2)
+    expect(Object.values(AISLES).flat().sort()).toEqual(CATALOG.map((f) => f.id).sort())
   })
 })

@@ -104,10 +104,10 @@
     "texto": "OCR/IA de etiqueta, por 100 g/ml vs porción, número de porciones, decimal coma, valores desconocidos, comprobar consistencia y editable.",
     "estado": "en desarrollo",
     "relacionado": "V3-N1",
-    "codigo": "src/features/FoodForm.tsx",
-    "prueba": "features/barcode.test.tsx",
-    "falta": "leer la etiqueta con foto; hoy se copia a mano (por 100 g o por porción, con aviso si la energía no cuadra)",
-    "dependencia": "Publicar un cambio en analyze-meal"
+    "codigo": "src/features/FoodForm.tsx, src/data/ai.ts, supabase/functions/analyze-meal",
+    "prueba": "barcode.test.tsx, aiMeal.test.ts, aiMeal.test.tsx",
+    "falta": "publicar la función y probar con etiquetas reales",
+    "dependencia": "Permiso del dueño para publicar"
   },
   {
     "id": "V2-N-11",
@@ -128,18 +128,18 @@
     "relacionado": "V3-N3",
     "codigo": "src/features/Plan.tsx, src/domain/plan.ts",
     "prueba": "plan.test.ts",
-    "falta": "hoy solo diario; falta semana, presupuesto, alergias, despensa, tiempo de cocina",
+    "falta": "presupuesto en PEN, ingredientes disponibles, tiempo de cocinar",
     "dependencia": ""
   },
   {
     "id": "V2-N-13",
     "dominio": "Nutrición",
     "texto": "Lista de compras consolidada por unidades compatibles, despensa opcional, marcar comprado, meal prep, sobras y raciones.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-N3",
-    "codigo": "",
-    "prueba": "",
-    "falta": "lista de compras, despensa, sobras",
+    "codigo": "src/features/Plan.tsx, src/domain/plan.ts, src/data/foodCatalog.ts",
+    "prueba": "plan.test.ts",
+    "falta": "despensa, sobras y raciones",
     "dependencia": ""
   },
   {
@@ -168,11 +168,11 @@
     "id": "V2-N-16",
     "dominio": "Coach",
     "texto": "Check-in semanal con tendencia de peso, registro energético, objetivo, energía/hambre voluntarias. Proponer ajuste conservador de metas, no cambiar automáticamente.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-N4",
-    "codigo": "",
-    "prueba": "",
-    "falta": "revisión semanal con propuesta que se acepta o rechaza",
+    "codigo": "src/features/Progress.tsx, src/domain/checkin.ts",
+    "prueba": "checkin.test.ts",
+    "falta": "preguntas voluntarias de energía y hambre",
     "dependencia": ""
   },
   {
@@ -181,9 +181,9 @@
     "texto": "Informes día/semana/mes: promedio kcal/macros, consistencia y días incompletos, tendencias y exportación CSV/JSON.",
     "estado": "en desarrollo",
     "relacionado": "V4-PROG-1",
-    "codigo": "src/domain/progress.ts",
-    "prueba": "progress.test.ts",
-    "falta": "semana/mes, consistencia, CSV",
+    "codigo": "src/domain/progress.ts, src/components/WeekMacros.tsx",
+    "prueba": "progress.test.ts, progress.test.tsx",
+    "falta": "vista de mes, consistencia, CSV",
     "dependencia": ""
   },
   {
@@ -214,9 +214,9 @@
     "texto": "Biblioteca de ejercicios en español, sinónimos, grupo muscular primario/secundario, patrón, máquina/equipo, tipo, instrucciones, foto/video licenciado opcional.",
     "estado": "en desarrollo",
     "relacionado": "V3-G1",
-    "codigo": "src/data/exercises.ts",
-    "prueba": "training.test.tsx",
-    "falta": "60 ejercicios con músculos de apoyo; faltan patrón, técnica y visuales",
+    "codigo": "src/data/exercises.ts, src/data/howto.ts, src/components/ExerciseArt.tsx, src/features/training/ExerciseFinder.tsx",
+    "prueba": "exercises.test.tsx",
+    "falta": "sinónimos, patrón de movimiento y tipo; los visuales son dibujos CC BY-SA, no fotos",
     "dependencia": "Licencia de imágenes"
   },
   {
@@ -234,11 +234,11 @@
     "id": "V2-G-03",
     "dominio": "Entrenar",
     "texto": "Crear y editar rutinas, días, orden, series/reps/rangos, carga, descanso, notas; duplicar plantilla.",
-    "estado": "en desarrollo",
+    "estado": "verificado local",
     "relacionado": "V3-G2",
-    "codigo": "src/features/training/RoutineEdit.tsx",
+    "codigo": "src/features/training/RoutineEdit.tsx, src/features/training/NoteField.tsx",
     "prueba": "training.test.tsx",
-    "falta": "notas",
+    "falta": "",
     "dependencia": ""
   },
   {
@@ -269,8 +269,8 @@
     "texto": "Temporizador de descanso por ejercicio/serie, pausa y añadir tiempo; timestamp persistente y aviso foreground.",
     "estado": "en desarrollo",
     "relacionado": "V3-G5",
-    "codigo": "src/features/training/Session.tsx, src/domain/training.ts",
-    "prueba": "domain/training.test.ts",
+    "codigo": "src/features/training/Session.tsx, src/domain/training.ts, src/lib/bell.ts",
+    "prueba": "domain/training.test.ts, lib/lib.test.ts",
     "falta": "aviso con la app cerrada",
     "dependencia": "Web Push + iPhone físico"
   },
@@ -281,8 +281,8 @@
     "estado": "en desarrollo",
     "relacionado": "V3-G7",
     "codigo": "src/features/training/Exercises.tsx",
-    "prueba": "domain/training.test.ts",
-    "falta": "historial por máquina, gráfica semanal por ejercicio",
+    "prueba": "domain/training.test.ts, training.test.tsx",
+    "falta": "historial por máquina",
     "dependencia": ""
   },
   {
@@ -454,11 +454,11 @@
     "id": "V2-A-04",
     "dominio": "Agenda",
     "texto": "Import/export ICS validado, recurrence/exceptions, todo el día, timezone, preview y dedup. Export de eventos propios; no incluir info sensible por defecto.",
-    "estado": "en desarrollo",
+    "estado": "verificado local",
     "relacionado": "V3-A4",
-    "codigo": "src/lib/ics.ts",
+    "codigo": "src/lib/ics.ts, src/features/agenda/ImportIcs.tsx",
     "prueba": "ics.test.ts",
-    "falta": "importar .ics con vista previa y sin duplicados",
+    "falta": "probar con un archivo real de Google y Outlook",
     "dependencia": ""
   },
   {
@@ -524,7 +524,7 @@
     "relacionado": "",
     "codigo": "",
     "prueba": "",
-    "falta": "Outlook y Apple solo por conectores oficiales; hoy cubre el .ics",
+    "falta": "Outlook y Apple solo por conectores oficiales; hoy cubre importar y exportar .ics",
     "dependencia": ""
   },
   {
@@ -685,11 +685,11 @@
     "id": "V2-A4",
     "dominio": "QA",
     "texto": "ICS import twice ⇒ no duplicados; timezone, all-day y recurrencias correctas.",
-    "estado": "no iniciado",
+    "estado": "verificado local",
     "relacionado": "V2-A-04",
-    "codigo": "",
-    "prueba": "",
-    "falta": "importar .ics",
+    "codigo": "src/lib/ics.ts, src/features/agenda/ImportIcs.tsx",
+    "prueba": "ics.test.ts",
+    "falta": "",
     "dependencia": ""
   },
   {
@@ -731,10 +731,10 @@
     "texto": "Export y delete de usuario autenticado, sin datos ajenos; demo claramente distinguido.",
     "estado": "en desarrollo",
     "relacionado": "V4-CTA-4",
-    "codigo": "src/features/Settings.tsx",
-    "prueba": "",
-    "falta": "borrar la cuenta en la nube",
-    "dependencia": ""
+    "codigo": "src/features/Settings.tsx, src/features/Account.tsx, src/data/backup.ts, supabase/migrations/20261211210000_consents.sql",
+    "prueba": "backup.test.ts, account.test.tsx",
+    "falta": "aplicar la migración y probar el borrado en la nube real",
+    "dependencia": "Permiso del dueño"
   },
   {
     "id": "V2-P1",
@@ -810,7 +810,7 @@
     "relacionado": "V2-N-06..10",
     "codigo": "src/features/AiMeal.tsx, src/features/AddFood.tsx",
     "prueba": "aiMeal.test.ts, aiMeal.test.tsx",
-    "falta": "leer etiqueta con foto, grabar audio",
+    "falta": "grabar audio; publicar la lectura de etiqueta",
     "dependencia": ""
   },
   {
@@ -832,7 +832,7 @@
     "relacionado": "V2-N-12, V2-N-13",
     "codigo": "src/features/Plan.tsx",
     "prueba": "plan.test.ts",
-    "falta": "plan semanal, compras, sustituciones",
+    "falta": "despensa y sobras",
     "dependencia": ""
   },
   {
@@ -872,11 +872,11 @@
     "id": "V3-G3",
     "dominio": "Entrenar",
     "texto": "Motor de tiempo: 30–120 min, descansos reales, ETA",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V4-ENT-4",
-    "codigo": "",
-    "prueba": "",
-    "falta": "estimar la duración y ajustar a mitad de sesión",
+    "codigo": "src/domain/training.ts",
+    "prueba": "domain/training.test.ts",
+    "falta": "ajustar a mitad de sesión",
     "dependencia": ""
   },
   {
@@ -896,9 +896,9 @@
     "texto": "Descanso: pausa, ±30, saltar, 180 s por defecto editable",
     "estado": "en desarrollo",
     "relacionado": "V2-G-06",
-    "codigo": "src/domain/training.ts",
-    "prueba": "domain/training.test.ts",
-    "falta": "presets, sonido, aviso sin duplicar",
+    "codigo": "src/domain/training.ts, src/lib/bell.ts",
+    "prueba": "domain/training.test.ts, lib/lib.test.ts",
+    "falta": "aviso con la app cerrada",
     "dependencia": "Web Push para la app cerrada"
   },
   {
@@ -1006,9 +1006,9 @@
     "texto": "Perfil, cuenta, tema y metas sin perder el histórico",
     "estado": "en desarrollo",
     "relacionado": "",
-    "codigo": "src/features/Account.tsx",
-    "prueba": "onboarding.test.tsx",
-    "falta": "Google, tema manual",
+    "codigo": "src/features/Account.tsx, src/lib/theme.ts",
+    "prueba": "onboarding.test.tsx, lib/lib.test.ts, e2e/smoke.spec.ts",
+    "falta": "Google",
     "dependencia": "Cuentas reales"
   },
   {
@@ -1127,9 +1127,9 @@
     "texto": "Hoy contextual",
     "estado": "en desarrollo",
     "relacionado": "V3-4",
-    "codigo": "src/features/Today.tsx",
-    "prueba": "App.test.tsx",
-    "falta": "semana, línea de tiempo, sesión en curso, orden personalizable",
+    "codigo": "src/features/Today.tsx, src/components/DayPlate.tsx",
+    "prueba": "App.test.tsx, nutrition.test.ts",
+    "falta": "orden personalizable",
     "dependencia": "Decisión visual"
   },
   {
@@ -1180,11 +1180,11 @@
     "id": "V4-ENT-4",
     "dominio": "Entrenar",
     "texto": "Sesiones de 120 min y descansos de 180 s como preferencias",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-G3",
-    "codigo": "",
-    "prueba": "",
-    "falta": "cálculo de duración",
+    "codigo": "src/domain/training.ts",
+    "prueba": "domain/training.test.ts",
+    "falta": "avisar si la rutina pasa del tiempo disponible",
     "dependencia": ""
   },
   {
@@ -1257,11 +1257,11 @@
     "id": "V4-AGE-2",
     "dominio": "Agenda",
     "texto": "Importar y exportar .ics",
-    "estado": "en desarrollo",
+    "estado": "verificado local",
     "relacionado": "V2-A-04",
-    "codigo": "src/lib/ics.ts",
+    "codigo": "src/lib/ics.ts, src/features/agenda/ImportIcs.tsx",
     "prueba": "ics.test.ts",
-    "falta": "importar",
+    "falta": "",
     "dependencia": ""
   },
   {
@@ -1301,11 +1301,11 @@
     "id": "V4-PROG-2",
     "dominio": "Coach",
     "texto": "Sugerencias explicables y editables",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-9",
-    "codigo": "",
-    "prueba": "",
-    "falta": "revisión semanal",
+    "codigo": "src/features/Progress.tsx, src/domain/checkin.ts",
+    "prueba": "checkin.test.ts",
+    "falta": "sugerencias de entrenamiento y de agenda explicadas igual",
     "dependencia": ""
   },
   {
@@ -1358,10 +1358,10 @@
     "texto": "Exportar, restaurar y borrar",
     "estado": "en desarrollo",
     "relacionado": "V2-S4",
-    "codigo": "src/features/Settings.tsx, src/data/backup.ts",
-    "prueba": "backup.test.ts",
-    "falta": "borrar la cuenta en la nube",
-    "dependencia": ""
+    "codigo": "src/features/Settings.tsx, src/features/Account.tsx, src/data/backup.ts, supabase/migrations/20261211210000_consents.sql",
+    "prueba": "backup.test.ts, account.test.tsx",
+    "falta": "aplicar la migración y probar el borrado en la nube real",
+    "dependencia": "Permiso del dueño"
   },
   {
     "id": "V4-CTA-5",
@@ -1417,5 +1417,60 @@
     "prueba": "",
     "falta": "que e2e bloquee la publicación",
     "dependencia": "Permiso para subir el cambio"
+  },
+  {
+    "id": "V4-LEG-1",
+    "dominio": "Legal",
+    "texto": "Documentos legales enlazados: términos, privacidad, cookies y reembolso",
+    "estado": "en desarrollo",
+    "relacionado": "pedido del 2026-12-11",
+    "codigo": "src/features/legal/docs.tsx, src/features/legal/responsable.ts",
+    "prueba": "legal.test.tsx, e2e/smoke.spec.ts",
+    "falta": "nombre, domicilio y correo del responsable; revisión de un abogado",
+    "dependencia": "Datos del dueño"
+  },
+  {
+    "id": "V4-LEG-2",
+    "dominio": "Legal",
+    "texto": "Dos casillas separadas y registro trazable de cada aceptación",
+    "estado": "en desarrollo",
+    "relacionado": "pedido del 2026-12-11",
+    "codigo": "src/features/legal/Legal.tsx, src/data/consent.ts, supabase/migrations/20261211210000_consents.sql",
+    "prueba": "legal.test.tsx, account.test.tsx",
+    "falta": "aplicar la migración",
+    "dependencia": "Permiso del dueño"
+  },
+  {
+    "id": "V4-LEG-3",
+    "dominio": "Legal",
+    "texto": "Derechos de cada imagen y programa usado; solo los datos necesarios",
+    "estado": "verificado local",
+    "relacionado": "pedido del 2026-12-11",
+    "codigo": "docs/legal/CUMPLIMIENTO_PERU.md, vite.config.ts",
+    "prueba": "revisión de todos los archivos gráficos del repositorio y de las licencias generadas",
+    "falta": "",
+    "dependencia": ""
+  },
+  {
+    "id": "V4-LEG-4",
+    "dominio": "Legal",
+    "texto": "Leyes peruanas que aplican",
+    "estado": "en desarrollo",
+    "relacionado": "pedido del 2026-12-11",
+    "codigo": "docs/legal/CUMPLIMIENTO_PERU.md",
+    "prueba": "",
+    "falta": "inscripción del banco de datos y del envío al extranjero, firma del documento de seguridad y puntos para un abogado",
+    "dependencia": "Trámites del dueño"
+  },
+  {
+    "id": "V4-SEG-1",
+    "dominio": "Seguridad",
+    "texto": "Endurecimiento según ISO 27001 y SOC 2",
+    "estado": "en desarrollo",
+    "relacionado": "pedido del 2026-12-11",
+    "codigo": "docs/security/SEGURIDAD.md, .github/workflows/ci.yml, .github/dependabot.yml",
+    "prueba": "e2e/smoke.spec.ts",
+    "falta": "ajustes en los paneles, registros de 2 años y copias de la base",
+    "dependencia": "Ajustes del dueño; registros y copias requieren plan de pago"
   }
 ]

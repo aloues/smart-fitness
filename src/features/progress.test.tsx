@@ -41,7 +41,26 @@ it('peso con tendencia, promedios nutricionales y volumen semanal', async () => 
   expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
 
   expect(screen.getByText('2,000 kcal')).toBeInTheDocument()
+  // Cada columna de la semana dice su día y lleva a él; un día vacío no es un día de 0 kcal
+  expect(screen.getByRole('link', { name: /: 2,000 kcal$/ })).toHaveAttribute('href', `#/nutricion?fecha=${today}`)
+  expect(screen.getAllByRole('link', { name: /: sin registros$/ })).toHaveLength(6)
   expect(screen.getByText('1 / 7')).toBeInTheDocument()
   expect(screen.getByRole('img', { name: 'Tonelaje por semana, 8 semanas' })).toBeInTheDocument()
   expect(screen.getByText('Cuádriceps')).toBeInTheDocument()
+})
+
+it('revisión semanal: propone un ajuste, lo aplica solo al aceptar y se puede deshacer', async () => {
+  const u = userEvent.setup()
+  const today = localDate()
+  await db.profile.put({ id: 'me', objective: 'perder', c: 5, age: 30, heightCm: 180, weightKg: 85, activity: 1.55, updatedAt: '' })
+  await db.goals.put({ validFrom: shiftDate(today, -30), kcal: 2500, protein_g: 170, carbs_g: 280, fat_g: 70, water_ml: null })
+  await db.bodyMetrics.bulkAdd([1, 3, 8, 10].map((n) => ({ id: `p${n}`, localDate: shiftDate(today, -n), weightKg: 85, waistCm: null, recordedAt: '' })))
+  await db.mealItems.bulkAdd(Array.from({ length: 10 }, (_, i) => ({ id: `c${i}`, localDate: shiftDate(today, -i - 1), mealType: 'almuerzo' as const, foodId: 'f', foodName: 'x', grams: 100, kcal: 2500, protein_g: null, carbs_g: null, fat_g: null, createdAt: '' })))
+  render(<App />)
+  await u.click(await screen.findByRole('button', { name: 'Usar la meta nueva' }))
+  expect(await screen.findByText(/Esta semana cambiaste tu meta en −130 kcal/)).toBeInTheDocument()
+  expect(await db.goals.get(today)).toMatchObject({ kcal: 2370, carbs_g: 248, protein_g: 170 })
+  await u.click(screen.getByRole('button', { name: 'Deshacer' }))
+  expect(await screen.findByRole('button', { name: 'Usar la meta nueva' })).toBeInTheDocument()
+  expect(await db.goals.get(today)).toBeUndefined()
 })

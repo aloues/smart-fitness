@@ -1,12 +1,15 @@
 import { Link, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight } from 'lucide-react'
 import { BodyMap, MuscleList } from '../../components/BodyMap'
+import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
 import { finishedSessions } from '../../data/training'
 import { setsByMuscle } from '../../domain/progress'
-import { sessionRecords, totalTonnage } from '../../domain/training'
+import { movedKg, sessionRecords } from '../../domain/training'
 import { longDate } from '../../lib/dates'
+import { Share } from './Share'
 
 /** Lo que dejó una sesión terminada: cifras, marcas superadas y el detalle por ejercicio. */
 export function Summary() {
@@ -16,7 +19,7 @@ export function Summary() {
     const byId = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
     return { s, muscles: s ? setsByMuscle([s], (x) => byId.get(x)) : [], before: (await finishedSessions()).filter((x) => s && x.startedAt < s.startedAt) }
   }, [id])
-  if (!data) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted" data-carga>Cargando…</p>
   const { s, before, muscles } = data
   if (!s)
     return (
@@ -27,6 +30,8 @@ export function Summary() {
   const sets = s.items.flatMap((i) => i.workSets)
   const done = sets.filter((w) => w.completedAt && w.type !== 'calentamiento')
   const records = sessionRecords(s.items, before.flatMap((b) => b.items))
+  const moved = movedKg(s.items)
+  const kilos = moved == null ? '—' : fmt(moved)
   const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null
   return (
     <>
@@ -47,7 +52,7 @@ export function Summary() {
         </div>
         <div>
           <dt>kg movidos</dt>
-          <dd className="ancho">{fmt(totalTonnage(s.items))}</dd>
+          <dd className="ancho">{kilos}</dd>
         </div>
         <div>
           <dt>repeticiones</dt>
@@ -76,28 +81,44 @@ export function Summary() {
       )}
       <section className="card">
         <h2>Ejercicios</h2>
-        <ul className="list">
+        <ul className="ejs plana">
           {s.items.map((i, n) => (
-            <li key={n} className="ing">
-              <span>
-                <Link to={`/entrenar/ejercicio/${i.exerciseId}`}>
-                  <b>{i.name}</b>
-                </Link>
-                <br />
+            <li key={n}>
+              <Link className="ej" to={`/entrenar/ejercicio/${i.exerciseId}`}>
+                <ExerciseThumb id={i.exerciseId} />
+                <span>
+                <b>{i.name}</b>
                 <span className="muted small">
                   {i.workSets
                     .filter((w) => w.completedAt)
                     .map((w) => `${w.weightKg ?? '—'} × ${w.reps ?? '—'}${w.type === 'calentamiento' ? ' cal.' : ''}`)
                     .join(', ') || 'Sin series hechas'}
                 </span>
-              </span>
+                </span>
+                <ChevronRight size={20} aria-hidden />
+              </Link>
             </li>
           ))}
         </ul>
       </section>
-      <Link className="btn primary block" to="/entrenar">
-        Listo
-      </Link>
+      <div className="grid2">
+        <Share
+          card={{
+            title: s.name,
+            date: longDate(s.localDate).replace(/^./, (x) => x.toUpperCase()),
+            stats: [
+              { value: min == null ? '—' : String(min), label: 'minutos' },
+              { value: String(done.length), label: done.length === 1 ? 'serie' : 'series' },
+              { value: kilos, label: 'kg movidos' },
+            ],
+            record: records[0] && `${records[0].name}: nuevo máximo estimado, ${fmt(records[0].now)} kg`,
+            muscles,
+          }}
+        />
+        <Link className="btn primary" to="/entrenar">
+          Listo
+        </Link>
+      </div>
     </>
   )
 }

@@ -39,8 +39,8 @@ function Grid({ ticks, y }: { ticks: number[]; y: (v: number) => number }) {
 
 type Point = { date: string; value: number }
 
-/** Registros (puntos) + tendencia (línea). Leyenda porque hay 2 series. */
-export function TrendChart({ label, unit, points, trend }: { label: string; unit: string; points: Point[]; trend: Point[] }) {
+/** Registros (puntos) + tendencia (línea), con leyenda porque son 2 series. Sin `trend`, la línea une los registros. */
+export function TrendChart({ label, unit, points, trend = points }: { label: string; unit: string; points: Point[]; trend?: Point[] }) {
   const all = [...points, ...trend].map((p) => p.value)
   const { y, ticks } = scale(all, false)
   const dates = [...new Set(points.map((p) => p.date))].sort()
@@ -48,14 +48,14 @@ export function TrendChart({ label, unit, points, trend }: { label: string; unit
   const path = trend.map((p, i) => `${i ? 'L' : 'M'}${x(p.date)},${y(p.value)}`).join('')
   return (
     <figure className="chart">
-      <div className="legend small" aria-hidden>
+      {trend !== points && <div className="legend small" aria-hidden>
         <span>
           <i className="sw dot c2" /> Registro
         </span>
         <span>
           <i className="sw line c1" /> Media 7 días
         </span>
-      </div>
+      </div>}
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}: ${points.length} registros, último ${fmt(points.at(-1)!.value)} ${unit}`}>
         <Grid ticks={ticks} y={y} />
         <path d={path} className="trend c1" />

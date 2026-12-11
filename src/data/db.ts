@@ -31,6 +31,8 @@ export interface CalendarEvent extends Recurring {
   mealType: MealType | null
   overrides: Record<string, EventOverride>
   createdAt: string
+  /** Ocupa el día entero: se muestra, pero no cruza con nada ni quita huecos. */
+  allDay?: boolean
 }
 import { SEED_EXERCISES } from './exercises'
 
@@ -97,6 +99,37 @@ export interface Prefs {
   restSec?: number
   /** Peso de la barra por ejercicio, si no es la de 20 kg. */
   barKg?: Record<string, number>
+  /** Avisar con sonido al acabar el descanso. Sin dato, sí. */
+  sound?: boolean
+  /** Alimentos del plan que no come: se saltan las opciones que los llevan. */
+  avoid?: string[]
+}
+
+/** Nota propia de un ejercicio: altura del asiento, agarre… Una fila por ejercicio: dos teléfonos no se pisan. */
+export interface Note {
+  id: `nota:${string}` // nota:<ejercicio>
+  text: string
+}
+
+/** Opción elegida para una comida de un día. Una fila por elección: dos teléfonos no se pisan. */
+export interface PlanPick {
+  id: `plan:${string}:${string}` // plan:<fecha>:<comida>
+  v: number
+}
+
+/** Cuánto se compró de un alimento para una semana. */
+export interface Bought {
+  id: `compra:${string}:${string}` // compra:<lunes>:<alimento>
+  grams: number
+}
+
+/** Respuesta a la revisión semanal; queda como historial de por qué cambió una meta. */
+export interface CheckInLog {
+  id: `revision-${string}`
+  accepted: boolean
+  delta: number
+  pct: number
+  at: string
 }
 
 export type MealType = 'desayuno' | 'almuerzo' | 'cena' | 'snack'
@@ -131,6 +164,8 @@ export interface MealItem extends Nutrients {
   grams: number
   /** Hora en que se comió (HH:MM). Sin ella se usa la del registro, si fue el mismo día. */
   time?: string
+  /** Vino de «Registrar» en el plan: evita anotarla dos veces. */
+  plan?: true
   createdAt: string
 }
 
@@ -283,14 +318,19 @@ export function createDb() {
 
 export const db = createDb()
 export const prefs = db.table<Prefs, 'prefs'>('profile')
+export const notes = db.table<Note, string>('profile')
+export const planPicks = db.table<PlanPick, string>('profile')
+export const boughtItems = db.table<Bought, string>('profile')
+export const checkIns = db.table<CheckInLog, string>('profile')
 // Las claves que empiezan con «|» guardan metadatos y quedan fuera de la cola.
 export const pendingEntries = () => db.outbox.where('key').below('|')
 
 export const goalFor = (date: string) => db.goals.where('validFrom').belowOrEqual(date).last()
 
-export async function logFood(food: Food, grams: number, mealType: MealType, localDate: string) {
+export async function logFood(food: Food, grams: number, mealType: MealType, localDate: string, extra?: Pick<MealItem, 'plan'>) {
   const item: MealItem = {
     ...scale(food, grams),
+    ...extra,
     id: crypto.randomUUID(),
     localDate,
     mealType,

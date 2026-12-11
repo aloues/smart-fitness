@@ -5,16 +5,23 @@ on:
   push:
     branches: [main]
   pull_request:
+# Las acciones van fijadas por su código exacto: una etiqueta como v4 la puede mover quien controle ese repositorio.
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
+      # Los documentos legales deben nombrar a un responsable real antes de publicarse (Ley 29733, art. 18).
+      - run: |
+          if grep -n "POR COMPLETAR" src/features/legal/responsable.ts; then exit 1; fi
+          test "$(grep -cE "^  (nombre|domicilio|correo): '[^']{6,}'" src/features/legal/responsable.ts)" = 3
       - run: npm ci
+      # Solo lo que llega al navegador; lo de desarrollo lo avisa Dependabot.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm test
       - run: npm run build
@@ -22,28 +29,31 @@ jobs:
           # Públicas por diseño (URL + clave publicable); la seguridad la ponen las reglas RLS de la base.
           VITE_SUPABASE_URL: https://kyiusdsmmjcsfmlgkdoq.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_2LRg0PEeDZwbeSOXAw2SYg_F8UvVwyn
-      - uses: actions/upload-pages-artifact@v3
+      # La política de contenido debe dejar hablar con la nube y nada más.
+      - run: grep -q "https://kyiusdsmmjcsfmlgkdoq.supabase.co https://world.openfoodfacts.org;" dist/index.html
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with: { path: dist }
-  # Pruebas de punta a punta en Chromium y WebKit (sin nube). Aún no bloquean la publicación.
+  # Pruebas de punta a punta en Chromium y WebKit (sin nube). Si fallan, no se publica.
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - run: node scripts/nube.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: { name: e2e, path: .playwright-mcp/, retention-days: 7, if-no-files-found: ignore }
   deploy:
-    needs: check
+    needs: [check, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - id: d
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

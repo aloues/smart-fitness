@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestE1rm, e1rm, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, nextInGroup, sessionRecords, toggleGroup, totalTonnage } from './training'
+import { bestE1rm, e1rm, estimateMin, movedKg, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, nextInGroup, sessionRecords, toggleGroup, totalTonnage } from './training'
 
 const set = (weightKg: number | null, reps: number | null, extra: Partial<WorkSet> = {}): WorkSet => ({
   type: 'efectiva',
@@ -101,4 +101,22 @@ it('unir y separar una superserie', () => {
   // Separar B de A en A–B–C: B y C siguen juntos y A queda solo
   expect(toggleGroup(toggleGroup(a, 2), 1, 'n').map((x) => x.group)).toEqual([undefined, 'n', 'n'])
   expect(toggleGroup([{}, { group: 'h' }, { group: 'h' }], 1).map((x) => x.group)).toEqual(['h', 'h', 'h'])
+})
+
+it('duración estimada: cuenta series, descansos y lados; la superserie descansa una vez por ronda', () => {
+  const it3 = { sets: 3, restSec: 120 }
+  expect(estimateMin([])).toBe(0)
+  expect(estimateMin([it3, it3, it3])).toBe(25) // 9×40 s + 8 descansos de 2 min + 2 cambios = 24 min
+  expect(estimateMin([{ ...it3, group: 'a' }, { ...it3, group: 'a' }, it3])).toBeLessThan(25)
+  // 5 series con 1 de pareja: descansa en cada una de las 5 rondas, como la sesión
+  expect(estimateMin([{ sets: 5, restSec: 180, group: 'a' }, { sets: 1, restSec: 180, group: 'a' }])).toBe(15)
+  expect(estimateMin([{ sets: 3, restSec: 300, group: 'a' }, { sets: 1, restSec: 60, group: 'a' }])).toBe(10)
+  expect(estimateMin([{ ...it3, sets: 5, perSide: true }])).toBeGreaterThan(estimateMin([{ ...it3, sets: 5 }]))
+})
+
+it('sin carga anotada los kilos movidos son desconocidos, no cero', () => {
+  expect(movedKg([{ workSets: [set(null, 10)] }])).toBeNull()
+  expect(movedKg([{ workSets: [set(40, 10)], assist: true }])).toBeNull()
+  expect(movedKg([{ workSets: [set(0, 10)] }])).toBe(0)
+  expect(movedKg([{ workSets: [set(40, 10), set(null, 8)] }])).toBe(400)
 })
