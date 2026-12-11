@@ -24,7 +24,7 @@ export function Nutrition() {
 
   async function remove(item: MealItem) {
     await db.mealItems.delete(item.id)
-    toast(`Eliminado: ${item.foodName}`, () => db.mealItems.add(item))
+    toast(`Eliminado: ${item.foodName}`, () => db.mealItems.add(item), 'alimentos eliminados')
   }
 
   return (

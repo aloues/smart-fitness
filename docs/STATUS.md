@@ -15,7 +15,7 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 129 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-Nuevo en esta rama, probado en local (70 pruebas, e2e en Chromium y WebKit):
+Nuevo en esta rama, probado en local (74 pruebas, e2e en Chromium y WebKit):
 
 - Rediseño completo. Cada comida es un disco cuyo aro reparte su energía por macro; la línea del día une comidas, trabajo y entreno.
 - «Tu plato»: se juntan alimentos de foto, texto o lista, se ve el efecto en la meta y se guarda una vez, con deshacer.

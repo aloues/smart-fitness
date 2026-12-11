@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Camera, Check, ChevronUp, MessageSquareText, Plus, Search, X } from 'lucide-react'
@@ -33,7 +33,7 @@ export function AddFood() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const fresh = useLocation().key === 'default'
-  const now = new Date()
+  const [now] = useState(() => new Date()) // fijo: pasada la medianoche el plato sigue siendo de su día
   const date = params.get('fecha') ?? localDate(now)
   const mealType = MEAL_TYPES.find((m) => m.id === params.get('comida'))?.id ?? mealByHour(now.getHours())
   const mode = MODES.find((m) => m.id === params.get('modo'))?.id ?? 'buscar'
@@ -42,6 +42,8 @@ export function AddFood() {
   const [time, setTime] = useState(() => (date === localDate(now) ? toHHMM(now.getHours() * 60 + now.getMinutes()) : ''))
   const [plate, setPlate] = useState<Staged[]>([])
   const [open, setOpen] = useState(false)
+  const [looking, setLooking] = useState(false)
+  const saving = useRef(false)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState<'alimento' | 'receta' | null>(null)
   const day = useDay(date)
@@ -77,10 +79,16 @@ export function AddFood() {
   const total = sum(rows.flatMap((r) => (r.m ? [r.m] : [])))
 
   async function save() {
-    if (!valid) return
+    if (!valid || saving.current) return
+    saving.current = true
     const createdAt = new Date().toISOString()
     const items: MealItem[] = rows.map(({ s, g, m }) => ({ ...m!, id: crypto.randomUUID(), localDate: date, mealType, foodId: s.foodId, foodName: s.name, grams: g!, createdAt, ...(time && { time }) }))
-    await db.mealItems.bulkAdd(items)
+    try {
+      await db.mealItems.bulkAdd(items)
+    } catch {
+      saving.current = false
+      return toast('No se pudo guardar. Inténtalo otra vez.')
+    }
     toast(`${fmt(total.kcal.value)} kcal en ${mealLabel(mealType).toLowerCase()}`, () => db.mealItems.bulkDelete(items.map((i) => i.id)))
     leave()
   }
@@ -96,7 +104,7 @@ export function AddFood() {
     <>
       <header className="page-head">
         <h1>Añadir a {mealLabel(mealType).toLowerCase()}</h1>
-        <button className="icon-btn lleno" aria-label="Cerrar" onClick={() => (!plate.length || confirm('¿Descartar lo que pusiste en el plato?')) && leave()}>
+        <button className="icon-btn lleno" aria-label="Cerrar" onClick={() => ((!plate.length && !looking) || confirm(looking ? 'Se están buscando los alimentos. ¿Salir sin esperar?' : '¿Descartar lo que pusiste en el plato?')) && leave()}>
           <X size={20} aria-hidden />
         </button>
       </header>
@@ -150,7 +158,7 @@ export function AddFood() {
           </div>
         </>
       ) : (
-        <AiMeal key={mode} mode={mode} onItems={addAi} />
+        <AiMeal key={mode} mode={mode} onItems={addAi} onBusy={setLooking} />
       )}
 
       {plate.length > 0 && (

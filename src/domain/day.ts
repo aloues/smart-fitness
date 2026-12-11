@@ -37,6 +37,21 @@ export function groupMeals(items: MealItem[]) {
   return [...groups.values()].sort((a, b) => a.at - b.at)
 }
 
+/**
+ * Qué comidas planificadas ya se cumplieron con lo registrado. De snacks puede haber varios al día:
+ * cada uno registrado cumple solo el planificado más cercano a su hora.
+ */
+export function mealsDone(planned: { id: string; start: string; mealType: MealType }[], meals: MealItem[]) {
+  const done = new Set(planned.filter((p) => p.mealType !== 'snack' && meals.some((m) => m.mealType === p.mealType)).map((p) => p.id))
+  const free = planned.filter((p) => p.mealType === 'snack').sort((a, b) => a.start.localeCompare(b.start))
+  for (const g of groupMeals(meals.filter((m) => m.mealType === 'snack'))) {
+    const i = g.time ? free.reduce((best, p, n) => (Math.abs(toMin(p.start) - g.at) < Math.abs(toMin(free[best].start) - g.at) ? n : best), 0) : 0
+    const [hit] = free.splice(i, 1)
+    if (hit) done.add(hit.id)
+  }
+  return done
+}
+
 export function dayLine(o: { meals: MealItem[]; sessions: Session[]; occurrences: Occurrence[]; nowMin: number | null }): Entry[] {
   const eaten = new Set(o.meals.map((m) => m.mealType))
   const out: Entry[] = [...groupMeals(o.meals)]
@@ -49,7 +64,7 @@ export function dayLine(o: { meals: MealItem[]; sessions: Session[]; occurrences
   for (const occ of o.occurrences) {
     const { ev } = occ
     if (ev.type === 'comida' && ev.mealType) {
-      if (eaten.has(ev.mealType)) continue // ya está en la línea como comida real
+      if (occ.auto) continue // ya está en la línea como comida real
       planned.add(ev.mealType)
     }
     if (ev.type === 'gym' && (occ.auto || (active && (!ev.routineId || ev.routineId === active.routineId)))) continue

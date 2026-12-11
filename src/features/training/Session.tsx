@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Pause, Play, Plus, Repeat2, Trash2, X } from 'lucide-react'
 import { db, type Exercise, type Session, type SessionItem } from '../../data/db'
-import { activeSession, defaultItem, endSession, lastSetsFor, patchItems, REST_PRESETS, saveItems, sessionItem, shiftRest, toggleRest } from '../../data/training'
+import { activeSession, defaultItem, endRest, endSession, lastSetsFor, patchItems, REST_PRESETS, sessionItem, shiftRest, toggleRest } from '../../data/training'
 import { completeSet, platesPerSide, restRemaining, suggestNext, type SetType, type WorkSet } from '../../domain/training'
 import { clock, useNow } from '../../lib/clock'
 import { move } from '../../lib/move'
@@ -121,6 +121,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
   const [rirFor, setRirFor] = useState<number | null>(null)
   const menu = useRef<HTMLDialogElement>(null)
+  const check = useRef<HTMLButtonElement>(null)
 
   const prevWork = prev?.filter((w) => w.type !== 'calentamiento') ?? []
   const tip = prevWork.length ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg }) : null
@@ -129,9 +130,11 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const kg = (set ?? item.workSets.at(-1))?.weightKg
   const plates = isBar && kg != null ? platesPerSide(kg) : null
 
-  const patch = (fn: (it: SessionItem) => SessionItem, restEndAt?: number | null) => patchItems(s.id, (items) => items.map((x, j) => (j === cur ? fn(x) : x)), restEndAt)
+  // El orden guardado pudo cambiar en otra pestaña: se busca este ejercicio, no su posición.
+  const at = (items: SessionItem[]) => (items[cur]?.exerciseId === item.exerciseId ? cur : items.findIndex((x) => x.exerciseId === item.exerciseId))
+  const patch = (fn: (it: SessionItem) => SessionItem, restEndAt?: number | null) => patchItems(s.id, (items) => items.map((x, j) => (j === at(items) ? fn(x) : x)), restEndAt)
   const patchSet = (i: number, p: Partial<WorkSet>) => patch((it) => ({ ...it, workSets: it.workSets.map((w, j) => (j === i ? { ...w, ...p } : w)) }))
-  async function complete(i: number, p: Partial<WorkSet> = {}) {
+  async function complete(i: number, p: Partial<WorkSet>) {
     setRirFor(null)
     const warm = item.workSets[i].type === 'calentamiento'
     const lastOne = s.items.every((it, n) => it.workSets.every((w, j) => w.completedAt || (n === cur && j === i)))
@@ -186,6 +189,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
               set={w}
               prev={prev?.[i]}
               active={i === target}
+              check={i === target ? check : undefined}
               onSave={(p) => void patchSet(i, p)}
               onDone={(p) => void complete(i, p)}
               onRir={() => setRirFor(i)}
@@ -218,11 +222,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
               <button
                 className="btn serie"
                 disabled={!set.reps}
-                onClick={() => {
-                  // En iOS tocar un botón no saca el foco del campo: así se guarda antes lo que se estaba escribiendo.
-                  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
-                  void complete(target)
-                }}
+                // Pulsa el botón de la fila: usa lo que se está escribiendo y su misma validación.
+                onClick={() => check.current?.click()}
               >
                 {set.reps ? `Serie ${target + 1} hecha: ${fmtSet(set)}` : 'Pon cuántas repeticiones hiciste'}
               </button>
@@ -259,9 +260,9 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
         <ul className="list" onClick={() => menu.current?.close()}>
           <Option Icon={Repeat2} text="Cambiar por otro ejercicio" onClick={onSwap} />
           <Option Icon={Plus} text="Añadir otro ejercicio" onClick={onAdd} />
-          <Option Icon={ArrowUp} text="Hacerlo antes" disabled={cur === 0} onClick={() => void patchItems(s.id, (items) => move(items, cur, -1)).then(() => onGo(cur - 1))} />
-          <Option Icon={ArrowDown} text="Hacerlo después" disabled={cur === s.items.length - 1} onClick={() => void patchItems(s.id, (items) => move(items, cur, 1)).then(() => onGo(cur + 1))} />
-          <Option Icon={Trash2} text="Quitar de esta sesión" onClick={() => confirm(`¿Quitar ${item.name} de esta sesión?`) && void patchItems(s.id, (items) => items.filter((_, j) => j !== cur)).then(() => onGo(null))} />
+          <Option Icon={ArrowUp} text="Hacerlo antes" disabled={cur === 0} onClick={() => void patchItems(s.id, (items) => move(items, at(items), -1)).then(() => onGo(cur - 1))} />
+          <Option Icon={ArrowDown} text="Hacerlo después" disabled={cur === s.items.length - 1} onClick={() => void patchItems(s.id, (items) => move(items, at(items), 1)).then(() => onGo(cur + 1))} />
+          <Option Icon={Trash2} text="Quitar de esta sesión" onClick={() => confirm(`¿Quitar ${item.name} de esta sesión?`) && void patchItems(s.id, (items) => items.filter((_, j) => j !== at(items))).then(() => onGo(null))} />
           <Option Icon={X} text="Descartar toda la sesión" danger onClick={onCancel} />
         </ul>
       </dialog>
@@ -319,7 +320,7 @@ function RestPanel({ session, total, then, children }: { session: Session; total
   useEffect(() => {
     if (left > 0) return
     navigator.vibrate?.(300) // solo con la app abierta y si el navegador lo permite
-    void saveItems(session.id, session.items, null)
+    void endRest(session.id, session.restEndAt)
     // Solo al llegar a cero; saltar o quitar tiempo cierra el descanso sin pasar por aquí.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left > 0])
@@ -336,16 +337,16 @@ function RestPanel({ session, total, then, children }: { session: Session; total
       </div>
       {children}
       <div className="bt">
-        <button aria-label="Quitar 30 segundos" onClick={() => void shiftRest(session, -30_000)}>
+        <button aria-label="Quitar 30 segundos" onClick={() => void shiftRest(session.id, -30_000)}>
           −30 s
         </button>
-        <button aria-label={paused ? 'Reanudar descanso' : 'Pausar descanso'} onClick={() => void toggleRest(session)}>
+        <button aria-label={paused ? 'Reanudar descanso' : 'Pausar descanso'} onClick={() => void toggleRest(session.id)}>
           {paused ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}
         </button>
-        <button aria-label="Añadir 30 segundos" onClick={() => void shiftRest(session, 30_000)}>
+        <button aria-label="Añadir 30 segundos" onClick={() => void shiftRest(session.id, 30_000)}>
           +30 s
         </button>
-        <button onClick={() => void saveItems(session.id, session.items, null)}>Saltar</button>
+        <button onClick={() => void endRest(session.id, session.restEndAt)}>Saltar</button>
       </div>
     </div>
   )
@@ -353,9 +354,9 @@ function RestPanel({ session, total, then, children }: { session: Session; total
 
 const str = (n: number | null) => (n == null ? '' : String(n))
 
-type RowProps = { n: number; set: WorkSet; prev?: WorkSet; active: boolean; onSave: (p: Partial<WorkSet>) => void; onDone: (p: Partial<WorkSet>) => void; onRir: () => void }
+type RowProps = { check?: React.Ref<HTMLButtonElement>; n: number; set: WorkSet; prev?: WorkSet; active: boolean; onSave: (p: Partial<WorkSet>) => void; onDone: (p: Partial<WorkSet>) => void; onRir: () => void }
 
-function SetRow({ n, set, prev, active, onSave, onDone, onRir }: RowProps) {
+function SetRow({ check, n, set, prev, active, onSave, onDone, onRir }: RowProps) {
   const [kg, setKg] = useState(str(set.weightKg))
   const [reps, setReps] = useState(str(set.reps))
   // Los botones − y + cambian el valor guardado: el campo lo sigue solo si ese dato cambió fuera de aquí.
@@ -394,7 +395,7 @@ function SetRow({ n, set, prev, active, onSave, onDone, onRir }: RowProps) {
       )}
       <input inputMode="decimal" value={kg} placeholder="–" onChange={(e) => setKg(e.target.value)} onFocus={(e) => e.target.select()} onBlur={commit} aria-label={`Peso ${label} (kg)`} aria-invalid={badKg} />
       <input inputMode="numeric" value={reps} placeholder="–" onChange={(e) => setReps(e.target.value)} onFocus={(e) => e.target.select()} onBlur={commit} aria-label={`Repeticiones ${label}`} aria-invalid={badReps} />
-      <button className="chk" onClick={() => (done ? onSave({ completedAt: null }) : onDone(p))} disabled={bad || (!done && !p.reps)} aria-label={done ? `Desmarcar ${label}` : `Marcar ${label} como hecha`} aria-pressed={done}>
+      <button ref={check} className="chk" onClick={() => (done ? onSave({ completedAt: null }) : onDone(p))} disabled={bad || (!done && !p.reps)} aria-label={done ? `Desmarcar ${label}` : `Marcar ${label} como hecha`} aria-pressed={done}>
         <Check size={23} strokeWidth={3} aria-hidden />
       </button>
     </div>

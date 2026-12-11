@@ -74,18 +74,28 @@ export const patchItems = (id: string, fn: (items: SessionItem[]) => SessionItem
     if (s) await saveItems(id, fn(s.items), restEndAt)
   })
 
+/** Cambia solo el descanso, leyendo lo último guardado: ni pisa series ni pierde toques seguidos. */
+const changeRest = (id: string, fn: (s: Session) => void) => db.sessions.where('id').equals(id).modify(fn)
+
 /** Pausa o reanuda el descanso; la hora de fin se recalcula, no se cuenta con un intervalo. */
-export const toggleRest = (s: Session, now = Date.now()) =>
-  db.sessions.update(
-    s.id,
-    s.restPausedMs != null ? { restEndAt: now + s.restPausedMs, restPausedMs: null } : { restEndAt: null, restPausedMs: Math.max(0, s.restEndAt! - now) },
-  )
+export const toggleRest = (id: string, now = Date.now()) =>
+  changeRest(id, (s) => {
+    if (s.restPausedMs != null) Object.assign(s, { restEndAt: now + s.restPausedMs, restPausedMs: null })
+    else if (s.restEndAt) Object.assign(s, { restEndAt: null, restPausedMs: Math.max(0, s.restEndAt - now) })
+  })
 
 /** Suma o resta tiempo, también en pausa. Si no queda nada, el descanso termina. */
-export function shiftRest(s: Session, ms: number, now = Date.now()) {
-  if (s.restPausedMs != null) return db.sessions.update(s.id, { restPausedMs: s.restPausedMs + ms > 0 ? s.restPausedMs + ms : null })
-  return db.sessions.update(s.id, { restEndAt: s.restEndAt! + ms > now ? s.restEndAt! + ms : null })
-}
+export const shiftRest = (id: string, ms: number, now = Date.now()) =>
+  changeRest(id, (s) => {
+    if (s.restPausedMs != null) s.restPausedMs = s.restPausedMs + ms > 0 ? s.restPausedMs + ms : null
+    else if (s.restEndAt) s.restEndAt = s.restEndAt + ms > now ? s.restEndAt + ms : null
+  })
+
+/** Termina el descanso que se estaba viendo; si mientras tanto empezó otro, ese sigue. */
+export const endRest = (id: string, seen: number | null) =>
+  changeRest(id, (s) => {
+    if (s.restEndAt === seen) Object.assign(s, { restEndAt: null, restPausedMs: null })
+  })
 
 export const endSession = (id: string, status: 'terminada' | 'cancelada') =>
   db.sessions.update(id, { status, endedAt: new Date().toISOString(), restEndAt: null, restPausedMs: null })

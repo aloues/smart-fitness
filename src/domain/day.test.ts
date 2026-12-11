@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Occurrence } from '../data/agenda'
 import type { Food, MealItem, Session } from '../data/db'
-import { dayLine, groupMeals, nextUp, proteinIdea, rankFoods } from './day'
+import { dayLine, groupMeals, mealsDone, nextUp, proteinIdea, rankFoods } from './day'
 
 const D = '2026-12-10'
 const at = (h: number, m = 0) => new Date(2026, 11, 10, h, m).toISOString()
@@ -54,4 +54,13 @@ it('primero lo habitual de esa comida, con su última cantidad', () => {
   const food = (id: string, servingG?: number) => ({ id, name: id, servingG }) as Food
   const r = rankFoods([food('arroz'), food('avena'), food('nuevo', 180.4)], [meal({ foodId: 'avena', mealType: 'desayuno', grams: 60, createdAt: at(7) }), meal({ foodId: 'avena', mealType: 'desayuno', grams: 80, createdAt: at(8) }), meal({ foodId: 'arroz', grams: 200, createdAt: at(13) })], 'desayuno')
   expect(r.map((x) => [x.food.id, x.grams])).toEqual([['avena', 80], ['arroz', 200], ['nuevo', 180]])
+})
+
+it('un snack registrado cumple solo el planificado más cercano', () => {
+  const planned = [{ id: 'am', start: '10:00', mealType: 'snack' as const }, { id: 'pm', start: '17:00', mealType: 'snack' as const }, { id: 'cena', start: '21:00', mealType: 'cena' as const }]
+  const snack = (time?: string) => meal({ mealType: 'snack', time, createdAt: '' })
+  expect([...mealsDone(planned, [snack('16:30')])]).toEqual(['pm'])
+  expect([...mealsDone(planned, [snack()])]).toEqual(['am'])
+  expect([...mealsDone(planned, [snack('10:10'), snack('10:40'), snack('11:00')])].sort()).toEqual(['am', 'pm'])
+  expect([...mealsDone(planned, [meal({ mealType: 'cena' })])]).toEqual(['cena'])
 })

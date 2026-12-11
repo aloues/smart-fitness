@@ -8,7 +8,7 @@ import { compressPhoto } from '../lib/image'
 import { useSession } from './useSession'
 
 /** Reconocer una comida con foto o texto: la IA propone alimentos para el plato y la persona corrige antes de guardar. */
-export function AiMeal({ mode, onItems }: { mode: 'foto' | 'texto'; onItems: (items: AiItem[]) => void }) {
+export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onItems: (items: AiItem[]) => void; onBusy: (b: boolean) => void }) {
   const session = useSession()
   const [consent, setConsent] = useState(hasAiConsent)
   const [text, setText] = useState('')
@@ -20,6 +20,7 @@ export function AiMeal({ mode, onItems }: { mode: 'foto' | 'texto'; onItems: (it
 
   async function analyze(photo: File | null) {
     setBusy(true)
+    onBusy(true)
     setError(null)
     setFound(0)
     setLast(photo)
@@ -34,10 +35,11 @@ export function AiMeal({ mode, onItems }: { mode: 'foto' | 'texto'; onItems: (it
       setError(e instanceof Error ? e.message : 'No se pudo analizar.')
     } finally {
       setBusy(false)
+      onBusy(false)
     }
   }
 
-  const ready = !!cloud && !!session && consent
+  const ready = mode === 'foto' && !!cloud && !!session && consent
   // La foto tomada desde «Registrar» llega aquí; si falta cuenta o permiso, espera a que se den.
   useEffect(() => {
     if (!ready) return

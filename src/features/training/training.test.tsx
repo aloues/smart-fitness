@@ -1,12 +1,13 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { db, prefs } from '../../data/db'
-import { defaultItem, shiftRest } from '../../data/training'
+import { defaultItem, endRest, shiftRest, toggleRest } from '../../data/training'
 import { SEED_EXERCISES } from '../../data/exercises'
 
 beforeEach(async () => {
+  cleanup() // sin globals de Vitest, la pantalla de la prueba anterior seguiría montada
   await Promise.all(db.tables.map((t) => t.clear()))
   await db.exercises.bulkAdd(SEED_EXERCISES)
   window.location.hash = '#/entrenar'
@@ -96,10 +97,42 @@ it('el descanso elegido en Ajustes se usa en los ejercicios nuevos', async () =>
 it('quitar más tiempo del que queda termina el descanso, en marcha o en pausa', async () => {
   const base = { id: 's1', routineId: null, name: 'x', localDate: '2026-12-01', startedAt: '2026-12-01', endedAt: null, status: 'activa' as const, items: [] }
   await db.sessions.add({ ...base, restEndAt: 20_000 })
-  await shiftRest({ ...base, restEndAt: 20_000 }, -30_000, 0)
+  await shiftRest('s1', -30_000, 0)
   expect((await db.sessions.get('s1'))!.restEndAt).toBeNull()
-  await shiftRest({ ...base, restEndAt: null, restPausedMs: 20_000 }, 30_000)
+  await db.sessions.update('s1', { restPausedMs: 20_000 })
+  await shiftRest('s1', 30_000)
   expect((await db.sessions.get('s1'))!.restPausedMs).toBe(50_000)
-  await shiftRest({ ...base, restEndAt: null, restPausedMs: 20_000 }, -30_000)
+  await shiftRest('s1', -60_000)
   expect((await db.sessions.get('s1'))!.restPausedMs).toBeNull()
+})
+
+it('el descanso nunca pisa las series ni pierde toques seguidos', async () => {
+  const item = { exerciseId: 'e', name: 'x', sets: 1, repMin: 1, repMax: 1, restSec: 60, targetRir: null, incrementKg: 1, workSets: [{ type: 'efectiva' as const, weightKg: 45, reps: 5, rir: null, completedAt: null }] }
+  await db.sessions.add({ id: 's1', routineId: null, name: 'x', localDate: '2026-12-01', startedAt: '2026-12-01', endedAt: null, status: 'activa', items: [item], restEndAt: 100_000 })
+  await Promise.all([shiftRest('s1', 30_000, 0), shiftRest('s1', 30_000, 0)])
+  expect((await db.sessions.get('s1'))!.restEndAt).toBe(160_000)
+  // Vence (o se salta) el descanso anterior cuando ya empezó otro: el nuevo sigue
+  await endRest('s1', 100_000)
+  expect((await db.sessions.get('s1'))!.restEndAt).toBe(160_000)
+  await toggleRest('s1', 60_000)
+  expect((await db.sessions.get('s1'))!).toMatchObject({ restEndAt: null, restPausedMs: 100_000 })
+  await endRest('s1', null)
+  expect((await db.sessions.get('s1'))!).toMatchObject({ restEndAt: null, restPausedMs: null, items: [{ workSets: [{ weightKg: 45 }] }] })
+})
+
+it('el botón grande usa lo que se está escribiendo y no acepta repeticiones con decimales', async () => {
+  const u = userEvent.setup()
+  const item = { exerciseId: 'ex-press-banca', name: 'Press de banca', sets: 1, repMin: 5, repMax: 8, restSec: 60, targetRir: null, incrementKg: 2.5, workSets: [{ type: 'efectiva' as const, weightKg: 40, reps: 8, rir: null, completedAt: null }] }
+  await db.sessions.add({ id: 's1', routineId: null, name: 'x', localDate: '2026-12-01', startedAt: new Date().toISOString(), endedAt: null, status: 'activa', items: [item], restEndAt: null })
+  window.location.hash = '#/entrenar/sesion'
+  render(<App />)
+  const reps = await screen.findByLabelText('Repeticiones serie 1')
+  await u.clear(reps)
+  await u.type(reps, '8,5')
+  await u.click(screen.getByRole('button', { name: /^Serie 1 hecha/ }))
+  expect((await db.sessions.get('s1'))!.items[0].workSets[0].completedAt).toBeNull()
+  await u.clear(reps)
+  await u.type(reps, '7')
+  await u.click(screen.getByRole('button', { name: /^Serie 1 hecha/ }))
+  await waitFor(async () => expect((await db.sessions.get('s1'))!.items[0].workSets[0]).toMatchObject({ reps: 7, completedAt: expect.any(String) }))
 })
