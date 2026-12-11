@@ -36,7 +36,7 @@ export async function occurrencesOn(date: string): Promise<Occurrence[]> {
 /** Cuántos eventos tiene cada día. */
 export async function countsOn(dates: string[]) {
   const events = await db.events.toArray()
-  return dates.map((d) => events.filter((ev) => occursOn(ev, d)).length)
+  return new Map(dates.map((d) => [d, events.filter((ev) => occursOn(ev, d)).length]))
 }
 
 export async function setOverride(id: string, date: string, patch: EventOverride | null) {

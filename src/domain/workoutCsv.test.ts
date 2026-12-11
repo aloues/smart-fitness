@@ -13,7 +13,7 @@ it('Hevy: comillas, saltos de línea, calentamiento, esfuerzo y ejercicios de ti
   expect(r).toMatchObject({ app: 'Hevy', unit: 'kg', timed: ['Plank'], bad: 0 })
   expect(r.workouts).toEqual([
     {
-      id: 'hevy-2025-03-28-1729-Push-día-1', name: 'Push, día 1', date: '2025-03-28', time: '17:29', minutes: 72,
+      key: 'hevy 28 Mar 2025, 17:29', name: 'Push, día 1', date: '2025-03-28', time: '17:29', minutes: 72,
       items: [{ name: 'Bench Press (Barbell)', sets: [{ type: 'calentamiento', weight: 20, reps: 10, rir: null }, { type: 'efectiva', weight: 62.5, reps: 8, rir: 2 }] }],
     },
   ])
@@ -38,8 +38,18 @@ it('fechas: acepta las claras y rechaza las ambiguas o imposibles', () => {
   expect(parseWhen('2025-02-03')).toBeNull()
 })
 
-it('un título larguísimo no pasa de los 100 caracteres que acepta la nube', () => {
-  expect([...readWorkouts(HEVY.replaceAll('Push, día 1', 'ñandú'.repeat(200))).workouts[0].id].length).toBeLessThanOrEqual(100)
+it('un archivo exagerado no crea un registro que la nube rechace', () => {
+  const row = `"${'ñandú'.repeat(60000)}","28 Mar 2025, 17:29","28 Mar 2025, 18:41","","Bench Press (Barbell)",,"",1,"normal",62.5,8,,,\n`
+  const r = readWorkouts(HEVY.split('\n')[0] + '\n' + row + row.replace(/^"[^"]*"/, '"a"').repeat(3000))
+  expect(r.workouts).toHaveLength(2)
+  for (const w of r.workouts) expect(JSON.stringify(w).length).toBeLessThan(60_000)
+  expect(r.bad).toBe(2500)
+})
+
+it('dos entrenos del mismo minuto no se mezclan y renombrar uno no cambia su clave', () => {
+  const csv = (a: string, b: string) => readWorkouts(`Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\n2025-01-15 18:30:01,${a},5m,Squat,1,50,5\n2025-01-15 18:30:53,${b},5m,Squat,1,60,5`).workouts
+  expect(csv('Legs', 'Legs').map((w) => w.items[0].sets.length)).toEqual([1, 1])
+  expect(csv('Legs', 'Legs').map((w) => w.key)).toEqual(csv('Pierna', 'Otra').map((w) => w.key))
 })
 
 it('rechaza archivos ajenos y cortados', () => {

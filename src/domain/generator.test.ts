@@ -22,7 +22,7 @@ it('las 360 combinaciones dan rutinas completas, con el equipo elegido y dentro 
       expect(d.items.length, at + d.name).toBeGreaterThanOrEqual(2)
       expect(new Set(d.items.map((i) => i.exerciseId)).size, at).toBe(d.items.length)
       const ex = d.items.map((i) => ({ ...i, ...byId.get(i.exerciseId)! }))
-      if (d.items.length > 3) expect(estimateMin(ex), at + d.name).toBeLessThanOrEqual(a.minutes)
+      expect(estimateMin(ex), at + d.name).toBeLessThanOrEqual(a.minutes)
       const ok = allowed[a.place]
       if (ok) expect(ex.filter((e) => !ok.includes(e.equipment) && !(a.place === 'cuerpo' && noLoad.includes(e.id))).map((e) => e.id), at).toEqual([])
       if (a.beginner) expect(d.items.every((i) => i.repMin >= 8 && i.targetRir === 3), at).toBe(true)

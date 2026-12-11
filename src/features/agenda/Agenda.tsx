@@ -65,10 +65,10 @@ export function Agenda() {
             </span>
           ))}
         {days.map((d, i) => (
-          <button key={d} className={[d === date && 'on', month && d.slice(0, 7) !== date.slice(0, 7) && 'fuera', d === localDate() && 'hoy'].filter(Boolean).join(' ') || undefined} aria-current={d === date ? 'date' : undefined} onClick={() => go(d)} aria-label={`${longDate(d)}, ${data?.counts[i] ?? 0} eventos`}>
+          <button key={d} className={[d === date && 'on', month && d.slice(0, 7) !== date.slice(0, 7) && 'fuera', d === localDate() && 'hoy'].filter(Boolean).join(' ') || undefined} aria-current={d === date ? 'date' : undefined} onClick={() => go(d)} aria-label={`${longDate(d)}, ${data?.counts.get(d) ?? 0} eventos`}>
             {!month && <span className="small">{LETTERS[i]}</span>}
             <strong className="num">{Number(d.slice(8))}</strong>
-            <span className={`dot${data?.counts[i] ? '' : ' empty'}`} aria-hidden />
+            <span className={`dot${data?.counts.get(d) ? '' : ' empty'}`} aria-hidden />
           </button>
         ))}
       </nav>

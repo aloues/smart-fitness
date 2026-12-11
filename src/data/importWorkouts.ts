@@ -116,10 +116,13 @@ export function matchExercise(name: string, all: Exercise[]) {
 /** Qué hacer con cada nombre del archivo: un id, `nuevo:<músculo>` u `omitir`. */
 export type Choices = Record<string, string>
 
+/** Claves de los entrenos que ya se trajeron. */
+export const importedKeys = async () => new Set((await db.sessions.toArray()).map((s) => s.imported))
+
 /** Guarda lo que no estaba. Devuelve cuántos entrenos entraron y cómo deshacerlo. */
 export const saveWorkouts = (csv: CsvImport, choices: Choices, unit: 'kg' | 'lb') =>
   db.transaction('rw', db.sessions, db.exercises, async () => {
-    const have = new Set<string>(await db.sessions.toCollection().primaryKeys())
+    const have = await importedKeys()
     const byId = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
     const made = new Map<string, Exercise>()
     const target = (name: string) => {
@@ -130,7 +133,7 @@ export const saveWorkouts = (csv: CsvImport, choices: Choices, unit: 'kg' | 'lb'
     }
     const sessions: Session[] = []
     for (const w of csv.workouts) {
-      if (have.has(w.id)) continue
+      if (have.has(w.key)) continue
       const start = new Date(`${w.date}T${w.time}`)
       const at = start.toISOString()
       const items: SessionItem[] = []
@@ -149,7 +152,7 @@ export const saveWorkouts = (csv: CsvImport, choices: Choices, unit: 'kg' | 'lb'
       }
       if (!items.length) continue
       const endedAt = w.minutes ? new Date(+start + w.minutes * 6e4).toISOString() : null
-      sessions.push({ id: w.id, routineId: null, name: w.name, localDate: w.date, startedAt: at, endedAt, status: 'terminada', items, restEndAt: null })
+      sessions.push({ id: crypto.randomUUID(), imported: w.key, routineId: null, name: w.name, localDate: w.date, startedAt: at, endedAt, status: 'terminada', items, restEndAt: null })
     }
     const used = new Set(sessions.flatMap((s) => s.items.map((i) => i.exerciseId)))
     const fresh = [...made.values()].filter((e) => used.has(e.id))

@@ -357,9 +357,9 @@
     "texto": "Generador de rutina: full body, upper/lower, push/pull/legs y personalizada; experiencia, días, duración, equipamiento, objetivos y restricciones; edición manual.",
     "estado": "en desarrollo",
     "relacionado": "V3-G2",
-    "codigo": "src/data/programs.ts, src/features/training/Program.tsx",
-    "prueba": "program.test.tsx",
-    "falta": "solo hay un programa fijo de 5 días; falta generarlo por objetivo, días y equipo",
+    "codigo": "src/data/programs.ts, src/features/training/Program.tsx, src/domain/generator.ts, src/features/training/Generate.tsx",
+    "prueba": "program.test.tsx, generator.test.ts, generate.test.tsx",
+    "falta": "restricciones (evitar un ejercicio o una zona) y reparto elegido a mano",
     "dependencia": ""
   },
   {
@@ -399,22 +399,22 @@
     "id": "V2-G-18",
     "dominio": "Entrenar",
     "texto": "Importar CSV de Hevy/Strong/otros cuando el usuario exporte sus datos legalmente; mapeo asistido, dry-run, dedup, backup. Exportar CSV/JSON.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-G7",
-    "codigo": "",
-    "prueba": "",
-    "falta": "importar CSV de Hevy y Strong con vista previa; exportar CSV",
+    "codigo": "src/domain/workoutCsv.ts, src/data/importWorkouts.ts, src/features/training/ImportWorkouts.tsx",
+    "prueba": "workoutCsv.test.ts, generate.test.tsx",
+    "falta": "probar con un archivo real de cada app; ejercicios de tiempo o distancia; exportar CSV",
     "dependencia": ""
   },
   {
     "id": "V2-G-19",
     "dominio": "Progreso",
     "texto": "Fotos privadas de progreso, medidas, ejercicios personalizados con video, widgets nativos/watch solo vía futura app nativa.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V4-PROG-3",
-    "codigo": "",
-    "prueba": "",
-    "falta": "fotos privadas; widgets y reloj solo con app nativa (no aprobada)",
+    "codigo": "src/features/Photos.tsx",
+    "prueba": "photos.test.tsx, smoke.spec.ts",
+    "falta": "probar en iPhone; widgets y reloj solo con app nativa (no aprobada)",
     "dependencia": ""
   },
   {
@@ -425,7 +425,7 @@
     "relacionado": "V3-A4",
     "codigo": "src/features/agenda/Agenda.tsx",
     "prueba": "agenda.test.tsx",
-    "falta": "vista de mes, notas",
+    "falta": "notas",
     "dependencia": ""
   },
   {
@@ -469,7 +469,7 @@
     "relacionado": "V3-7",
     "codigo": "",
     "prueba": "",
-    "falta": "todo el sistema de avisos",
+    "falta": "todo el sistema de avisos propios; mientras tanto, el .ics puede llevar un aviso que da el calendario del teléfono",
     "dependencia": "Claves VAPID en Supabase + iPhone físico"
   },
   {
@@ -920,7 +920,7 @@
     "relacionado": "V2-G-13, V2-G-17, V2-G-18",
     "codigo": "src/domain/training.ts",
     "prueba": "domain/training.test.ts",
-    "falta": "7/30/90 días, CSV, historial editable",
+    "falta": "7/30/90 días, exportar CSV, historial editable",
     "dependencia": ""
   },
   {
@@ -964,7 +964,7 @@
     "relacionado": "V2-A-01..08",
     "codigo": "src/features/agenda/Agenda.tsx",
     "prueba": "agenda.test.tsx",
-    "falta": "mes, arrastrar, traslados, replanificar",
+    "falta": "arrastrar, traslados, replanificar",
     "dependencia": ""
   },
   {
@@ -1169,11 +1169,11 @@
     "id": "V4-ENT-3",
     "dominio": "Entrenar",
     "texto": "Planes y splits",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V2-G-14",
-    "codigo": "",
-    "prueba": "",
-    "falta": "planes por objetivo y disponibilidad",
+    "codigo": "src/domain/generator.ts, src/features/training/Generate.tsx",
+    "prueba": "generator.test.ts, generate.test.tsx",
+    "falta": "planes por semanas con progresión",
     "dependencia": ""
   },
   {
@@ -1312,11 +1312,11 @@
     "id": "V4-PROG-3",
     "dominio": "Progreso",
     "texto": "Fotos de progreso opcionales",
-    "estado": "no iniciado",
+    "estado": "verificado local",
     "relacionado": "V2-G-19",
-    "codigo": "",
-    "prueba": "",
-    "falta": "fotos privadas",
+    "codigo": "src/features/Photos.tsx",
+    "prueba": "photos.test.tsx, smoke.spec.ts",
+    "falta": "probar en iPhone",
     "dependencia": ""
   },
   {

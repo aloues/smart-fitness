@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { toast } from '../../components/Toast'
 import { db, type Exercise } from '../../data/db'
 import { MUSCLES } from '../../data/exercises'
-import { matchExercise, saveWorkouts, type Choices } from '../../data/importWorkouts'
+import { importedKeys, matchExercise, saveWorkouts, type Choices } from '../../data/importWorkouts'
 import { readWorkouts, type CsvImport } from '../../domain/workoutCsv'
 import { longDate } from '../../lib/dates'
 
@@ -27,13 +27,12 @@ export function ImportWorkouts() {
     setFound(null)
     try {
       const csv = readWorkouts(await file.text())
-      const [all, have] = await Promise.all([db.exercises.orderBy('name').toArray(), db.sessions.toCollection().primaryKeys()])
-      const ids = new Set<string>(have)
+      const [all, have] = await Promise.all([db.exercises.orderBy('name').toArray(), importedKeys()])
       const names = [...new Set(csv.workouts.flatMap((w) => w.items.map((i) => i.name)))]
       const guess = new Map(names.map((n) => [n, matchExercise(n, all)?.id]))
       setChoices(Object.fromEntries(names.map((n) => [n, guess.get(n) ?? 'nuevo:'])))
       setUnit(csv.unit)
-      setFound({ csv, all, names, unsure: names.filter((n) => !guess.get(n)), fresh: csv.workouts.filter((w) => !ids.has(w.id)).length })
+      setFound({ csv, all, names, unsure: names.filter((n) => !guess.get(n)), fresh: csv.workouts.filter((w) => !have.has(w.key)).length })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo leer el archivo.')
     }
@@ -141,6 +140,7 @@ export function ImportWorkouts() {
                   <ul className="list holgada">{sure.map(row)}</ul>
                 </details>
               )}
+              {found.names.some((n) => choices[n] === 'omitir') && <p className="warn small">Lo marcado «No traer» no se podrá añadir después a estos entrenos, salvo que uses «Deshacer» y los traigas otra vez.</p>}
               <button className="btn primary block" disabled={!unit || busy || found.names.every((n) => choices[n] === 'omitir')} onClick={() => void save()}>
                 {busy ? 'Guardando…' : 'Añadir a mi historial'}
               </button>

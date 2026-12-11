@@ -92,6 +92,8 @@ export function generate(a: PlanAnswers, exercises: { id: string; equipment: str
       items.push(item)
       times.set(ex.id, (times.get(ex.id) ?? 0) + 1)
     }
+    // Con poco tiempo, tres ejercicios con menos series rinden más que dos: se recorta desde el último.
+    for (let i = items.length - 1; i >= 0 && timed(items) > a.minutes; i--) while (items[i].sets > 2 && timed(items) > a.minutes) items[i] = { ...items[i], sets: items[i].sets - 1 }
     return { name, weekday, items }
   })
 }

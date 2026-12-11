@@ -10,7 +10,8 @@ export interface CsvSet {
   rir: number | null
 }
 export interface CsvWorkout {
-  id: string
+  /** Reconoce el entreno al importar otra vez: la app y su inicio. Sin el título, que se puede renombrar. */
+  key: string
   name: string
   date: string // YYYY-MM-DD, tal como lo escribió la otra app
   time: string // HH:MM
@@ -55,6 +56,11 @@ export function parseCsv(text: string): string[][] {
   }
   return rows
 }
+
+/** Límites para que un archivo raro no supere lo que la nube acepta por registro: trabaría toda la sincronización. */
+const MAX_NAME = 100
+const MAX_SETS = 500
+const short = (s: string) => [...s].slice(0, MAX_NAME).join('')
 
 const num = (s: string | undefined) => {
   if (!s) return null
@@ -107,14 +113,14 @@ export function readWorkouts(text: string): CsvImport {
   const said = `${cols[weight] ?? ''} ${rows[0]?.[unitCol] ?? ''}`
   const unit = /lb/i.test(said) ? 'lb' : /kg/i.test(said) ? 'kg' : null
 
-  const byId = new Map<string, CsvWorkout>()
+  const byStart = new Map<string, CsvWorkout>()
   const [seen, counted] = [new Set<string>(), new Set<string>()]
   let bad = 0
   for (const r of rows) {
     const kind = (r[c.type] ?? '').toLowerCase()
     if (!hevy && /rest|note/.test(kind)) continue // Strong mezcla descansos y notas con las series
     const when = parseWhen(r[c.date] ?? '')
-    const name = r[c.ex]
+    const name = short(r[c.ex] ?? '')
     if (!when || !name) {
       bad++
       continue
@@ -123,20 +129,23 @@ export function readWorkouts(text: string): CsvImport {
     const reps = num(r[c.reps])
     if (!reps || !Number.isInteger(reps)) continue
     counted.add(name)
-    const title = r[c.title] || 'Entreno'
-    // Siempre el mismo id para el mismo entreno: importar otra vez no duplica. La nube acepta hasta 100 caracteres.
-    const id = `${hevy ? 'hevy' : 'strong'}-${when.date}-${when.time.replace(':', '')}-${[...title.replace(/[^\p{L}\p{N}]+/gu, '-')].slice(0, 60).join('')}`
-    let w = byId.get(id)
+    const title = short(r[c.title] || 'Entreno')
+    const start = `${r[c.date]}|${title}`
+    let w = byStart.get(start)
     if (!w) {
       const end = hevy ? parseWhen(r[c.end] ?? '') : null
-      const span = end ? (Date.parse(`${end.date}T${end.time}Z`) - Date.parse(`${when.date}T${when.time}Z`)) / 6e4 : null
-      byId.set(id, (w = { id, name: title, ...when, minutes: hevy ? (span && span > 0 ? span : null) : minutesOf(r[c.end]), items: [] }))
+      const span = end ? (Date.parse(`${end.date}T${end.time}`) - Date.parse(`${when.date}T${when.time}`)) / 6e4 : null
+      byStart.set(start, (w = { key: `${hevy ? 'hevy' : 'strong'} ${short(r[c.date])}`, name: title, ...when, minutes: hevy ? (span && span > 0 ? span : null) : minutesOf(r[c.end]), items: [] }))
     }
-    const group = r[c.group] || undefined
+    if (w.items.reduce((n, i) => n + i.sets.length, 0) >= MAX_SETS) {
+      bad++
+      continue
+    }
+    const group = short(r[c.group] ?? '') || undefined
     let item = w.items.find((i) => i.name === name && i.group === group)
     if (!item) w.items.push((item = { name, sets: [], ...(group && { group }) }))
     const rpe = num(r[c.rpe])
     item.sets.push({ type: TYPES[kind] ?? 'efectiva', weight: num(r[weight]), reps, rir: rpe != null && rpe >= 5 && rpe <= 10 ? Math.round(10 - rpe) : null })
   }
-  return { app: hevy ? 'Hevy' : 'Strong', unit, workouts: [...byId.values()], timed: [...seen].filter((n) => !counted.has(n)), bad }
+  return { app: hevy ? 'Hevy' : 'Strong', unit, workouts: [...byStart.values()], timed: [...seen].filter((n) => !counted.has(n)), bad }
 }

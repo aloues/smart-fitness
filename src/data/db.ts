@@ -95,6 +95,8 @@ export interface Session {
   restEndAt: number | null
   /** Milisegundos que quedaban al pausar; mientras está en pausa restEndAt es null. */
   restPausedMs?: number | null
+  /** Vino de Hevy o Strong: su clave allí, para no traerla dos veces. El id es propio: deshacer en un teléfono no borra lo de otro. */
+  imported?: string
 }
 
 /** Preferencias: una fila propia en `profile`, así se sincroniza sin tabla nueva. */
