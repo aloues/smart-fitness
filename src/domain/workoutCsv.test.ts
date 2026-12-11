@@ -13,7 +13,7 @@ it('Hevy: comillas, saltos de línea, calentamiento, esfuerzo y ejercicios de ti
   expect(r).toMatchObject({ app: 'Hevy', unit: 'kg', timed: ['Plank'], bad: 0 })
   expect(r.workouts).toEqual([
     {
-      key: 'hevy 28 Mar 2025, 17:29', name: 'Push, día 1', date: '2025-03-28', time: '17:29', minutes: 72,
+      key: 'hevy 28 Mar 2025, 17:29 a 2025-03-28 18:41', name: 'Push, día 1', date: '2025-03-28', time: '17:29', minutes: 72,
       items: [{ name: 'Bench Press (Barbell)', sets: [{ type: 'calentamiento', weight: 20, reps: 10, rir: null }, { type: 'efectiva', weight: 62.5, reps: 8, rir: 2 }] }],
     },
   ])
@@ -50,6 +50,17 @@ it('dos entrenos del mismo minuto no se mezclan y renombrar uno no cambia su cla
   const csv = (a: string, b: string) => readWorkouts(`Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\n2025-01-15 18:30:01,${a},5m,Squat,1,50,5\n2025-01-15 18:30:53,${b},5m,Squat,1,60,5`).workouts
   expect(csv('Legs', 'Legs').map((w) => w.items[0].sets.length)).toEqual([1, 1])
   expect(csv('Legs', 'Legs').map((w) => w.key)).toEqual(csv('Pierna', 'Otra').map((w) => w.key))
+})
+
+it('Hevy: dos entrenos que empiezan en el mismo minuto tienen claves distintas', () => {
+  const row = (end: string, title: string) => `"${title}","28 Mar 2025, 17:29","${end}","","Squat (Barbell)",,"",0,"normal",50,5,,,\n`
+  const head = HEVY.split('\n')[0] + '\n'
+  const first = row('28 Mar 2025, 17:40', 'a')
+  const second = row('28 Mar 2025, 18:10', 'a')
+  const keys = (s: string) => readWorkouts(head + s).workouts.map((w) => w.key)
+  expect(new Set(keys(first + second)).size).toBe(2)
+  expect(keys(second)).toEqual([keys(first + second)[1]])
+  expect(new Set(keys(first + row('28 Mar 2025, 17:40', 'b'))).size).toBe(2)
 })
 
 it('rechaza archivos ajenos y cortados', () => {
