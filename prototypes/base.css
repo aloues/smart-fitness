@@ -1,0 +1,45 @@
+/* Lo común a las dos propuestas: plataforma, hojas, avisos y pestañas. */
+* { box-sizing: border-box; margin: 0; }
+:root { --out: cubic-bezier(.23, 1, .32, 1); --spring: linear(0, .36 12%, .83 26%, 1.06 40%, 1.04 52%, .99 70%, 1); }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.4 var(--font); font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .12s var(--out), background-color .16s; }
+button:active:not(:disabled) { transform: scale(.96); }
+button:disabled { opacity: .38; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+#app { max-width: 430px; margin: 0 auto; height: 100dvh; position: relative; overflow: hidden; background: var(--bg); }
+.pant { height: 100%; display: flex; flex-direction: column; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.enter .scroll { animation: entra .22s var(--out); }
+.mute { color: var(--mute); }
+.plato { width: 78%; max-width: 300px; }
+
+.tabs { display: flex; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--bg); position: relative; z-index: 3; }
+.tabs { align-items: center; gap: 2px; }
+.tabs button:not(.mas) { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 2px; min-height: 50px; align-content: center; font-size: 11.5px; color: var(--mute); }
+.mas { flex: none; width: 54px; height: 54px; display: grid; place-items: center; margin-left: 4px; }
+/* En fila con las pestañas: el registro rápido nunca tapa contenido. */
+.dock { padding: 8px 10px 0; display: flex; }
+.tabs [aria-current] { color: var(--fg); font-weight: 700; }
+
+.velo { position: absolute; inset: 0; background: #0009; z-index: 5; animation: aparece .2s; }
+.hoja { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--sup); border-radius: 24px 24px 0 0; padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); animation: sube .3s var(--out); }
+.asa { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 18px; }
+.acciones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; font-size: 14px; }
+.acciones button { display: grid; justify-items: center; gap: 8px; }
+.acciones span { width: 60px; height: 60px; border-radius: 20px; background: var(--sup2); display: grid; place-items: center; }
+.toast { position: absolute; z-index: 7; left: 16px; right: 16px; bottom: calc(148px + env(safe-area-inset-bottom)); background: var(--fg); color: var(--bg); border-radius: 14px; padding: 4px 6px 4px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; animation: entra .25s var(--out); }
+.toast button { min-height: 44px; padding: 0 12px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Cámara: encuadre */
+.marco { position: absolute; width: min(82%, 320px); aspect-ratio: 1; }
+.marco::before { content: ''; position: absolute; inset: 0; border: 4px solid #fff; border-radius: 28px; -webkit-mask: conic-gradient(#000 0 0) 0 0 / 46px 46px no-repeat, conic-gradient(#000 0 0) 100% 0 / 46px 46px no-repeat, conic-gradient(#000 0 0) 0 100% / 46px 46px no-repeat, conic-gradient(#000 0 0) 100% 100% / 46px 46px no-repeat; mask: conic-gradient(#000 0 0) 0 0 / 46px 46px no-repeat, conic-gradient(#000 0 0) 100% 0 / 46px 46px no-repeat, conic-gradient(#000 0 0) 0 100% / 46px 46px no-repeat, conic-gradient(#000 0 0) 100% 100% / 46px 46px no-repeat; }
+.scan { overflow: hidden; border-radius: 28px; }
+.scan::after { content: ''; position: absolute; left: 0; right: 0; height: 30%; background: linear-gradient(#fff0, #fff9); border-bottom: 2px solid #fff; animation: barre 1.1s linear infinite; }
+
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes sube { from { transform: translateY(100%); } }
+@keyframes golpe { from { transform: scale(.8); } }
+@keyframes barre { from { transform: translateY(-100%); } to { transform: translateY(340%); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01ms !important; } }

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Propuesta B: Jornada (demo)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=block">
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --font: 'Bricolage Grotesque', system-ui, sans-serif; --bg: #fff; --sup: #f4f1f7; --sup2: #e8e1ef; --fg: #24102f; --mute: #6b5a76; --line: #e0d7e8; --maiz: #3d1152; --maiz2: #59217a; --aji: #ffb300; --palta: #4f7a1e; --rocoto: #cf3a24; --cielo: #1c7fb8; --foco: #8a3fc0; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #170a1f; --sup: #25132f; --sup2: #371f45; --fg: #f8f2fb; --mute: #bba9c7; --line: #43294f; --maiz: #4d1a66; --maiz2: #6f3192; --palta: #9ac55a; --rocoto: #ff8068; --cielo: #6cc3f2; --foco: #ffb300; color-scheme: dark; } }
+h1, h2, .n { letter-spacing: -.025em; font-weight: 700; line-height: 1.05; }
+.red { width: 46px; height: 46px; border-radius: 50%; background: #0007; color: #fff; display: grid; place-items: center; }
+
+/* Cabecera de color: el balance del día en una frase. */
+.top { background: var(--maiz); color: #fff; padding: calc(env(safe-area-inset-top) + 14px) 20px 22px; }
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 14px; margin: 0 -8px; }
+.dias span { display: grid; gap: 3px; justify-items: center; color: #dcc9e6; }
+.dias b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: #fff; }
+.dias .hoy b { background: var(--aji); color: #24102f; font-weight: 800; }
+.frase { font-size: 35px; margin: 20px 0 16px; max-width: 11.5em; }
+.mac { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; font-size: 14.5px; }
+.mac b { font-size: 19px; display: block; }
+.riel { display: block; height: 6px; border-radius: 3px; background: #ffffff30; margin-bottom: 8px; overflow: hidden; }
+.riel i { display: block; height: 100%; border-radius: 3px; background: var(--aji); transform-origin: left; transform: scaleX(var(--v)); transition: transform .5s var(--out); }
+
+.agua { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 10px; border-bottom: 1px solid var(--line); }
+.vasos { display: flex; }
+.vasos button { width: 24px; height: 44px; display: grid; place-items: center; }
+.vasos i { width: 15px; height: 24px; border: 2px solid var(--cielo); border-top: 0; border-radius: 2px 2px 6px 6px; overflow: hidden; display: flex; }
+.vasos i::after { content: ''; flex: 1; background: var(--cielo); transform-origin: bottom; transform: scaleY(var(--v)); transition: transform .35s var(--spring); }
+
+/* El eje del día: la altura de cada bloque es su duración. */
+.eje { padding: 14px 20px 24px; list-style: none; }
+.eje li { display: grid; grid-template-columns: 46px 40px 1fr auto; gap: 0 12px; align-items: center; position: relative; }
+.eje time { color: var(--mute); font-size: 15px; align-self: start; padding-top: 11px; }
+.blq { width: 40px; border-radius: 20px; min-height: 44px; height: var(--h); background: var(--sup2); color: var(--fg); display: grid; justify-items: center; align-content: start; padding-top: 10px; }
+.eje li + li { margin-top: 9px; }
+.eje li + li::before { content: ''; position: absolute; left: 77px; top: -9px; height: 9px; width: 2px; background: var(--line); }
+.hecho .blq { background: var(--palta); color: var(--bg); }
+.gym .blq { background: var(--maiz2); color: #fff; }
+.eje .tx { align-self: start; padding-top: 10px; min-width: 0; }
+.eje .tx b { font-size: 18px; line-height: 1.15; display: block; }
+.eje .tx span { font-size: 15px; color: var(--mute); }
+.eje .bt1 { align-self: start; margin-top: 4px; min-height: 44px; border-radius: 22px; padding: 0 16px; background: var(--aji); color: #24102f; font-weight: 700; }
+.ahora { display: flex !important; align-items: center; gap: 10px; color: var(--rocoto); font-weight: 700; padding: 5px 0; }
+.ahora::after { content: ''; flex: 1; height: 2px; background: currentColor; border-radius: 1px; }
+.ahora::before { display: none; }
+.idea { background: var(--sup); border-radius: 4px 18px 18px 18px; padding: 12px 14px; margin: 8px 0 4px; font-size: 16px; grid-column: 3 / -1; }
+.idea button { font-weight: 700; min-height: 40px; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--aji); text-underline-offset: 4px; }
+
+.mas { border-radius: 19px; background: var(--aji); color: #24102f; }
+.mini { flex: 1; min-width: 0; background: var(--maiz2); color: #fff; border-radius: 20px; height: 58px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; position: relative; overflow: hidden; }
+.mini::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--aji); transform-origin: left; transform: scaleX(var(--r, 0)); }
+.mini span b { display: block; line-height: 1.15; }
+.mini small { font-size: 14px; }
+.mini > b { font-size: 22px; }
+
+.visor { flex: 1; background: var(--maiz); color: #fff; display: grid; place-items: center; position: relative; min-height: 0; overflow: hidden; }
+.vtop { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; text-align: center; font-weight: 600; }
+.ctr { background: var(--maiz); color: #fff; padding: 8px 12px 28px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; justify-items: center; font-size: 14px; }
+.ctr button:not(.disp) { display: grid; justify-items: center; gap: 4px; min-height: 54px; align-content: center; }
+.disp { width: 78px; height: 78px; border-radius: 28px; background: var(--aji); color: #24102f; display: grid; place-items: center; }
+.ficha { padding: 18px 20px 0; }
+.ficha h1 { font-size: 30px; }
+.ficha .plato { width: 108px; float: right; margin: -6px -6px 4px 10px; animation: golpe .4s var(--spring); }
+.trozos { display: flex; height: 64px; gap: 3px; margin: 18px 20px 4px; clear: both; }
+.trozos div { border-radius: 12px; background: var(--c); color: #fff; padding: 8px 10px; font-weight: 700; flex: var(--v) 1 0; min-width: 62px; transition: flex-grow .35s var(--out); line-height: 1.15; font-size: 16px; }
+.trozos small { display: block; font-weight: 500; font-size: 13.5px; }
+.ing { padding: 14px 20px 10px; border-bottom: 1px solid var(--line); }
+.ing div { display: flex; justify-content: space-between; align-items: center; }
+.ing b { font-size: 17px; }
+.paso { gap: 6px; }
+.paso button { width: 46px; height: 46px; border-radius: 16px; background: var(--sup2); font-size: 22px; }
+.paso b { min-width: 60px; text-align: center; }
+.pie { padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 4px; }
+.pie button { min-height: 44px; font-weight: 600; }
+.pie .ok { min-height: 58px; border-radius: 20px; background: var(--aji); color: #24102f; font-weight: 700; font-size: 18px; }
+
+/* Sesión: una sola serie a la vez, enorme, al alcance del pulgar. */
+.ses { background: var(--maiz); color: #fff; position: relative; overflow: hidden; }
+.ses > * { position: relative; }
+.ses .cab { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + 12px) 16px 0; font-weight: 600; }
+.ses h1 { font-size: 34px; padding: 14px 20px 0; }
+.ses .sub { padding: 6px 20px 0; color: #e3d3ec; }
+.puntos { display: flex; gap: 8px; padding: 16px 20px 0; }
+.puntos button { height: 44px; flex: 1; border-radius: 14px; background: #ffffff1f; font-weight: 600; font-size: 15px; }
+.puntos .si { background: #fff; color: #3d1152; }
+.puntos .ya { box-shadow: inset 0 0 0 3px var(--aji); }
+.dial { display: grid; grid-template-columns: 1fr 1fr; padding: 18px 12px 0; text-align: center; }
+.dial .n { font-size: 84px; line-height: .95; }
+.dial .aj { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+.dial .aj button { width: 62px; height: 52px; border-radius: 18px; background: #ffffff26; font-size: 26px; }
+.rir { display: flex; align-items: center; gap: 7px; padding: 18px 20px 0; }
+.rir span { flex: 1; font-size: 15px; line-height: 1.2; }
+.rir button { width: 44px; height: 44px; border-radius: 50%; background: #ffffff1f; font-weight: 600; }
+.rir .si { background: #fff; color: #3d1152; }
+.lista { padding: 22px 20px; flex: none; width: calc(100% - 40px); margin: 16px 20px 22px; min-height: 62px; border-radius: 20px; background: var(--aji); color: #24102f; font-weight: 700; font-size: 19px; display: block; padding: 0; }
+.des { position: absolute !important; inset: calc(env(safe-area-inset-top) + 66px) 0 0; border-radius: 26px 26px 0 0; overflow: hidden; z-index: 4; background: var(--maiz); display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; animation: aparece .25s; }
+.des::before { content: ''; position: absolute; inset: 0; background: var(--aji); transform-origin: bottom; transform: scaleY(var(--r, 1)); transition: transform .25s linear; }
+/* El texto va sobre su propia placa: se lee igual con el fondo lleno o vacío. */
+.des .pl { position: relative; background: var(--bg); color: var(--fg); border-radius: 26px; padding: 18px 18px 16px; }
+.des .n { font-size: 96px; line-height: .9; text-align: center; }
+.des p { text-align: center; margin-bottom: 8px; }
+.bt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+.bt button { min-height: 52px; border-radius: 16px; background: var(--sup2); font-weight: 700; display: grid; place-items: center; }
+.cola { list-style: none; padding: 8px 20px 24px; }
+.cola button { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 56px; border-bottom: 1px solid var(--line); text-align: left; }
+.cola .si { font-weight: 800; }
+@media (max-width: 350px) { .mac b { font-size: 16px; } .mac { font-size: 13.5px; gap: 10px; } .agua > b { font-size: 14px; white-space: nowrap; } .vasos button { width: 20px; } .vasos i { width: 13px; } }
+</style>
+<div id="app"></div>
+<script type="module">
+import { S, GOAL, fmt, clock, eaten, plate, doneSets, totalSets, restLeft, next, start, ic, plato, tabs, overlays } from './core.js'
+const rest = () => (S.rest ? restLeft() / S.rest.total : 0)
+
+function hoy() {
+  const t = eaten()
+  const r = GOAL.kcal - t.kcal
+  const fp = Math.round(GOAL.p - t.p)
+  const mer = S.log.find((m) => m.comida === 'Merienda')
+  const bl = (h, cls, alto, icono, tit, sub, btn = '') => `<li class="${cls}"><time>${h}</time><span class="blq" style="--h:${alto}px">${ic(icono, 20)}</span><div class="tx"><b>${tit}</b><span>${sub}</span></div>${btn}</li>`
+  const kc = (m) => `${fmt(m.kcal)} kcal, ${fmt(m.p)} g de proteína`
+  return `<div class="pant"><div class="scroll"><header class="top">
+<div class="dias">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<span class="${i === 3 ? 'hoy' : ''}">${d}<b>${7 + i}</b></span>`).join('')}</div>
+<h1 class="frase">Te quedan <span data-k="kcal" data-n="${Math.max(0, r)}">${fmt(Math.max(0, r))}</span> kcal y una sesión de empuje</h1>
+<div class="mac">${[['p', 'proteína'], ['c', 'carbos'], ['g', 'grasa']].map(([k, l]) => `<div><span class="riel"><i data-k="m${k}" style="--v:${Math.min(1, t[k] / GOAL[k])}"></i></span><b>${fmt(t[k])} de ${GOAL[k]}</b>g de ${l}</div>`).join('')}</div></header>
+<div class="agua"><b>${(S.agua / 1000).toLocaleString('es-PE')} de 2.5 L</b><div class="vasos">${Array.from({ length: 10 }, (_, i) => `<button data-a="vaso:${i}" aria-label="Agua hasta ${(i + 1) * 250} ml" aria-pressed="${S.agua >= (i + 1) * 250}"><i data-k="v${i}" style="--v:${S.agua >= (i + 1) * 250 ? 1 : 0}"></i></button>`).join('')}</div></div>
+<ol class="eje">
+${bl('07:40', 'hecho', 44, 'comida', S.log[0].n, kc(S.log[0]))}
+${bl('09:00', '', 92, 'bolsa', 'Trabajo', 'hasta las 17:30')}
+${bl('13:10', 'hecho', 44, 'comida', S.log[1].n, kc(S.log[1]))}
+<li class="ahora">17:50</li>
+${mer ? bl(mer.h, 'hecho', 44, 'comida', mer.n, kc(mer)) : bl('17:50', '', 44, 'comida', 'Merienda', 'Antes de entrenar', '<button class="bt1" data-a="ir:camara">Registrar</button>')}
+${!mer && fp > 0 ? `<li><div class="idea">Pollo con quinua te da ${Math.round(plate().p)} de los ${fp} g de proteína que faltan. <button data-a="ir:camara">Usar esta idea</button></div></li>` : ''}
+${bl('18:30', 'gym', 120, 'gym', 'Empuje', doneSets() ? `En curso, ${doneSets()} de ${totalSets()} series` : '5 ejercicios, hasta las 19:45', `<button class="bt1" data-a="ir:sesion">${doneSets() ? 'Seguir' : 'Empezar'}</button>`)}
+${bl('21:00', '', 44, 'comida', 'Cena', r > 0 ? `Quedan ${fmt(r)} kcal para cerrar` : 'Meta de energía cubierta')}
+</ol></div>
+${doneSets() ? `<div class="dock"><button class="mini" data-a="ir:sesion" data-t="bar" style="--r:${rest()}"><span><b>${S.ex[S.cur].name}</b><small>${doneSets()} de ${totalSets()} series</small></span>${S.rest ? `<b data-t="rest">${clock(Math.ceil(restLeft()))}</b>` : '<b style="font-size:16px">Volver</b>'}</button></div>` : ''}${tabs()}</div>`
+}
+
+function camara() {
+  const t = plate()
+  if (S.cam !== 'revisar')
+    return `<div class="pant"><div class="visor">${plato}<div class="marco ${S.cam === 'analizando' ? 'scan' : ''}"></div><div class="vtop"><button class="red" data-a="ir:hoy" aria-label="Cerrar">${ic('x')}</button><span role="status">${S.cam === 'analizando' ? 'Mirando tu plato…' : 'Imagen de ejemplo'}</span></div></div>
+<div class="ctr"><button disabled>${ic('barra')}Código</button><button disabled>${ic('voz')}Voz</button><button class="disp" data-a="foto" aria-label="Tomar foto">${ic('camara', 30)}</button><button disabled>${ic('texto')}Texto</button><button disabled>${ic('hoy')}Galería</button></div></div>`
+  return `<div class="pant"><div class="scroll"><section class="ficha">${plato}<button data-a="ir:camara" style="min-height:44px" class="mute">Repetir foto</button><h1><span data-k="rk" data-n="${t.kcal}">${fmt(t.kcal)}</span> kcal, más o menos</h1></section>
+<div class="trozos">${[['p', 'proteína', '#a52a17', 4], ['c', 'carbos', '#59217a', 4], ['g', 'grasa', '#4f7a1e', 9]].map(([k, l, c, f]) => `<div data-k="t${k}" style="--c:${c};--v:${t[k] * f}">${fmt(t[k])} g<small>${l}</small></div>`).join('')}</div>
+${S.foods.map((f, i) => `<div class="ing"><div><b>${f.n}</b><span class="mute">${fmt((f.kcal * f.gr) / 100)} kcal</span></div><div style="margin-top:8px"><span class="mute" style="font-size:15px">Cantidad a ojo</span><div class="paso"><button data-a="gr:${i}:-10" aria-label="Menos ${f.n}">−</button><b>${f.gr} g</b><button data-a="gr:${i}:10" aria-label="Más ${f.n}">+</button></div></div></div>`).join('')}
+<p class="mute" style="padding:14px 20px">¿Llevaba aceite o salsa? En la foto no se distingue.</p></div>
+<div class="pie"><button class="ok" data-a="guardar">Guardar como merienda</button><button data-a="ir:hoy">No guardar</button></div></div>`
+}
+
+function sesion() {
+  const e = S.ex[S.cur]
+  const n = next()
+  const s = n.s ?? e.sets.at(-1)
+  return `<div class="pant"><div class="scroll"><section class="ses"><div class="cab"><button class="red" data-a="ir:hoy" aria-label="Minimizar sesión">${ic('atras')}</button><span data-t="total">${clock((Date.now() - S.start) / 1000)}</span><button style="min-height:44px">Terminar</button></div>
+<h1>${e.name}</h1><p class="sub">${e.muscle}. La vez pasada: ${s.prev}</p>
+<div class="puntos">${e.sets.map((x, i) => `<button class="${i === n.i ? 'si' : x.done ? 'ya' : ''}" ${x.done ? `data-a="serie:${i}" aria-label="Desmarcar serie ${i + 1}"` : ''}>${x.done ? `${x.kg} × ${x.reps}` : `Serie ${i + 1}`}</button>`).join('')}</div>
+<div class="dial"><div><div class="n">${s.kg}</div>kg<div class="aj"><button data-a="ajuste:kg:-2.5" aria-label="Menos peso">−</button><button data-a="ajuste:kg:2.5" aria-label="Más peso">+</button></div></div><div><div class="n">${s.reps}</div>repeticiones<div class="aj"><button data-a="ajuste:reps:-1" aria-label="Menos repeticiones">−</button><button data-a="ajuste:reps:1" aria-label="Más repeticiones">+</button></div></div></div>
+<div class="rir"><span>¿Cuántas más podías hacer?</span>${[0, 1, 2, 3, 4].map((v) => `<button data-a="rir:${v}" class="${s.rir === v ? 'si' : ''}" aria-pressed="${s.rir === v}">${v}${v === 4 ? '+' : ''}</button>`).join('')}</div>
+${n.s ? `<button class="lista" data-a="serie:${n.i}">Serie lista, descansar 3:00</button>` : `<button class="lista" data-a="ej:${Math.min(S.cur + 1, 4)}">Siguiente ejercicio</button>`}
+${S.rest ? `<div class="des" role="timer" aria-label="Descanso" data-t="bar" style="--r:${rest()}"><div class="pl"><p>Respira. Luego ${n.s ? `${n.s.kg} kg × ${n.s.reps}` : (S.ex[S.cur + 1]?.name.toLowerCase() ?? 'terminas')}</p><div class="n" data-t="rest">${clock(Math.ceil(restLeft()))}</div><div class="bt"><button data-a="suma:-30">−30 s</button><button data-a="pausa" aria-label="${S.rest.paused != null ? 'Reanudar' : 'Pausar'}">${ic(S.rest.paused != null ? 'play' : 'pausa')}</button><button data-a="suma:30">+30 s</button><button data-a="saltar">Saltar</button></div></div></div>` : ''}</section>
+<ul class="cola">${S.ex.map((x, i) => `<li><button class="${i === S.cur ? 'si' : ''}" data-a="ej:${i}"><span>${x.name}</span><span class="mute">${x.sets.filter((q) => q.done).length} de 3</span></button></li>`).join('')}</ul></div></div>`
+}
+start(() => ({ hoy, camara, sesion })[S.view]() + overlays())
+</script>
+</html>
