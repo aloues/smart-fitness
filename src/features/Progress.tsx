@@ -3,9 +3,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Trash2 } from 'lucide-react'
 import { BodyMap, MuscleList } from '../components/BodyMap'
 import { BarChart, TrendChart } from '../components/Charts'
-import { db } from '../data/db'
+import { checkIns, db, type Goal } from '../data/db'
 import { finishedSessions } from '../data/training'
-import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly } from '../domain/progress'
+import { checkIn, type CheckIn } from '../domain/checkin'
+import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from '../domain/progress'
+import { toast } from '../components/Toast'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 
@@ -46,6 +48,8 @@ export function Progress() {
       <header className="page-head">
         <h1>Progreso</h1>
       </header>
+
+      <WeeklyReview today={today} />
 
       <section className="card">
         <h2>Peso corporal</h2>
@@ -172,6 +176,85 @@ export function Progress() {
         {data.muscles[days].length === 0 ? <p className="muted">Sin series en este periodo.</p> : <MuscleList sets={data.muscles[days]} />}
       </section>
     </>
+  )
+}
+
+const TITLE: Record<CheckIn['kind'], string> = { 'faltan-datos': 'Todavía no hay datos suficientes', 'en-rumbo': 'Vas en rumbo', 'seguir-meta': 'Primero, cumple tu meta', 'revisar-registro': 'Revisa lo que registras', ajuste: 'Te proponemos un ajuste' }
+
+/** Compara el peso de las dos últimas semanas con el objetivo. Propone; la meta solo cambia si la persona acepta. */
+function WeeklyReview({ today }: { today: string }) {
+  const id = `revision-${weekStart(today)}` as const
+  const data = useLiveQuery(async () => {
+    const profile = await db.profile.get('me')
+    if (!profile) return null
+    const since = shiftDate(today, -14)
+    const [metrics, meals, goal, answer] = await Promise.all([
+      db.bodyMetrics.where('localDate').between(since, today, true, true).toArray(),
+      db.mealItems.where('localDate').between(since, today, true, true).toArray(),
+      db.goals.where('validFrom').belowOrEqual(today).last(),
+      checkIns.get(id),
+    ])
+    const days = new Map<string, number | null>()
+    // Un día con algún alimento sin energía conocida no sirve para el promedio.
+    for (const m of meals) {
+      const so = days.get(m.localDate)
+      days.set(m.localDate, so === null || m.kcal == null ? null : (so ?? 0) + m.kcal)
+    }
+    const result = checkIn({
+      today,
+      profile,
+      goalKcal: goal?.kcal,
+      goalFrom: goal?.validFrom,
+      weights: metrics.flatMap((m) => (m.weightKg == null ? [] : [{ date: m.localDate, kg: m.weightKg }])),
+      kcalByDay: [...days].flatMap(([date, kcal]) => (kcal == null ? [] : [{ date, kcal }])),
+    })
+    return { goal, answer, result }
+  }, [today, id])
+
+  async function decide(r: Extract<CheckIn, { kind: 'ajuste' }>, goal: Goal, accepted: boolean) {
+    const before = await db.goals.get(today)
+    await db.transaction('rw', db.goals, db.profile, async () => {
+      if (accepted) await db.goals.put({ ...goal, validFrom: today, kcal: r.kcal, carbs_g: goal.carbs_g == null ? null : Math.max(0, Math.round(goal.carbs_g + r.delta / 4)) })
+      await checkIns.put({ id, accepted, delta: accepted ? r.delta : 0, pct: r.pct, at: new Date().toISOString() })
+    })
+    toast(accepted ? `Meta nueva: ${r.kcal} kcal` : 'Tu meta sigue igual', () =>
+      db.transaction('rw', db.goals, db.profile, async () => {
+        if (accepted) await (before ? db.goals.put(before) : db.goals.delete(today))
+        await checkIns.delete(id)
+      }),
+    )
+  }
+
+  if (!data) return null
+  const { result, goal, answer } = data
+  return (
+    <section className="card" aria-label="Revisión semanal">
+      <h2>Revisión semanal</h2>
+      {answer ? (
+        <p>{answer.accepted ? `Esta semana cambiaste tu meta en ${answer.delta > 0 ? '+' : '−'}${Math.abs(answer.delta)} kcal al día. La volvemos a mirar en 2 semanas.` : 'Esta semana decidiste mantener tu meta.'}</p>
+      ) : (
+        <>
+          <p>
+            <b>{TITLE[result.kind]}.</b> {result.kind === 'faltan-datos' ? result.need : result.why}
+          </p>
+          {result.kind === 'ajuste' && (
+            <>
+              <p className="num">
+                {r(goal!.kcal)} → <b>{r(result.kcal)} kcal</b> al día. El cambio sale de los carbohidratos.
+              </p>
+              <div className="actions">
+                <button className="btn ghost" onClick={() => void decide(result, goal!, false)}>
+                  Mantener mi meta
+                </button>
+                <button className="btn primary" onClick={() => void decide(result, goal!, true)}>
+                  Usar la meta nueva
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 

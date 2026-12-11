@@ -39,7 +39,7 @@ export function EventForm() {
   if (!ev) return <p className="muted">{isNew ? 'Cargando…' : 'Cargando… (si no aparece, el evento ya no existe)'}</p>
 
   const set = (patch: Partial<CalendarEvent>) => setEv({ ...ev, ...patch })
-  const badTime = toMin(ev.end) <= toMin(ev.start)
+  const badTime = !ev.allDay && toMin(ev.end) <= toMin(ev.start)
   const badUntil = !!ev.until && ev.until < ev.startDate
   const valid = ev.title.trim() && !badTime && !badUntil
 
@@ -103,7 +103,10 @@ export function EventForm() {
           Fecha
           <input type="date" value={ev.startDate} onChange={(e) => e.target.value && set({ startDate: e.target.value })} />
       </label>
-      <div className="grid2">
+      <label className="casilla">
+        <input type="checkbox" checked={!!ev.allDay} onChange={(e) => set(e.target.checked ? { allDay: true, start: '00:00', end: '23:59' } : { allDay: undefined, start: '18:00', end: '19:00' })} /> Todo el día
+      </label>
+      {!ev.allDay && <div className="grid2">
         <label className="field">
           Inicio
           <input type="time" value={ev.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
@@ -112,7 +115,7 @@ export function EventForm() {
           Fin
           <input type="time" value={ev.end} onChange={(e) => e.target.value && set({ end: e.target.value })} aria-invalid={badTime} />
         </label>
-      </div>
+      </div>}
       {badTime && <p className="error">El fin debe ser después del inicio (mismo día).</p>}
 
       <fieldset className="days">

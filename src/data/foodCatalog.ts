@@ -28,6 +28,23 @@ export const CATALOG: PlanFood[] = [
   f('aceite', 'Aceite de oliva', 884, 0, 0, 100),
   f('mani', 'Mantequilla de maní', 588, 25, 20, 50),
 ]
+/** Dónde se compra y cuánto pesa una pieza mediana (parte comestible, USDA), para la lista de compras. */
+export const AISLES: Record<string, string[]> = {
+  'Carnes y pescados': ['cat-pollo', 'cat-res', 'cat-pescado', 'cat-atun'],
+  'Lácteos y huevos': ['cat-huevo', 'cat-yogur', 'cat-leche'],
+  'Frutas y verduras': ['cat-papa', 'cat-camote', 'cat-platano', 'cat-manzana', 'cat-brocoli', 'cat-palta'],
+  Abarrotes: ['cat-arroz', 'cat-avena', 'cat-quinua', 'cat-pan', 'cat-aceite', 'cat-mani'],
+}
+export const PIECE_G: Record<string, number> = { 'cat-huevo': 50, 'cat-platano': 118, 'cat-manzana': 182, 'cat-palta': 200 }
+const DENSITY: Record<string, number> = { 'cat-leche': 1.03, 'cat-aceite': 0.92 } // g por ml
+/** Cantidad como se compra: piezas, ml o gramos, redondeada hacia arriba para que alcance. */
+export function amount(id: string, grams: number) {
+  const n = PIECE_G[id] && Math.ceil(grams / PIECE_G[id])
+  if (n) return n === 1 ? '1 unidad' : `${n} unidades`
+  const q = grams / (DENSITY[id] ?? 1)
+  const [small, big] = DENSITY[id] ? ['ml', 'L'] : ['g', 'kg']
+  return q > 950 ? `${(Math.ceil(q / 100) / 10).toLocaleString('es-PE')} ${big}` : `${Math.ceil(q / 50) * 50} ${small}`
+}
 export const CATALOG_BY_ID = Object.fromEntries(CATALOG.map((x) => [x.id, x]))
 
 const s = (food: string, role: Slot['role'], g?: number): Slot => ({ food: `cat-${food}`, role, g })

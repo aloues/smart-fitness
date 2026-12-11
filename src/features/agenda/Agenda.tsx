@@ -9,6 +9,7 @@ import { conflicts, freeSlots, toHHMM, toMin, weekday } from '../../domain/sched
 import { localDate, longDate, shiftDate } from '../../lib/dates'
 import { download } from '../../lib/download'
 import { toIcs } from '../../lib/ics'
+import { ImportIcs } from './ImportIcs'
 import { EVENT_TYPES } from './types'
 
 const LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -68,13 +69,15 @@ export function Agenda() {
           Exportar .ics
         </button>
       </section>
+      <ImportIcs />
     </>
   )
 }
 
 function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) {
   const navigate = useNavigate()
-  const clash = conflicts(list.map((o) => ({ start: toMin(o.start), end: toMin(o.end) })))
+  // Un evento de todo el día no ocupa horas: se le da un intervalo vacío.
+  const clash = conflicts(list.map((o) => (o.ev.allDay ? { start: -1, end: -1 } : { start: toMin(o.start), end: toMin(o.end) })))
   const today = localDate()
 
   if (!list.length) return <p className="notice">Nada planificado este día.</p>
@@ -87,7 +90,7 @@ function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) 
             <div className="list-row">
               <span>
                 <span className="num muted small">
-                  {o.start}–{o.end}
+                  {o.ev.allDay ? 'Todo el día' : `${o.start}–${o.end}`}
                 </span>
                 <br />
                 <strong>{o.ev.title}</strong> {!o.ev.title.toLowerCase().includes(EVENT_TYPES[o.ev.type].toLowerCase()) && <span className="muted small">{EVENT_TYPES[o.ev.type]}</span>}
@@ -129,9 +132,11 @@ function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) 
                       Hecho
                     </button>
                   )}
-                  <button className="btn ghost" onClick={() => postpone(o, 30)} aria-label={`Posponer ${o.ev.title} 30 minutos`}>
-                    +30 min
-                  </button>
+                  {!o.ev.allDay && (
+                    <button className="btn ghost" onClick={() => postpone(o, 30)} aria-label={`Posponer ${o.ev.title} 30 minutos`}>
+                      +30 min
+                    </button>
+                  )}
                   <button className="btn ghost" onClick={() => setOverride(o.ev.id, o.date, { status: 'omitido' })}>
                     Omitir
                   </button>
@@ -155,7 +160,7 @@ function SlotFinder({ date, list }: { date: string; list: Occurrence[] }) {
   const [slots, setSlots] = useState<{ start: number; end: number }[] | null>(null)
 
   function find() {
-    const busy = list.filter((o) => o.status !== 'omitido').map((o) => ({ start: toMin(o.start), end: toMin(o.end) }))
+    const busy = list.filter((o) => o.status !== 'omitido' && !o.ev.allDay).map((o) => ({ start: toMin(o.start), end: toMin(o.end) }))
     const now = new Date()
     const notBefore = date === localDate() ? now.getHours() * 60 + now.getMinutes() : undefined
     setSlots(freeSlots(busy, { from: toMin('06:00'), to: toMin('22:00'), duration, buffer: 15, notBefore }))

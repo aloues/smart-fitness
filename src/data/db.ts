@@ -31,6 +31,8 @@ export interface CalendarEvent extends Recurring {
   mealType: MealType | null
   overrides: Record<string, EventOverride>
   createdAt: string
+  /** Ocupa el día entero: se muestra, pero no cruza con nada ni quita huecos. */
+  allDay?: boolean
 }
 import { SEED_EXERCISES } from './exercises'
 
@@ -97,6 +99,25 @@ export interface Prefs {
   restSec?: number
   /** Peso de la barra por ejercicio, si no es la de 20 kg. */
   barKg?: Record<string, number>
+  /** Alimentos del plan que no come: se saltan las opciones que los llevan. */
+  avoid?: string[]
+}
+
+/** Plan de una semana (lunes a domingo): solo lo que la persona cambió y lo que ya compró. */
+export interface PlanWeek {
+  id: `plan-${string}`
+  /** `fecha|comida` → opción elegida. */
+  picks: Record<string, number>
+  bought: string[]
+}
+
+/** Respuesta a la revisión semanal; queda como historial de por qué cambió una meta. */
+export interface CheckInLog {
+  id: `revision-${string}`
+  accepted: boolean
+  delta: number
+  pct: number
+  at: string
 }
 
 export type MealType = 'desayuno' | 'almuerzo' | 'cena' | 'snack'
@@ -283,6 +304,8 @@ export function createDb() {
 
 export const db = createDb()
 export const prefs = db.table<Prefs, 'prefs'>('profile')
+export const planWeeks = db.table<PlanWeek, string>('profile')
+export const checkIns = db.table<CheckInLog, string>('profile')
 // Las claves que empiezan con «|» guardan metadatos y quedan fuera de la cola.
 export const pendingEntries = () => db.outbox.where('key').below('|')
 

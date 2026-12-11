@@ -2,24 +2,51 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, RefreshCw } from 'lucide-react'
-import { db, goalFor, logFood, MEAL_TYPES, type MealType } from '../data/db'
+import { db, goalFor, logFood, MEAL_TYPES, planWeeks, prefs, type Food, type MealType, type PlanWeek } from '../data/db'
+import { setPrefs } from '../data/training'
 import { MacroLine } from '../components/Plate'
-import { CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
-import { MEAL_SHARE, solveMeal, totals, type PlanItem } from '../domain/plan'
-import { localDate } from '../lib/dates'
+import { AISLES, amount, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
+import { planMeal, shopping, totals, type PlanItem } from '../domain/plan'
+import { weekStart } from '../domain/progress'
+import { localDate, longDate, shiftDate } from '../lib/dates'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('es-PE')
-// Cambia de opción cada día para no repetir siempre lo mismo.
-const dayIndex = (date: string) => Math.floor(Date.parse(date) / 86_400_000)
+const VIEWS = [
+  ['hoy', 'Hoy'],
+  ['semana', 'Semana'],
+  ['compras', 'Compras'],
+] as const
+type View = (typeof VIEWS)[number][0]
+
+/** Cambia solo lo indicado de la fila de esa semana, sin pisar lo demás. */
+const editWeek = (monday: string, fn: (w: PlanWeek) => Partial<PlanWeek>) =>
+  db.transaction('rw', db.profile, async () => {
+    const id = `plan-${monday}` as const
+    const w = (await planWeeks.get(id)) ?? { id, picks: {}, bought: [] }
+    await planWeeks.put({ ...w, ...fn(w) })
+  })
+const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
 
 export function Plan() {
   const today = localDate()
-  const goal = useLiveQuery(() => goalFor(today), [today], null)
-  const objective = useLiveQuery(() => db.profile.get('me').then((p) => p?.objective), [])
-  const [variant, setVariant] = useState<Record<string, number>>({})
+  const thisMonday = weekStart(today)
+  const [view, setView] = useState<View>('hoy')
+  const [next, setNext] = useState(false)
+  const monday = view !== 'hoy' && next ? shiftDate(thisMonday, 7) : thisMonday
+  const data = useLiveQuery(
+    async () => ({
+      monday,
+      goal: await goalFor(today),
+      objective: (await db.profile.get('me'))?.objective,
+      week: await planWeeks.get(`plan-${monday}`),
+      avoid: (await prefs.get('prefs'))?.avoid ?? [],
+    }),
+    [today, monday],
+  )
   const [logged, setLogged] = useState<Record<string, boolean>>({})
 
-  if (goal === null) return <p className="muted">Cargando…</p>
+  if (!data) return <p className="muted">Cargando…</p>
+  const { goal, objective, avoid } = data
   if (!goal?.protein_g || !goal.carbs_g || !goal.fat_g || !goal.kcal)
     return (
       <>
@@ -33,73 +60,193 @@ export function Plan() {
       </>
     )
 
-  const meals = MEAL_TYPES.map((m) => {
-    const options = TEMPLATES[m.id]
-    const v = (variant[m.id] ?? dayIndex(today)) % options.length
-    const share = MEAL_SHARE[m.id]
-    const items = solveMeal(options[v], CATALOG_BY_ID, { protein_g: goal.protein_g! * share, carbs_g: goal.carbs_g! * share, fat_g: goal.fat_g! * share })
-    return { ...m, v, items, t: totals(items) }
-  })
-  const day = totals(meals.flatMap((m) => m.items))
+  const target = { protein_g: goal.protein_g, carbs_g: goal.carbs_g, fat_g: goal.fat_g }
+  const week = data.monday === monday ? data.week : undefined
+  const mealsOf = (date: string) => MEAL_TYPES.map((m) => ({ ...m, plan: planMeal(m.id, date, target, TEMPLATES, CATALOG_BY_ID, week?.picks[`${date}|${m.id}`], avoid) }))
+  const another = (date: string, meal: MealType, v: number) => void editWeek(monday, (w) => ({ picks: { ...w.picks, [`${date}|${meal}`]: v + 1 } }))
+  // Los días que ya pasaron no se planifican ni se compran.
+  const dates = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter((d) => d >= today)
 
   async function log(meal: MealType, items: PlanItem[]) {
-    const now = new Date().toISOString()
-    for (const { food, grams } of items) {
-      await db.foods.put({ ...food, source: 'referencia', createdAt: now })
-      await logFood({ ...food, source: 'referencia', createdAt: now }, grams, meal, today)
-    }
+    const createdAt = new Date().toISOString()
+    await db.transaction('rw', db.foods, db.mealItems, async () => {
+      for (const { food, grams } of items) {
+        // Si la persona corrigió ese alimento, manda su versión.
+        const mine = await db.foods.get(food.id)
+        const f: Food = mine ?? { ...food, source: 'referencia', createdAt }
+        if (!mine) await db.foods.add(f)
+        await logFood(f, grams, meal, today)
+      }
+    })
     setLogged({ ...logged, [meal]: true })
   }
 
+  const day = mealsOf(today)
+  const sum = totals(day.flatMap((m) => m.plan?.items ?? []))
   return (
     <>
       <header className="page-head">
         <h1>Plan de comidas</h1>
-        <p className="muted">
-          {objective ? `Objetivo: ${{ perder: 'bajar grasa', mantener: 'mantenerte', ganar: 'ganar músculo' }[objective]}. ` : ''}
-          <span className="num">
-            {fmt(day.kcal)} de {fmt(goal.kcal)} kcal
-          </span>
-        </p>
-        <MacroLine m={day} />
+        {objective && <p className="muted">Objetivo: {{ perder: 'bajar grasa', mantener: 'mantenerte', ganar: 'ganar músculo' }[objective]}.</p>}
       </header>
+      <div className="segmented" role="group" aria-label="Vista del plan">
+        {VIEWS.map(([id, label]) => (
+          <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view !== 'hoy' && (
+        <div className="segmented" role="group" aria-label="Qué semana">
+          <button aria-pressed={!next} onClick={() => setNext(false)}>
+            Esta semana
+          </button>
+          <button aria-pressed={next} onClick={() => setNext(true)}>
+            La próxima
+          </button>
+        </div>
+      )}
 
-      {meals.map((m) => (
-        <section key={m.id} className="card" aria-label={m.label}>
-          <div className="list-row">
-            <h2>{m.label}</h2>
-            <span className="muted num">{fmt(m.t.kcal)} kcal</span>
-          </div>
-          <ul className="list">
-            {m.items.map(({ food, grams }) => (
-              <li key={food.id} className="list-row">
-                <span>{food.name}</span>
-                <strong className="num">{grams} g</strong>
-              </li>
-            ))}
-          </ul>
-          <MacroLine m={m.t} long />
-          <div className="actions">
-            <button className="btn ghost" onClick={() => setVariant({ ...variant, [m.id]: m.v + 1 })} aria-label={`Otra opción de ${m.label}`}>
-              <RefreshCw size={18} aria-hidden /> Otra
-            </button>
-            <button className="btn primary" disabled={logged[m.id]} onClick={() => log(m.id, m.items)} aria-label={logged[m.id] ? 'Registrado' : `Registrar ${m.label.toLowerCase()}`}>
-              {logged[m.id] ? (
-                <>
-                  <Check size={18} aria-hidden /> Registrado
-                </>
+      {view === 'hoy' && (
+        <>
+          <p className="muted num">
+            {fmt(sum.kcal)} de {fmt(goal.kcal)} kcal
+          </p>
+          <MacroLine m={sum} />
+          {day.map((m) => (
+            <section key={m.id} className="card" aria-label={m.label}>
+              <div className="list-row">
+                <h2>{m.label}</h2>
+                {m.plan && <span className="muted num">{fmt(m.plan.t.kcal)} kcal</span>}
+              </div>
+              {!m.plan ? (
+                <NoOption />
               ) : (
-                'Registrar'
+                <>
+                  <ul className="list">
+                    {m.plan.items.map(({ food, grams }) => (
+                      <li key={food.id} className="list-row">
+                        <span>{food.name}</span>
+                        <strong className="num">{grams} g</strong>
+                      </li>
+                    ))}
+                  </ul>
+                  <MacroLine m={m.plan.t} long />
+                  <div className="actions">
+                    <button className="btn ghost" onClick={() => another(today, m.id, m.plan!.v)} aria-label={`Otra opción de ${m.label}`}>
+                      <RefreshCw size={18} aria-hidden /> Otra
+                    </button>
+                    <button className="btn primary" disabled={logged[m.id]} onClick={() => log(m.id, m.plan!.items)} aria-label={logged[m.id] ? 'Registrado' : `Registrar ${m.label.toLowerCase()}`}>
+                      {logged[m.id] ? (
+                        <>
+                          <Check size={18} aria-hidden /> Registrado
+                        </>
+                      ) : (
+                        'Registrar'
+                      )}
+                    </button>
+                  </div>
+                </>
               )}
-            </button>
-          </div>
-        </section>
-      ))}
+            </section>
+          ))}
+        </>
+      )}
+
+      {view === 'semana' &&
+        dates.map((date) => {
+          const meals = mealsOf(date)
+          return (
+            <details key={date} className="card dia" open={date === dates[0]}>
+              <summary>
+                <h2 className="cap">{date === today ? 'Hoy' : longDate(date)}</h2>
+                <span className="muted num">{fmt(totals(meals.flatMap((m) => m.plan?.items ?? [])).kcal)} kcal</span>
+              </summary>
+              <ul className="list holgada">
+                {meals.map((m) => (
+                  <li key={m.id} className="list-row">
+                    <span>
+                      <b>{m.label}</b>
+                      <br />
+                      {m.plan ? <span className="muted small">{m.plan.items.map(({ food, grams }) => `${food.name} ${grams} g`).join(', ')}</span> : <NoOption />}
+                    </span>
+                    {m.plan && (
+                      <button className="icon-btn" onClick={() => another(date, m.id, m.plan!.v)} aria-label={`Otra opción de ${m.label}, ${longDate(date)}`}>
+                        <RefreshCw size={18} aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )
+        })}
+
+      {view === 'compras' && (
+        <Shopping
+          items={shopping(dates.flatMap((d) => mealsOf(d).flatMap((m) => m.plan?.items ?? [])))}
+          from={dates[0]}
+          to={dates[dates.length - 1]}
+          bought={week?.bought ?? []}
+          onToggle={(id) => void editWeek(monday, (w) => ({ bought: toggle(w.bought, id) }))}
+        />
+      )}
+
+      <details className="card dia">
+        <summary>
+          <span>
+            Alimentos que no como{avoid.length > 0 && <span className="muted"> ({avoid.length})</span>}
+          </span>
+        </summary>
+        <p className="muted small">El plan salta las opciones que los llevan. Si tienes una alergia, revisa siempre la etiqueta: esta lista no detecta ingredientes ocultos.</p>
+        <div className="grid2">
+          {CATALOG.map((f) => (
+            <label key={f.id} className="casilla">
+              <input type="checkbox" checked={avoid.includes(f.id)} onChange={() => void setPrefs((p) => ({ avoid: toggle(p.avoid ?? [], f.id) }))} /> {f.name.replace(/ \(.*/, '')}
+            </label>
+          ))}
+        </div>
+      </details>
 
       <p className="muted small">
         Pesos en crudo salvo que diga otra cosa. Valores de referencia de USDA FoodData Central; la etiqueta de tu producto manda. Es una guía general, no
         reemplaza a un nutricionista.
       </p>
     </>
+  )
+}
+
+const NoOption = () => <span className="muted small">Todas las opciones llevan algo que no comes.</span>
+
+function Shopping({ items, from, to, bought, onToggle }: { items: PlanItem[]; from: string; to: string; bought: string[]; onToggle: (id: string) => void }) {
+  const left = items.filter((i) => !bought.includes(i.food.id)).length
+  return (
+    <section className="card" aria-label="Lista de compras">
+      <h2>Lista de compras</h2>
+      <p className="muted small">
+        {from === to ? `Para el ${longDate(from)}.` : `Del ${longDate(from)} al ${longDate(to)}, para una persona.`}{' '}
+        <span role="status">{left === 0 ? 'Ya tienes todo.' : `Te ${left === 1 ? 'falta 1 producto' : `faltan ${left} productos`}.`}</span>
+      </p>
+      {Object.entries(AISLES).map(([aisle, ids]) => {
+        const rows = items.filter((i) => ids.includes(i.food.id))
+        if (!rows.length) return null
+        return (
+          <div key={aisle}>
+            <h3>{aisle}</h3>
+            <ul className="list">
+              {rows.map(({ food, grams }) => (
+                <li key={food.id} className="list-row">
+                  <label className="casilla">
+                    <input type="checkbox" checked={bought.includes(food.id)} onChange={() => onToggle(food.id)} /> {food.name.replace(/ \(.*/, '')}
+                  </label>
+                  <strong className="num">{amount(food.id, grams)}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+      <p className="muted small">Cantidades sin cáscara ni hueso: compra un poco más de lo que se pela.</p>
+    </section>
   )
 }

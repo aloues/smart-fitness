@@ -24,7 +24,7 @@ export function useDayLine(date: string, meals: MealItem[] | undefined, nowMin: 
   }, [date])
   if (!data || !meals) return undefined
   const active = data.sessions.some((s) => s.status === 'activa')
-  return { active, line: dayLine({ meals, nowMin, occurrences: data.occurrences, sessions: data.sessions.filter((s) => s.localDate === date) }) }
+  return { active, line: dayLine({ meals, nowMin, occurrences: data.occurrences.filter((o) => !o.ev.allDay), sessions: data.sessions.filter((s) => s.localDate === date) }) }
 }
 
 /** Empieza la rutina del evento (o un entreno libre) y abre la sesión. */
