@@ -60,6 +60,8 @@ test('funciona sin conexión después de la primera visita', async ({ page, cont
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Antes de seguir' })).toBeVisible()
+  // Los dibujos de los ejercicios también: en el gimnasio suele fallar la señal.
+  expect(await page.evaluate(async () => (await (await fetch('ejercicios/press-banca.webp')).blob()).size)).toBeGreaterThan(1000)
 })
 
 /** PNG con el código EAN-13 dibujado, para leerlo con el lector real. */

@@ -45,7 +45,7 @@ function Terminos() {
         puedes anotar a mano.
       </p>
       <h3>Tu contenido y el nuestro</h3>
-      <p>Lo que registras es tuyo. Puedes descargarlo o borrarlo cuando quieras. El diseño y los textos de la app son del responsable; los componentes de otros autores conservan <a href="licencias/programas.txt">sus licencias</a>, igual que <a href="licencias/archivo-OFL.txt">la letra</a> y <a href="licencias/lector-de-codigos.txt">el lector de códigos</a>.</p>
+      <p>Lo que registras es tuyo. Puedes descargarlo o borrarlo cuando quieras. El diseño y los textos de la app son del responsable; los componentes de otros autores conservan <a href="licencias/programas.txt">sus licencias</a>, igual que <a href="licencias/ejercicios.txt">los dibujos de los ejercicios</a>, <a href="licencias/archivo-OFL.txt">la letra</a> y <a href="licencias/lector-de-codigos.txt">el lector de códigos</a>.</p>
       <h3>Uso correcto</h3>
       <p>No intentes entrar a datos de otras personas, saturar el servicio ni subir contenido ilegal o imágenes de otras personas sin su permiso. Si pasa, se puede suspender la cuenta, avisándote el motivo.</p>
       <h3>Disponibilidad</h3>

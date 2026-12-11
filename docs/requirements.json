@@ -214,9 +214,9 @@
     "texto": "Biblioteca de ejercicios en español, sinónimos, grupo muscular primario/secundario, patrón, máquina/equipo, tipo, instrucciones, foto/video licenciado opcional.",
     "estado": "en desarrollo",
     "relacionado": "V3-G1",
-    "codigo": "src/data/exercises.ts",
-    "prueba": "training.test.tsx",
-    "falta": "60 ejercicios con músculos de apoyo; faltan patrón, técnica y visuales",
+    "codigo": "src/data/exercises.ts, src/data/howto.ts, src/components/ExerciseArt.tsx, src/features/training/ExerciseFinder.tsx",
+    "prueba": "exercises.test.tsx",
+    "falta": "sinónimos, patrón de movimiento y tipo; los visuales son dibujos CC BY-SA, no fotos",
     "dependencia": "Licencia de imágenes"
   },
   {
@@ -1127,9 +1127,9 @@
     "texto": "Hoy contextual",
     "estado": "en desarrollo",
     "relacionado": "V3-4",
-    "codigo": "src/features/Today.tsx",
-    "prueba": "App.test.tsx",
-    "falta": "semana, línea de tiempo, sesión en curso, orden personalizable",
+    "codigo": "src/features/Today.tsx, src/components/DayPlate.tsx",
+    "prueba": "App.test.tsx, nutrition.test.ts",
+    "falta": "orden personalizable",
     "dependencia": "Decisión visual"
   },
   {

@@ -46,12 +46,13 @@ No encontré una ley peruana específica de cookies; si identifican a alguien se
 
 ## 5. Derechos de imágenes, letra y programas: D. Leg. 822
 
-Se revisaron todos los archivos gráficos del repositorio. **No hay fotos, ilustraciones ni logos de terceros.**
+Se revisaron todos los archivos gráficos del repositorio. **No hay fotos ni logos de terceros. Las únicas ilustraciones de terceros son los dibujos de los ejercicios, con licencia libre y crédito.**
 
 | Recurso | Origen | Derecho de uso |
 |---|---|---|
 | Íconos de la app (`public/icon-*.png`, `apple-touch-icon.png`) | Generados por `scripts/icons.mjs` | Propio |
 | Mapa muscular, discos y gráficos | Dibujados en el código | Propio |
+| Dibujos de los ejercicios (`public/ejercicios/`) | Everkinetic, ampliados por Bryl Lim en Workout Guide | CC BY-SA 4.0: crédito en la ficha y en `licencias/ejercicios.txt`, cambios indicados, y los dibujos adaptados conservan la misma licencia |
 | Letra Archivo | Omnibus-Type | Licencia OFL, incluida en `public/licencias/` |
 | Íconos de la interfaz | Lucide | ISC, en `licencias/programas.txt` |
 | React, Supabase, Dexie y demás programas | Sus autores | MIT o Apache 2.0; `programas.txt` se genera al compilar |

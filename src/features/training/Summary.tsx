@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight } from 'lucide-react'
 import { BodyMap, MuscleList } from '../../components/BodyMap'
+import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
 import { finishedSessions } from '../../data/training'
@@ -76,21 +78,22 @@ export function Summary() {
       )}
       <section className="card">
         <h2>Ejercicios</h2>
-        <ul className="list">
+        <ul className="ejs plana">
           {s.items.map((i, n) => (
-            <li key={n} className="ing">
-              <span>
-                <Link to={`/entrenar/ejercicio/${i.exerciseId}`}>
-                  <b>{i.name}</b>
-                </Link>
-                <br />
+            <li key={n}>
+              <Link className="ej" to={`/entrenar/ejercicio/${i.exerciseId}`}>
+                <ExerciseThumb id={i.exerciseId} />
+                <span>
+                <b>{i.name}</b>
                 <span className="muted small">
                   {i.workSets
                     .filter((w) => w.completedAt)
                     .map((w) => `${w.weightKg ?? '—'} × ${w.reps ?? '—'}${w.type === 'calentamiento' ? ' cal.' : ''}`)
                     .join(', ') || 'Sin series hechas'}
                 </span>
-              </span>
+                </span>
+                <ChevronRight size={20} aria-hidden />
+              </Link>
             </li>
           ))}
         </ul>

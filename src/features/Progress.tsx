@@ -130,7 +130,9 @@ export function Progress() {
         ) : (
           <>
             <BarChart label="Tonelaje por semana" unit="kg" bars={data.weeks.map((w) => ({ key: w.week, label: short(w.week), value: w.tonnage }))} />
-            <table className="table">
+            <details>
+              <summary>Ver las últimas 4 semanas en números</summary>
+              <table className="table">
               <thead>
                 <tr>
                   <th scope="col">Semana del</th>
@@ -147,7 +149,8 @@ export function Progress() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </details>
           </>
         )}
       </section>

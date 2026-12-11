@@ -1,11 +1,12 @@
-import { useState, type CSSProperties, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, ClipboardList, Plus, Trash2 } from 'lucide-react'
-import { fmt, MACRO_UI, MacroLine, Plate, shown } from '../components/Plate'
+import { DayPlate } from '../components/DayPlate'
+import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { toast } from '../components/Toast'
 import { db, MEAL_TYPES, type MealItem } from '../data/db'
 import { groupMeals } from '../domain/day'
-import { progress, sum, sumExtras, times } from '../domain/nutrition'
+import { sum, sumExtras, times } from '../domain/nutrition'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 import { Missing } from './Today'
@@ -47,28 +48,7 @@ export function Nutrition() {
       ) : (
         <>
           <section className="card" aria-label="Total del día">
-            <p>
-              <b className="ancho" style={{ fontSize: '2.5rem', lineHeight: 1 }}>
-                {fmt(day.totals.kcal.value)}
-              </b>{' '}
-              {day.goal?.kcal ? `de ${fmt(day.goal.kcal)} kcal` : 'kcal'}
-            </p>
-            {MACRO_UI.map(({ key, name, color }) => {
-              const p = progress(day.goal?.[key], day.totals[key].value)
-              return (
-                <div key={key} className="nutri">
-                  <p>
-                    <span className="cap">{name}</span>
-                    <span>
-                      <b>{fmt(day.totals[key].value)}</b> {p ? `de ${fmt(day.goal![key]!)} g` : 'g, sin meta'}
-                    </span>
-                  </p>
-                  <div className="riel" style={{ '--c': color, '--v': p?.ratio ?? 0 } as CSSProperties} aria-hidden>
-                    <i />
-                  </div>
-                </div>
-              )
-            })}
+            <DayPlate totals={day.totals} goal={day.goal} />
             <Missing totals={day.totals} />
             {day.items.length > 0 && <Extras items={day.items} />}
           </section>

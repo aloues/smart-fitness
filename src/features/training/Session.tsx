@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Link2, Link2Off, Pause, Play, Plus, Repeat2, Trash2, X } from 'lucide-react'
+import { ExerciseThumb } from '../../components/ExerciseArt'
 import { db, prefs, type Exercise, type Session, type SessionItem } from '../../data/db'
 import { activeSession, defaultItem, endRest, endSession, finishSet, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
 import { platesPerSide, restRemaining, suggestNext, toggleGroup, type SetType, type WorkSet } from '../../domain/training'
@@ -168,9 +169,10 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
     <>
       <section className="ejer" aria-label={item.name}>
         <div className="ejer-cab">
-          <h2 className="ancho">
-            <Link to={`/entrenar/ejercicio/${item.exerciseId}`}>{item.name}</Link>
-          </h2>
+          <Link to={`/entrenar/ejercicio/${item.exerciseId}`} aria-label={`Cómo se hace ${item.name}`}>
+            <ExerciseThumb id={item.exerciseId} size={84} />
+          </Link>
+          <h2 className="ancho">{item.name}</h2>
           <button className="icon-btn lleno" aria-label={`Opciones de ${item.name}`} aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <EllipsisVertical size={20} aria-hidden />
           </button>

@@ -35,7 +35,7 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   await u.click(await screen.findByRole('link', { name: /Nueva rutina/ }))
   await u.type(screen.getByLabelText('Nombre de la rutina'), 'Push')
   await u.click(screen.getByRole('button', { name: 'Añadir ejercicio' }))
-  await u.click(await screen.findByRole('button', { name: /^Press de banca ?Pecho/ }))
+  await u.click(await screen.findByRole('button', { name: /^Press de banca ?Barra/ }))
   await u.click(screen.getByRole('button', { name: 'Guardar rutina' }))
 
   await u.click(await screen.findByRole('button', { name: 'Iniciar Push' }))
@@ -86,9 +86,9 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   expect(within(card).queryByText(/Sugerencia/)).not.toBeInTheDocument()
 
   // Historial del ejercicio
-  await u.click(within(card).getByRole('link', { name: 'Press de banca' }))
-  expect(await screen.findByText('Mejor e1RM (estimado)')).toBeInTheDocument()
-  expect(screen.getByRole('cell', { name: '1,500 kg' })).toBeInTheDocument()
+  await u.click(within(card).getByRole('link', { name: 'Cómo se hace Press de banca' }))
+  expect(await screen.findByText('Máximo estimado')).toBeInTheDocument()
+  expect(screen.getByText('1,500 kg movidos')).toBeInTheDocument()
 })
 
 it('el descanso elegido en Ajustes se usa en los ejercicios nuevos', async () => {

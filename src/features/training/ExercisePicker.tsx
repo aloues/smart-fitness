@@ -1,61 +1,27 @@
 import { useState, type FormEvent } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Exercise } from '../../data/db'
 import { EQUIPMENT, MUSCLES } from '../../data/exercises'
 import { parseNum } from '../../lib/parseNum'
+import { ExerciseFinder } from './ExerciseFinder'
 
 /** Buscar en la biblioteca o crear un ejercicio propio. */
 export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => void; onCancel: () => void }) {
-  const [query, setQuery] = useState('')
-  const [creating, setCreating] = useState(false)
-  const [muscle, setMuscle] = useState('')
-  const all = useLiveQuery(() => db.exercises.orderBy('name').toArray(), [])
-  const q = query.trim().toLowerCase()
-  const matches = all?.filter((e) => (!muscle || e.muscle === muscle) && `${e.name} ${e.muscle} ${e.equipment}`.toLowerCase().includes(q)) ?? []
-
-  if (creating) return <NewExercise initialName={query} onCreated={onPick} onCancel={() => setCreating(false)} />
-
+  const [creating, setCreating] = useState<string | null>(null)
+  if (creating != null) return <NewExercise initialName={creating} onCreated={onPick} onCancel={() => setCreating(null)} />
   return (
-    <section className="card" aria-label="Elegir ejercicio">
-      <label className="field">
-        Buscar ejercicio
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
-      </label>
-      <label className="field">
-        Músculo
-        <select value={muscle} onChange={(e) => setMuscle(e.target.value)}>
-          <option value="">Todos</option>
-          {MUSCLES.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
-      </label>
-      {all && matches.length === 0 && <p className="muted">Sin coincidencias.</p>}
-      <ul className="list scroll">
-        {matches.map((e) => (
-          <li key={e.id}>
-            <button className="list-row pick" onClick={() => onPick(e)}>
-              <span>{e.name}</span>
-              <span className="muted small">
-                {e.muscle}, {e.equipment.toLowerCase()}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="actions">
-        <button className="btn ghost" onClick={onCancel}>
+    <>
+      <header className="page-head">
+        <h1>Elige un ejercicio</h1>
+        <button className="btn" onClick={onCancel}>
           Volver
         </button>
-        <button className="btn" onClick={() => setCreating(true)}>
-          Crear ejercicio
-        </button>
-      </div>
-    </section>
+      </header>
+      <ExerciseFinder onPick={onPick} onCreate={setCreating} />
+    </>
   )
 }
 
-function NewExercise({ initialName, onCreated, onCancel }: { initialName: string; onCreated: (e: Exercise) => void; onCancel: () => void }) {
+export function NewExercise({ initialName, onCreated, onCancel }: { initialName: string; onCreated: (e: Exercise) => void; onCancel: () => void }) {
   const [name, setName] = useState(initialName)
   const [muscle, setMuscle] = useState('')
   const [equipment, setEquipment] = useState('')

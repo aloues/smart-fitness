@@ -1,36 +1,36 @@
 import type { CSSProperties } from 'react'
-import type { MacroKey, Macros, Total } from '../domain/nutrition'
+import { ringParts, type MacroKey, type Macros, type Total } from '../domain/nutrition'
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('es-PE')
 
 export const MACRO_UI = [
-  { key: 'protein_g', name: 'proteína', color: 'var(--rojo)', perG: 4 },
-  { key: 'carbs_g', name: 'carbohidratos', color: 'var(--azul)', perG: 4 },
-  { key: 'fat_g', name: 'grasa', color: 'var(--ama)', perG: 9 },
+  { key: 'protein_g', name: 'proteína', color: 'var(--rojo)' },
+  { key: 'carbs_g', name: 'carbohidratos', color: 'var(--azul)' },
+  { key: 'fat_g', name: 'grasa', color: 'var(--ama)' },
 ] as const
 
 type Totals = Record<MacroKey, Total>
 const R = 42
-const C = 2 * Math.PI * R
 
-/** Una comida como disco: el aro reparte su energía por macro (gris = sin dato) y el tamaño crece con las kcal. */
+/** Aro de energía. El tramo gris claro es energía comida de la que no se sabe el macro. */
+export function Ring({ parts }: { parts: ReturnType<typeof ringParts> }) {
+  const arc = (at: number, len: number) => ({ cx: 50, cy: 50, r: R, pathLength: 100, strokeDasharray: `${len * 100} 100`, strokeDashoffset: -at * 100 })
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden>
+      <circle cx="50" cy="50" r={R} className="fondo" />
+      {parts.fill > 0 && <circle {...arc(0, parts.fill)} className="sin-dato" />}
+      {/* Cada tramo deja ver una rendija del siguiente para que se distingan sin depender del color. */}
+      {parts.macros.map(({ key, at, len }) => len > 0 && <circle key={key} {...arc(at, Math.max(0.006, len - 0.01))} stroke={MACRO_UI.find((m) => m.key === key)!.color} />)}
+    </svg>
+  )
+}
+
+/** Una comida como disco: el aro reparte su energía por macro y el tamaño crece con las kcal. */
 export function Plate({ t, size }: { t: Totals; size?: number }) {
   const kcal = t.kcal.value
-  const known = MACRO_UI.map((m) => ({ ...m, e: t[m.key].value * m.perG }))
-  const sum = known.reduce((a, m) => a + m.e, 0)
-  // Si falta algún macro, el hueco hasta las kcal conocidas queda gris en vez de repartirse.
-  const all = Math.max(sum, MACRO_UI.some((m) => t[m.key].missing) ? kcal : sum)
   return (
     <span className="plato" style={{ '--s': `${size ?? 48 + Math.round(20 * Math.min(1, kcal / 900))}px` } as CSSProperties}>
-      <svg viewBox="0 0 100 100" aria-hidden>
-        <circle cx="50" cy="50" r={R} stroke="var(--border)" />
-        {all > 0 &&
-          known.map((m, i) => {
-            const len = (m.e / all) * C
-            const at = (known.slice(0, i).reduce((a, x) => a + x.e, 0) / all) * C
-            return len > 0 && <circle key={m.key} cx="50" cy="50" r={R} stroke={m.color} strokeDasharray={`${Math.max(0, len - 2)} ${C}`} strokeDashoffset={-at} />
-          })}
-      </svg>
+      <Ring parts={ringParts(t)} />
       <b aria-hidden>{t.kcal.missing && !kcal ? '?' : fmt(kcal)}</b>
       <span className="sr-only">{t.kcal.missing && !kcal ? 'Energía sin dato' : `${fmt(kcal)} kcal`}</span>
     </span>

@@ -38,6 +38,7 @@ it('evento semanal de gym → conflicto → posponer/omitir/deshacer → iniciar
 
   // Omitir y deshacer
   const gymItem = within(day).getByText('Gym pierna').closest('li')!
+  await u.click(within(gymItem as HTMLElement).getByRole('button', { name: 'Más opciones de Gym pierna' }))
   await u.click(within(gymItem as HTMLElement).getByRole('button', { name: 'Omitir' }))
   expect(await within(day).findByText('Omitido')).toBeInTheDocument()
   await u.click(within(day).getByRole('button', { name: 'Deshacer' }))

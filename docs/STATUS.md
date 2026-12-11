@@ -18,7 +18,11 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 
 ### Listo y sin publicar
 
-Las dos ramas esperan permiso del dueño. `s6/legal-seguridad` contiene a `s5/plan-semanal`.
+El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supabase: el aviso de confirmación se rechazó y no se aplicó nada. `s7/ejercicios-y-hoy` contiene a `s6/legal-seguridad`, que contiene a `s5/plan-semanal`.
+
+- Dibujo, indicaciones y músculos en los 60 ejercicios; buscador sin tildes con filtros por músculo y equipo ([ADR 0005](adr/0005-dibujos-de-ejercicios.md)).
+- «El plato del día» en Hoy y Nutrición; agua en vasos.
+- Rutina plegable, agenda con una acción a la vista e historial de ejercicio en filas.
 
 - Plan de la semana con lista de compras por pasillo y «Alimentos que no como».
 - Revisión semanal: propone un ajuste de la meta y la persona decide.
@@ -30,7 +34,7 @@ Las dos ramas esperan permiso del dueño. `s6/legal-seguridad` contiene a `s5/pl
 
 Comprobado: 119 pruebas, e2e en Chromium y WebKit, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó en 2 rondas; los arreglos de la última no tuvieron otra revisión.
 
-**Para publicar, en este orden:** datos del responsable en `src/features/legal/responsable.ts` (la CI lo exige) → migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
+**Para publicar, en este orden:** migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
 
 **Sin probar:** iPhone físico, dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
 

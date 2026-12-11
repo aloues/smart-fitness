@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { AlertTriangle, ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, ChevronRight, EllipsisVertical, Pencil, Plus } from 'lucide-react'
 import { occurrencesOn, postpone, setOverride, type Occurrence } from '../../data/agenda'
 import { db } from '../../data/db'
 import { activeSession, startSession } from '../../data/training'
@@ -54,11 +54,9 @@ export function Agenda() {
 
       {!data ? <p className="muted">Cargando…</p> : <DayList list={data.day} canStart={!data.active} />}
 
-      <div className="actions">
-        <Link className="btn primary" to={`/agenda/evento/nuevo?fecha=${date}`}>
-          <Plus size={18} aria-hidden /> Nuevo evento
-        </Link>
-      </div>
+      <Link className="btn block" to={`/agenda/evento/nuevo?fecha=${date}`}>
+        <Plus size={20} aria-hidden /> Nuevo evento
+      </Link>
 
       {data && <SlotFinder key={date} date={date} list={data.day} />}
 
@@ -76,80 +74,102 @@ export function Agenda() {
 
 function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) {
   const navigate = useNavigate()
+  const [open, setOpen] = useState<string | null>(null)
   // Un evento de todo el día no ocupa horas: se le da un intervalo vacío.
   const clash = conflicts(list.map((o) => (o.ev.allDay ? { start: -1, end: -1 } : { start: toMin(o.start), end: toMin(o.end) })))
   const today = localDate()
 
   if (!list.length) return <p className="notice">Nada planificado este día.</p>
 
+  const start = async (o: Occurrence) => {
+    await startSession(o.ev.routineId ? ((await db.routines.get(o.ev.routineId)) ?? null) : null)
+    navigate('/entrenar/sesion')
+  }
+
   return (
     <section className="card" aria-label="Eventos del día">
       <ul className="list">
-        {list.map((o, i) => (
-          <li key={o.ev.id} className={`event ${o.status}`}>
-            <div className="list-row">
-              <span>
-                <span className="num muted small">
-                  {o.ev.allDay ? 'Todo el día' : `${o.start}–${o.end}`}
-                </span>
-                <br />
-                <strong>{o.ev.title}</strong> {!o.ev.title.toLowerCase().includes(EVENT_TYPES[o.ev.type].toLowerCase()) && <span className="muted small">{EVENT_TYPES[o.ev.type]}</span>}
-              </span>
-              <span className="row-actions">
-                {o.status !== 'planificado' && <span className={`chip ${o.status}`}>{STATUS_LABEL[o.status]}</span>}
-                <Link className="icon-btn" to={`/agenda/evento/${o.ev.id}`} aria-label={`Editar ${o.ev.title}`}>
-                  <Pencil size={18} aria-hidden />
-                </Link>
-              </span>
-            </div>
-            {clash.has(i) && (
-              <p className="warn small">
-                <AlertTriangle size={16} aria-hidden /> Se cruza con otro evento.
-              </p>
-            )}
-            {o.auto && <p className="muted small">{o.ev.type === 'gym' ? 'Marcado por una sesión terminada.' : 'Marcado porque registraste esa comida.'}</p>}
-            <div className="row-actions wrap">
-              {o.status === 'planificado' && (
-                <>
-                  {o.ev.type === 'gym' && o.date === today && canStart && (
-                    <button
-                      className="btn primary"
-                      onClick={async () => {
-                        await startSession(o.ev.routineId ? ((await db.routines.get(o.ev.routineId)) ?? null) : null)
-                        navigate('/entrenar/sesion')
-                      }}
-                    >
-                      Iniciar
-                    </button>
+        {list.map((o, i) => {
+          const { ev } = o
+          const todo = o.status === 'planificado'
+          const meal = ev.type === 'comida' && ev.mealType
+          const gym = ev.type === 'gym' && o.date === today && canStart
+          const more = open === ev.id
+          const done = (
+            <button className="btn" onClick={() => setOverride(ev.id, o.date, { status: 'hecho' })}>
+              Hecho
+            </button>
+          )
+          // A la vista queda lo que se hace casi siempre. Lo demás se abre con los tres puntos.
+          return (
+            <li key={ev.id} className={`event ${o.status}`}>
+              <div className="event-fila">
+                <p className="num small">
+                  {ev.allDay ? (
+                    <span className="muted">Todo el día</span>
+                  ) : (
+                    <>
+                      <b>{o.start}</b>
+                      <span className="muted">
+                        <span className="sr-only">a </span>
+                        {o.end}
+                      </span>
+                    </>
                   )}
-                  {o.ev.type === 'comida' && o.ev.mealType && (
-                    <Link className="btn" to={`/nutricion/agregar?comida=${o.ev.mealType}&fecha=${o.date}`}>
-                      Registrar
-                    </Link>
-                  )}
-                  {!(o.ev.type === 'comida' && o.ev.mealType) && (
-                    <button className="btn" onClick={() => setOverride(o.ev.id, o.date, { status: 'hecho' })}>
-                      Hecho
-                    </button>
-                  )}
-                  {!o.ev.allDay && (
-                    <button className="btn ghost" onClick={() => postpone(o, 30)} aria-label={`Posponer ${o.ev.title} 30 minutos`}>
-                      +30 min
-                    </button>
-                  )}
-                  <button className="btn ghost" onClick={() => setOverride(o.ev.id, o.date, { status: 'omitido' })}>
-                    Omitir
+                </p>
+                <p>
+                  <strong>{ev.title}</strong>
+                  {!ev.title.toLowerCase().includes(EVENT_TYPES[ev.type].toLowerCase()) && <span className="muted small">{EVENT_TYPES[ev.type]}</span>}
+                </p>
+                {!todo ? (
+                  <span className={`chip ${o.status}`}>{STATUS_LABEL[o.status as 'hecho' | 'omitido']}</span>
+                ) : gym ? (
+                  <button className="btn primary" onClick={() => void start(o)}>
+                    Iniciar
                   </button>
-                </>
-              )}
-              {!o.auto && o.status !== 'planificado' && (
-                <button className="btn ghost" onClick={() => setOverride(o.ev.id, o.date, { status: undefined })}>
-                  Deshacer
+                ) : meal ? (
+                  <Link className="btn" to={`/nutricion/agregar?comida=${ev.mealType}&fecha=${o.date}`}>
+                    Registrar
+                  </Link>
+                ) : (
+                  done
+                )}
+                <button className="icon-btn" aria-label={`Más opciones de ${ev.title}`} aria-expanded={more} onClick={() => setOpen(more ? null : ev.id)}>
+                  <EllipsisVertical size={20} aria-hidden />
                 </button>
+              </div>
+              {clash.has(i) && (
+                <p className="warn small">
+                  <AlertTriangle size={16} aria-hidden /> Se cruza con otro evento.
+                </p>
               )}
-            </div>
-          </li>
-        ))}
+              {o.auto && <p className="muted small">{ev.type === 'gym' ? 'Marcado por una sesión terminada.' : 'Marcado porque registraste esa comida.'}</p>}
+              {more && (
+                <div className="mas-op">
+                  {todo && gym && done}
+                  {todo && !ev.allDay && (
+                    <button className="btn" onClick={() => postpone(o, 30)} aria-label={`Posponer ${ev.title} 30 minutos`}>
+                      30 min más tarde
+                    </button>
+                  )}
+                  {todo && (
+                    <button className="btn" onClick={() => setOverride(ev.id, o.date, { status: 'omitido' })}>
+                      Omitir
+                    </button>
+                  )}
+                  {!o.auto && !todo && (
+                    <button className="btn" onClick={() => setOverride(ev.id, o.date, { status: undefined })}>
+                      Deshacer
+                    </button>
+                  )}
+                  <Link className="btn" to={`/agenda/evento/${ev.id}`} aria-label={`Editar ${ev.title}`}>
+                    <Pencil size={18} aria-hidden /> Editar
+                  </Link>
+                </div>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

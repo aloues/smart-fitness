@@ -47,8 +47,9 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png'],
       // La tipografía también se guarda: sin ella la app cambiaría de cara sin conexión.
       workbox: {
+        // Los .webp son los dibujos de los ejercicios (0,7 MB): en el gimnasio suele fallar la señal.
         // El .wasm es el lector de códigos (1 MB): va con cada versión para que también lea sin conexión lo ya guardado.
-        globPatterns: ['**/*.{js,css,html,woff2,wasm}'],
+        globPatterns: ['**/*.{js,css,html,woff2,wasm,webp}'],
         navigateFallbackDenylist: [/\/licencias\//],
       },
       manifest: {

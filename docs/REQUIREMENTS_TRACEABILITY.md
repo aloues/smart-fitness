@@ -73,7 +73,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
-| V2-G-01 | Biblioteca de ejercicios en español, sinónimos, grupo muscular primario/secundario, patrón, máquina/equipo, tipo, instrucciones, foto/video licenciado opcional. | en desarrollo | src/data/exercises.ts | training.test.tsx | 60 ejercicios con músculos de apoyo; faltan patrón, técnica y visuales | Licencia de imágenes | V3-G1 |
+| V2-G-01 | Biblioteca de ejercicios en español, sinónimos, grupo muscular primario/secundario, patrón, máquina/equipo, tipo, instrucciones, foto/video licenciado opcional. | en desarrollo | src/data/exercises.ts, src/data/howto.ts, src/components/ExerciseArt.tsx, src/features/training/ExerciseFinder.tsx | exercises.test.tsx | sinónimos, patrón de movimiento y tipo; los visuales son dibujos CC BY-SA, no fotos | Licencia de imágenes | V3-G1 |
 | V2-G-02 | Ejercicios propios y perfiles por gimnasio: máquina específica, marca/modelo opcional, unidad, peso por placa/incremento, polea, ajustes asiento, notas, foto privada opcional. | en desarrollo | src/features/training/Exercises.tsx | training.test.tsx | perfiles de gimnasio y máquina | — | V3-G1 |
 | V2-G-03 | Crear y editar rutinas, días, orden, series/reps/rangos, carga, descanso, notas; duplicar plantilla. | en desarrollo | src/features/training/RoutineEdit.tsx | training.test.tsx | notas | — | V3-G2 |
 | V2-G-04 | Sesión activa: iniciar, pausar, guardar estado, añadir/quitar/reordenar ejercicios, sustituir por equipo disponible, cancelar, finalizar. | en desarrollo | src/features/training/Session.tsx | training.test.tsx | pausar sesión; filtrar el cambio de ejercicio por equipo disponible | — | V3-G4 |
@@ -174,7 +174,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
 | V3-4 | Navegación: 5 destinos, acción + global, mini-player, escritorio con rail | en desarrollo | src/App.tsx | e2e/smoke.spec.ts | acción global con 8 registros, mini-reproductor de sesión, barra lateral en escritorio | Decisión visual | V4-HOY |
-| V4-HOY | Hoy contextual | en desarrollo | src/features/Today.tsx | App.test.tsx | semana, línea de tiempo, sesión en curso, orden personalizable | Decisión visual | V3-4 |
+| V4-HOY | Hoy contextual | en desarrollo | src/features/Today.tsx, src/components/DayPlate.tsx | App.test.tsx, nutrition.test.ts | orden personalizable | Decisión visual | V3-4 |
 
 ## Cuenta
 

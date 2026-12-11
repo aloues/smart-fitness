@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calorías de hoy: tres opciones</title>
+<link rel="stylesheet" href="../src/index.css" />
+<!-- Datos de ejemplo. Solo sirve para comparar composiciones; la app no lo usa. -->
+<style>
+  .opciones { display: flex; flex-wrap: wrap; gap: 28px; padding: 20px; }
+  .op { width: 358px; display: grid; gap: 14px; align-content: start; }
+  .op > h2 { color: var(--muted); font-size: 1rem; }
+  .m { display: grid; gap: 5px; }
+  .m p { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .m b { font-size: 1.05rem; }
+  .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .tres .m p { display: block; }
+  svg { display: block; width: 100%; }
+  .a { display: grid; grid-template-columns: 186px 1fr; gap: 18px; align-items: center; }
+  .centro { position: relative; display: grid; place-items: center; }
+  .centro > div { position: absolute; text-align: center; }
+  .ar { fill: none; stroke-width: 15; }
+  .sem7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 170px; position: relative; }
+  .sem7 div { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+  .sem7 i { border-radius: 4px; }
+</style>
+<div class="opciones">
+  <section class="op">
+    <h2>A. Tu plato del día</h2>
+    <div class="a">
+      <div class="centro">
+        <svg viewBox="0 0 100 100" style="transform: rotate(-90deg)">
+          <circle class="ar" cx="50" cy="50" r="42" stroke="var(--sup2)" />
+          <circle class="ar" cx="50" cy="50" r="42" stroke="var(--rojo)" pathLength="100" stroke-dasharray="13.5 100" />
+          <circle class="ar" cx="50" cy="50" r="42" stroke="var(--azul)" pathLength="100" stroke-dasharray="20 100" stroke-dashoffset="-14.5" />
+          <circle class="ar" cx="50" cy="50" r="42" stroke="var(--ama)" pathLength="100" stroke-dasharray="12 100" stroke-dashoffset="-35.5" />
+        </svg>
+        <div><b class="ancho" style="font-size: 2.5rem; line-height: 1">1,290</b><br />kcal te quedan</div>
+      </div>
+      <div style="display: grid; gap: 14px">
+        <div class="m" style="--c: var(--rojo)"><p>Proteína <span class="muted small">82 de 160 g</span></p><div class="riel"><i style="--v: .51"></i></div></div>
+        <div class="m" style="--c: var(--azul)"><p>Carbos <span class="muted small">128 de 290 g</span></p><div class="riel"><i style="--v: .44"></i></div></div>
+        <div class="m" style="--c: var(--ama)"><p>Grasa <span class="muted small">36 de 78 g</span></p><div class="riel"><i style="--v: .46"></i></div></div>
+      </div>
+    </div>
+    <p>Comiste <b>1,210</b> de 2,500 kcal</p>
+  </section>
+  <section class="op">
+    <h2>B. Arco hacia la meta</h2>
+    <div class="centro" style="align-items: end">
+      <svg viewBox="0 0 100 56">
+        <path class="ar" style="stroke-width: 9" stroke-linecap="round" d="M6 52A44 44 0 0 1 94 52" stroke="var(--sup2)" />
+        <path class="ar" style="stroke-width: 9" stroke-linecap="round" d="M6 52A44 44 0 0 1 94 52" stroke="var(--vivo)" pathLength="100" stroke-dasharray="48 200" />
+        <path d="M87.5 26l8-4.5" stroke="var(--fg)" stroke-width="1.6" />
+      </svg>
+      <div><b class="ancho" style="font-size: 3.4rem; line-height: 1">1,210</b><br /><span class="muted">de 2,500 kcal</span></div>
+    </div>
+    <div class="tres">
+      <div class="m" style="--c: var(--rojo)"><p><b>78 g</b><br />proteína faltan</p><div class="riel"><i style="--v: .51"></i></div></div>
+      <div class="m" style="--c: var(--azul)"><p><b>162 g</b><br />carbos faltan</p><div class="riel"><i style="--v: .44"></i></div></div>
+      <div class="m" style="--c: var(--ama)"><p><b>42 g</b><br />grasa falta</p><div class="riel"><i style="--v: .46"></i></div></div>
+    </div>
+  </section>
+  <section class="op">
+    <h2>C. Tu semana en barras</h2>
+    <p><b class="ancho" style="font-size: 2.6rem">1,290</b> kcal te quedan hoy</p>
+    <div class="sem7" id="s"></div>
+  </section>
+</div>
+<script>
+  document.getElementById('s').innerHTML = [2380, 2510, 2190, 2650, 1210, 0, 0]
+    .map((k, i) => `<div>${['rojo', 'azul', 'ama'].map((c, j) => `<i style="height:${((k * [0.28, 0.44, 0.28][j]) / 2900) * 145}px;background:var(--${c})"></i>`).join('')}<span style="text-align:center;${i === 4 ? 'font-weight:800' : 'color:var(--muted)'}">${'LMMJVSD'[i]}</span></div>`)
+    .join('')
+</script>
+</html>

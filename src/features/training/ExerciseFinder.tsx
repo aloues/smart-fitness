@@ -1,0 +1,115 @@
+import { useLayoutEffect, useState } from 'react'
+import { Link, useNavigationType } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight, Plus, Search } from 'lucide-react'
+import { ExerciseThumb } from '../../components/ExerciseArt'
+import { db, type Exercise } from '../../data/db'
+import { MUSCLES } from '../../data/exercises'
+
+/** Sin tildes ni mayúsculas: «jalon» encuentra «Jalón». */
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+const EMPTY = { query: '', muscle: '', equipment: '', y: 0 }
+/** Lo buscado y la altura al abrir una ficha, para volver al mismo sitio con «atrás». */
+let left = EMPTY
+
+/** Buscador de ejercicios con dibujo. Con onPick elige; sin él, cada fila abre la ficha. */
+export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) => void; onCreate: (name: string) => void }) {
+  const back = useNavigationType() === 'POP' && !onPick
+  const [from] = useState(back ? left : EMPTY)
+  const [query, setQuery] = useState(from.query)
+  const [muscle, setMuscle] = useState(from.muscle)
+  const [equipment, setEquipment] = useState(from.equipment)
+  const all = useLiveQuery(() => db.exercises.orderBy('name').toArray(), [])
+  const ready = !!all
+  useLayoutEffect(() => {
+    if (ready && from.y) window.scrollTo(0, from.y)
+  }, [ready, from])
+  if (!all) return <p className="muted">Cargando…</p>
+
+  const words = plain(query).split(/\s+/).filter(Boolean)
+  const matches = all.filter((e) => {
+    const text = plain(`${e.name} ${e.muscle} ${e.equipment}`)
+    return (!muscle || e.muscle === muscle) && (!equipment || e.equipment === equipment) && words.every((w) => text.includes(w))
+  })
+  const known = [...new Set(all.map((e) => e.muscle))]
+  const muscles = [...MUSCLES.filter((m) => known.includes(m)), ...known.filter((m) => !MUSCLES.includes(m)).sort()]
+  const row = (e: Exercise) => (
+    <>
+      <ExerciseThumb id={e.id} size={62} />
+      <span>
+        <b>{e.name}</b>
+        <span className="muted small">{e.equipment}{e.custom && ', creado por ti'}</span>
+      </span>
+      {onPick ? <Plus size={20} aria-hidden /> : <ChevronRight size={20} aria-hidden />}
+    </>
+  )
+
+  return (
+    <>
+      <div className="busca">
+        <label className="lupa">
+          <Search size={20} aria-hidden />
+          <span className="sr-only">Buscar ejercicio</span>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar ejercicio" enterKeyHint="search" autoComplete="off" />
+        </label>
+        <div className="grid2">
+          <label className="field">
+            <span className="sr-only">Músculo</span>
+            <select className={muscle && 'puesto'} value={muscle} onChange={(e) => setMuscle(e.target.value)}>
+              <option value="">Todo músculo</option>
+              {muscles.map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="sr-only">Equipo</span>
+            <select className={equipment && 'puesto'} value={equipment} onChange={(e) => setEquipment(e.target.value)}>
+              <option value="">Todo equipo</option>
+              {[...new Set(all.map((e) => e.equipment))].sort().map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+      <p className="sr-only" role="status">
+        {matches.length === 1 ? '1 ejercicio' : `${matches.length} ejercicios`}
+      </p>
+
+      {muscles.map((m) => {
+        const group = matches.filter((e) => e.muscle === m)
+        return (
+          group.length > 0 && (
+            <section key={m} className="grupo" aria-label={m}>
+              <h2>{m}</h2>
+              <ul className="ejs">
+                {group.map((e) => (
+                  <li key={e.id}>
+                    {onPick ? (
+                      <button className="ej" onClick={() => onPick(e)}>
+                        {row(e)}
+                      </button>
+                    ) : (
+                      <Link className="ej" to={`/entrenar/ejercicio/${e.id}`} onClick={() => (left = { query, muscle, equipment, y: window.scrollY })}>
+                        {row(e)}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        )
+      })}
+
+      <section className="card">
+        <p>{matches.length ? '¿No está el que buscas?' : 'No hay ejercicios con esa búsqueda.'}</p>
+        <button className="btn" onClick={() => onCreate(query.trim())}>
+          <Plus size={18} aria-hidden /> {query.trim() && !matches.length ? `Crear «${query.trim()}»` : 'Crear ejercicio'}
+        </button>
+      </section>
+    </>
+  )
+}

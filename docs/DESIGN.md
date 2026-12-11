@@ -4,7 +4,7 @@ Elegido por el dueño el 2026-12-10: la estructura del prototipo A con la línea
 
 ## La idea
 
-Los discos del gimnasio cuentan todo el día. Los macros son discos que se cargan en una barra, cada comida es un disco y la sesión muestra la barra tal como se arma.
+Los discos del gimnasio cuentan todo el día. El plato del día es un aro que se llena hasta la meta, cada comida es un disco y la sesión muestra la barra tal como se arma.
 
 ## Color
 
@@ -30,12 +30,18 @@ Archivo variable, guardada en la app para que funcione sin conexión (licencia O
 3. **Entrenar**: primero la rutina que lleva más tiempo sin hacerse.
 4. **Agenda** y **Progreso**.
 
+### El plato del día
+
+El mismo aro de cada comida, en grande. Lo lleno es lo comido, repartido por la energía de cada macro; el hueco es lo que queda. En el centro van las kcal restantes, al lado cada macro con lo comido y su meta, y debajo el agua en vasos de 250 ml. Hoy y Nutrición usan la misma pieza (`DayPlate`), así que nunca se contradicen. Se comparó con un arco y con barras de la semana: `prototypes/calorias.html`.
+
 El «+» está en la fila de las pestañas, nunca encima del contenido. Con una sesión en curso, su franja aparece sobre las pestañas en todas las pantallas. Añadir comida y la sesión ocupan toda la pantalla, con las acciones al pie, al alcance del pulgar.
 
 ## Decisiones de recorrido
 
 - **Comer**: se juntan alimentos en «Tu plato» desde cualquier modo y se guarda una vez. La cantidad propuesta es la última usada y lo habitual de esa comida sale primero. Se ve cómo quedaría la meta antes de guardar.
 - **Entrenar**: un ejercicio a la vez. La reserva (RIR) se pregunta después de la serie, que es cuando se sabe.
+- **Reconocer un ejercicio**: cada lista lleva su dibujo y la ficha muestra el movimiento, cómo se hace, en qué fijarse y los músculos ([ADR 0005](adr/0005-dibujos-de-ejercicios.md)). El movimiento se puede detener, y con «reducir movimiento» se ven las dos posiciones quietas.
+- **Una acción a la vista**: en la agenda, cada evento muestra lo que casi siempre se hace y lo demás se abre con los tres puntos.
 - **Deshacer antes que confirmar**: solo se pregunta cuando se pierde algo que no se puede recuperar.
 - **Lo desconocido se dice**: gris en el aro y «sin dato» en el texto, nunca cero.
 

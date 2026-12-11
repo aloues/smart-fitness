@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Pencil, Play, Plus } from 'lucide-react'
+import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
 import { activeSession, finishedSessions, startSession } from '../../data/training'
@@ -63,7 +64,6 @@ export function Training() {
               <p className="muted small">
                 {r.items.length === 1 ? '1 ejercicio' : `${r.items.length} ejercicios`}, {l ? `última vez ${ago(l.localDate)}` : 'aún sin hacer'}
               </p>
-              <p className="small dos">{r.items.map((i) => names.get(i.exerciseId)).filter(Boolean).join(', ')}</p>
             </div>
             <span className="row-actions">
               <Link className="icon-btn" to={`/entrenar/rutina/${r.id}`} aria-label={`Editar ${r.name}`}>
@@ -75,6 +75,13 @@ export function Training() {
                 </button>
               )}
             </span>
+            <div className="tira">
+              {r.items.slice(0, r.items.length > 5 ? 4 : 5).map((i, n) => (
+                <ExerciseThumb key={n} id={i.exerciseId} size={52} />
+              ))}
+              {r.items.length > 5 && <b aria-hidden>+{r.items.length - 4}</b>}
+            </div>
+            <p className="small dos">{r.items.map((i) => names.get(i.exerciseId)).filter(Boolean).join(', ')}</p>
           </section>
         )
       })}
