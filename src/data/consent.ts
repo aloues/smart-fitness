@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** Al cambiar el texto de un documento se sube su fecha aquí, y la app vuelve a pedir la aceptación. */
-export const VERSIONS = { terminos: '2026-12-11', privacidad: '2026-12-11', ia: '2026-12-11' } as const
+export const VERSIONS = { terminos: '2026-12-11', privacidad: '2026-12-12', ia: '2026-12-11' } as const
 export type ConsentDoc = keyof typeof VERSIONS
 export interface ConsentRecord {
   id: string

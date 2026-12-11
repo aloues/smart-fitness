@@ -78,7 +78,7 @@ function Privacidad() {
       <h3>Qué datos usamos y para qué</h3>
       <ul>
         <li>
-          <b>Correo y contraseña</b>, solo si creas una cuenta: para entrar y respaldar tus datos. La contraseña se guarda cifrada y nadie puede leerla.
+          <b>Correo y contraseña</b>, solo si creas una cuenta: para entrar y respaldar tus datos. La contraseña se guarda cifrada y nadie puede leerla. Si entras con Google no hay contraseña: recibimos tu correo, tu nombre y tu foto de perfil.
         </li>
         <li>
           <b>Objetivo, edad, estatura, peso, variante de la fórmula y actividad:</b> para calcular tus metas. Puedes omitir el cuestionario y ponerlas a mano.
@@ -113,6 +113,9 @@ function Privacidad() {
         <li>
           <b>Google LLC</b> (Estados Unidos) recibe la foto reducida y sin ubicación, o el texto, solo con tu permiso de inteligencia artificial. Usamos su plan gratuito: Google puede usar ese contenido
           para mejorar sus productos y personas de Google pueden revisarlo. No incluyas personas, documentos, direcciones ni datos de salud.
+        </li>
+        <li>
+          <b>Google LLC</b>, además, si eliges entrar con Google: se entera de que usas la app.
         </li>
         <li>
           <b>Open Food Facts</b> (Francia) recibe el número del código de barras cuando buscas un producto.

@@ -48,3 +48,15 @@ it('borrar la cuenta pide confirmar, y con la contraseña mal no da por borrado 
   expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.')
   expect(ask).toHaveBeenCalledTimes(2)
 })
+
+it('quien entró con Google borra su cuenta sin contraseña', async () => {
+  const u = userEvent.setup()
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  deleteAccount.mockResolvedValue(undefined)
+  render(<DeleteAccount uid="u" email="a@ejemplo.com" google />)
+  await u.click(screen.getByText('Borrar mi cuenta y mis datos'))
+  expect(screen.queryByLabelText(/Tu contraseña/)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Confirmar con Google' })).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Borrar para siempre' }))
+  expect(deleteAccount).toHaveBeenCalledWith('u', 'a@ejemplo.com', undefined)
+})

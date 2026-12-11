@@ -8,8 +8,16 @@ import { CONSENTS, consentLog, hasAccepted, syncConsents, unsentConsents } from 
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
-/** Se llegó por un enlace del correo que ya no vale. Se limpia antes de que el cliente y las rutas lean la dirección. */
-export const deadLink = /[#&]error(_code)?=/.test(location.hash)
+function authError(url: string) {
+  const p = new URLSearchParams(url.slice(1))
+  if (!p.has('error') && !p.has('error_code')) return null
+  const code = p.get('error_code')
+  if (code === 'signup_disabled') return 'El registro de cuentas nuevas está cerrado.'
+  if (code === 'otp_expired') return 'Ese enlace ya se usó o venció. Pide uno nuevo con «Olvidé mi contraseña» o vuelve a crear tu cuenta.'
+  return 'No se pudo completar el acceso. Inténtalo otra vez.'
+}
+/** Se volvió de un enlace del correo o de Google con un error. Se limpia antes de que el cliente y las rutas lean la dirección. */
+export const deadLink = authError(location.hash || location.search)
 if (deadLink) history.replaceState(null, '', location.pathname)
 export const cloud: SupabaseClient | null = url && key ? createClient(url, key) : null
 
@@ -256,18 +264,34 @@ export async function isolatedSession(uid: string) {
   return client
 }
 
+/** Quien se registró con Google no tiene contraseña que escribir. */
+export const onlyGoogle = (u?: { app_metadata: { providers?: string[] } }) => !!u?.app_metadata.providers && !u.app_metadata.providers.includes('email')
+
+/** Lleva a Google y vuelve con la sesión abierta. `email` preselecciona la cuenta al confirmar un borrado. */
+export const signInWithGoogle = (email?: string) =>
+  cloud!.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account', ...(email && { login_hint: email }) } },
+  })
+
 /**
  * Borra la cuenta y todo lo que hay en la nube. Pide la contraseña otra vez y el servidor lo comprueba:
- * una sesión abierta en un teléfono ajeno no basta.
+ * una sesión abierta en un teléfono ajeno no basta. Sin contraseña (cuenta de Google), vale haber entrado con Google hace menos de 5 min.
  */
-export async function deleteAccount(uid: string, email: string, password: string) {
-  const once = isolated()
-  const { data, error } = await once.auth.signInWithPassword({ email, password })
-  if (error) throw error
-  if (data.user.id !== uid) throw new Error('La cuenta cambió en otra pestaña. Recarga e inténtalo otra vez.')
+export async function deleteAccount(uid: string, email: string, password?: string) {
+  let once: SupabaseClient
+  if (password === undefined) once = await isolatedSession(uid)
+  else {
+    once = isolated()
+    const { data, error } = await once.auth.signInWithPassword({ email, password })
+    if (error) throw error
+    if (data.user.id !== uid) throw new Error('La cuenta cambió en otra pestaña. Recarga e inténtalo otra vez.')
+  }
   const { error: failed } = await once.rpc('delete_my_account')
   if (failed) {
-    await once.auth.signOut({ scope: 'local' }).catch(() => {})
+    // Solo se cierra la sesión creada aquí: cerrar la prestada sacaría a la persona de la app.
+    if (password !== undefined) await once.auth.signOut({ scope: 'local' }).catch(() => {})
+    else if (failed.code === '42501') throw new Error('Primero pulsa «Confirmar con Google» y borra antes de 5 minutos.')
     throw failed
   }
   const clean = async () => {

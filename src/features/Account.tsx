@@ -6,7 +6,7 @@ import { useSession } from './useSession'
 import { setAiConsent } from '../data/ai'
 import { hasConsent, recordConsent, useConsentLog, VERSIONS } from '../data/consent'
 import { ConsentBoxes, LegalLink } from './legal/Legal'
-import { cloud, deleteAccount, isolatedSession, onSyncState, pendingCount, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
+import { cloud, deleteAccount, isolatedSession, onlyGoogle, onSyncState, pendingCount, signInWithGoogle, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
 
 function useSyncState() {
   const [s, set] = useState<SyncState>(syncState)
@@ -58,6 +58,11 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
     if (mode === 'crear' && !data.session) setMsg({ info: `Te enviamos un correo a ${email}. Abre el enlace para confirmar y luego inicia sesión aquí.` })
   }
 
+  async function google() {
+    const { error } = await signInWithGoogle()
+    if (error) setMsg({ error: say(error) })
+  }
+
   return (
     <form className="card" onSubmit={submit}>
       <div className="segmented" role="group" aria-label="Tipo de acceso">
@@ -68,6 +73,15 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
           Ya tengo cuenta
         </button>
       </div>
+      {mode !== 'olvide' && (
+        <>
+          {/* Los documentos se aceptan al volver, ya con la cuenta conocida. */}
+          <button type="button" className="btn block" onClick={() => void google()}>
+            Continuar con Google
+          </button>
+          <p className="muted small">O con tu correo:</p>
+        </>
+      )}
       <label className="field">
         Correo
         <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value.trim())} />
@@ -171,7 +185,7 @@ export function NewPassword({ uid, onDone }: { uid: string; onDone: () => void }
 }
 
 /** Borrado definitivo de la cuenta y de todo lo que hay en la nube. */
-export function DeleteAccount({ uid, email }: { uid: string; email: string }) {
+export function DeleteAccount({ uid, email, google }: { uid: string; email: string; google?: boolean }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -181,7 +195,7 @@ export function DeleteAccount({ uid, email }: { uid: string; email: string }) {
     setBusy(true)
     setError('')
     try {
-      await deleteAccount(uid, email, password)
+      await deleteAccount(uid, email, google ? undefined : password)
     } catch (err) {
       setError(say(err))
       setBusy(false)
@@ -192,16 +206,25 @@ export function DeleteAccount({ uid, email }: { uid: string; email: string }) {
       <summary>Borrar mi cuenta y mis datos</summary>
       <form className="pila" onSubmit={submit}>
         <p className="muted small">Se borra todo de la nube y de este dispositivo. Si usas otros, cierra sesión en ellos también. Antes puedes descargar una copia.</p>
-        <label className="field">
-          Tu contraseña, para confirmar
-          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
+        {google ? (
+          <>
+            <p className="muted small">Confirma que eres tú. Al volver de Google, abre esto otra vez y borra antes de 5 minutos.</p>
+            <button type="button" className="btn" onClick={() => void signInWithGoogle(email)}>
+              Confirmar con Google
+            </button>
+          </>
+        ) : (
+          <label className="field">
+            Tu contraseña, para confirmar
+            <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}
           </p>
         )}
-        <button className="btn danger" disabled={busy || !password}>
+        <button className="btn danger" disabled={busy || (!google && !password)}>
           {busy ? 'Borrando…' : 'Borrar para siempre'}
         </button>
       </form>
@@ -308,7 +331,7 @@ export function PrivacyCard() {
           </ul>
         </details>
       </section>
-      {session?.user.email && <DeleteAccount uid={session.user.id} email={session.user.email} />}
+      {session?.user.email && <DeleteAccount uid={session.user.id} email={session.user.email} google={onlyGoogle(session.user)} />}
     </>
   )
 }
