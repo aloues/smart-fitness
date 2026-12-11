@@ -9,6 +9,7 @@ import { defaultItem } from '../../data/training'
 import { toggleGroup } from '../../domain/training'
 import { clock } from '../../lib/clock'
 import { move } from '../../lib/move'
+import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
 
 type NumKey = 'sets' | 'repMin' | 'repMax' | 'restSec' | 'targetRir'
@@ -29,6 +30,7 @@ export function RoutineEdit() {
   const [items, setItems] = useState<(RoutineItem & { k: string })[]>([])
   const [picking, setPicking] = useState(false)
   const [loaded, setLoaded] = useState(isNew)
+  const [program, setProgram] = useState<string>()
   const names = useLiveQuery(() => db.exercises.toArray().then((all) => new Map(all.map((e) => [e.id, e.name]))), [])
 
   useEffect(() => {
@@ -36,6 +38,7 @@ export function RoutineEdit() {
     db.routines.get(id!).then((r) => {
       if (r) {
         setName(r.name)
+        setProgram(r.program)
         setItems(r.items.map((it) => ({ ...it, k: crypto.randomUUID() })))
       }
       setLoaded(true)
@@ -46,14 +49,20 @@ export function RoutineEdit() {
     const n = raw === '' ? null : Math.max(0, Math.round(Number(raw)))
     setItems(items.map((it, j) => (j === i ? { ...it, [k]: k === 'targetRir' ? n : (n ?? 0) } : it)))
   }
-  const errors = items.some((it) => it.sets < 1 || it.repMin < 1 || it.repMax < it.repMin)
+  /** NaN = escrito pero no válido: no se guarda hasta corregirlo. */
+  const setKg = (i: number, raw: string) => {
+    const n = parseNum(raw)
+    setItems(items.map((it, j) => (j === i ? { ...it, weightKg: n != null && n > 1000 ? NaN : n } : it)))
+  }
+  const isBad = (it: RoutineItem) => it.sets < 1 || it.repMin < 1 || it.repMax < it.repMin || Number.isNaN(it.weightKg)
+  const errors = items.some(isBad)
   const valid = name.trim() && items.length > 0 && !errors
 
   const plain = () => items.map(({ k: _k, ...it }) => it)
 
   async function save() {
     if (!valid) return
-    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items: plain(), updatedAt: new Date().toISOString() })
+    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items: plain(), updatedAt: new Date().toISOString(), ...(program && { program }) })
     navigate('/entrenar')
   }
 
@@ -100,7 +109,7 @@ export function RoutineEdit() {
       {items.map((it, i) => {
         const name = names?.get(it.exerciseId) ?? 'Ejercicio'
         const linked = i > 0 && !!it.group && it.group === items[i - 1].group
-        const bad = it.sets < 1 || it.repMin < 1 || it.repMax < it.repMin
+        const bad = isBad(it)
         return (
           // Cerrado se lee la rutina completa de un vistazo; se abre solo lo que se quiere ajustar.
           <details key={it.k} className={`card plegable${linked ? ' unida' : ''}`}>
@@ -109,7 +118,7 @@ export function RoutineEdit() {
               <span>
                 <b>{name}</b>
                 <span className={bad ? 'error small' : 'muted small'}>
-                  {bad ? 'Revisa las series y repeticiones' : `${it.sets} × ${it.repMin === it.repMax ? it.repMin : `${it.repMin} a ${it.repMax}`}, descanso ${clock(it.restSec)}`}
+                  {bad ? 'Revisa los números' : `${it.sets} × ${it.repMin === it.repMax ? it.repMin : `${it.repMin} a ${it.repMax}`}, descanso ${clock(it.restSec)}`}
                   {linked && ', en superserie'}
                 </span>
               </span>
@@ -121,7 +130,12 @@ export function RoutineEdit() {
                   <input type="number" inputMode="numeric" min={0} value={it[k] ?? ''} onChange={(e) => set(i, k, e.target.value)} />
                 </label>
               ))}
+              <label className="field">
+                Inicio, kg
+                <input inputMode="decimal" defaultValue={it.weightKg ?? ''} aria-invalid={Number.isNaN(it.weightKg)} onChange={(e) => setKg(i, e.target.value)} />
+              </label>
             </div>
+            {Number.isNaN(it.weightKg) && <p className="error">El peso debe ser un número entre 0 y 1000.</p>}
             {it.repMax < it.repMin && <p className="error">Las reps máximas deben ser mayores o iguales a las mínimas.</p>}
             {i > 0 && (
               <button className="btn" onClick={() => setItems(toggleGroup(items, i))} aria-pressed={linked}>

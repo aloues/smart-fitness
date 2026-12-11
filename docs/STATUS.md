@@ -11,14 +11,27 @@
 | S2 — Referencias visuales | Hecha con material público: [REFERENCE_MATRIX](design/REFERENCE_MATRIX.md). Refcat espera que el dueño inicie sesión |
 | S3 — Dos propuestas | Elegida el 2026-12-10: la estructura de A «Discos» con la línea del día de B ([DESIGN](DESIGN.md)) |
 | S4 — Rediseño de la app real | Publicado: Hoy, Nutrición, «Tu plato», sesión, resumen y el resto de pantallas con el sistema nuevo. Falta probarlo en iPhone |
-| S5 — Funciones que faltan | En curso: lo primero está publicado; el plan semanal, la revisión semanal, el .ics y la etiqueta están en la rama `s5/plan-semanal` |
-| S6 — Cierre | En curso en la rama `s6/legal-seguridad`: documentos legales, aceptaciones y endurecimiento |
+| S5 — Funciones que faltan | En curso: lo primero está publicado; también el plan semanal, la revisión semanal, el .ics y la etiqueta |
+| S6 — Cierre | En curso, publicado lo primero: documentos legales, aceptaciones y endurecimiento |
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### Listo y sin publicar
+### Listo en la rama `s9/favoritas-y-programa`, sin publicar
 
-El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supabase: el aviso de confirmación se rechazó y no se aplicó nada. `s8/premium` contiene a `s7/ejercicios-y-hoy`, que contiene a `s6/legal-seguridad`, que contiene a `s5/plan-semanal`.
+- Comidas favoritas: se guardan desde «Tu plato» o desde una comida del diario y se registran con un toque en «+», con deshacer. Usan los valores corregidos de cada alimento. Trae un ejemplo listo: batido de avena, plátano y algarrobina.
+- Rutinas listas: programa de 5 días (Pechito; Espalda y bíceps; Pierna y abs; Torso; Glúteos, isquios y abs) que se copia a las rutinas propias y, si se quiere, a la agenda cada semana. Añadirlo otra vez no duplica ni pisa lo editado.
+- Peso de inicio por ejercicio en cada rutina: solo vale la primera vez; después manda lo último que se hizo.
+- 54 ejercicios más (114), con dibujo e indicaciones, y búsqueda por los nombres de gimnasio.
+
+No necesita migración. La leche light del ejemplo usa valores genéricos (USDA, 1 % de grasa): hay que corregirlos con la etiqueta.
+
+Revisado por Codex en 2 rondas; los arreglos de la última no tuvieron otra revisión. Queda un caso raro, que ya existía en el plan de comidas: si un teléfono corrige la avena o el plátano del catálogo y otro los añade por primera vez sin conexión, al sincronizar pueden volver los valores genéricos. WebKit se cierra al azar en la máquina de desarrollo, también con la versión publicada; en CI pasa.
+
+**Google:** no está hecho ni el inicio de sesión con Google ni la conexión con Google Calendar. Los dos necesitan que el dueño cree un proyecto en Google Cloud. Hoy el calendario se pasa con archivos .ics. Antes de activar el inicio con Google hay que cambiar `delete_my_account()`, que exige haber entrado con contraseña en el último minuto.
+
+### Publicado el 2026-12-11 (segunda tanda)
+
+Migración `20261211210000_consents.sql` aplicada por el dueño en el editor SQL, función `analyze-meal` versión 3 y PR #4 en `main` (incluye #2 y #3). Comprobado después: tabla, reglas y 33 registros intactos; la función rechaza a quien no tiene sesión; la web abre en Chromium y WebKit sin errores.
 
 - Durante el entreno: la pantalla no se apaga, suena un aviso al acabar el descanso (se puede quitar en Ajustes) y cada ejercicio guarda una nota.
 - Al terminar: imagen del entreno para guardar o compartir. Se crea en el teléfono.
@@ -31,14 +44,12 @@ El dueño autorizó publicar el 2026-12-11. Falta aprobar la migración en Supab
 - Plan de la semana con lista de compras por pasillo y «Alimentos que no como».
 - Revisión semanal: propone un ajuste de la meta y la persona decide.
 - Importar calendarios .ics con vista previa, sin duplicados y con deshacer.
-- Leer la etiqueta nutricional con una foto. Necesita publicar la función `analyze-meal` nueva.
+- Leer la etiqueta nutricional con una foto.
 - Términos, privacidad, cookies y reembolso; dos casillas separadas; registro de aceptaciones ([ADR 0004](adr/0004-aceptaciones.md)).
 - Recuperar la contraseña, borrar la cuenta y retirar el permiso de IA.
 - [Documento de seguridad](security/SEGURIDAD.md) y [leyes del Perú](legal/CUMPLIMIENTO_PERU.md), con lo que falta.
 
 Comprobado: 137 pruebas, e2e en Chromium y WebKit, capturas en claro y oscuro de 320 a 768 px, `scripts/nube.mjs` (cuenta completa contra un Supabase simulado) y la migración en una base de prueba. Codex revisó cada rama en 2 rondas; los arreglos de la última ronda no tuvieron otra revisión.
-
-**Para publicar, en este orden:** migración `20261211210000_consents.sql` → función `analyze-meal` → fusionar en `main`.
 
 **Sin probar:** iPhone físico (también el sonido, la pantalla encendida, y compartir la imagen), dos dispositivos con la nube real, etiquetas reales con Gemini, y recuperar contraseña o borrar cuenta contra el Supabase real.
 
@@ -86,7 +97,7 @@ Para ver los prototipos: `npx vite --port 5199` y abrir `/prototypes/a.html` o `
 
 | Qué | Backlog | Evidencia |
 |---|---|---|
-| Biblioteca de 60 ejercicios en español + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
+| Biblioteca de 114 ejercicios en español, con los nombres de gimnasio en el buscador («peck deck») + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
 | Rutinas: crear, editar, reordenar, series/reps/descanso/RIR, eliminar | G-03 | `src/features/training/training.test.tsx` |
 | Sesión activa que sobrevive al cerrar la app; añadir/quitar/reordenar ejercicios | G-04, G3 | prueba de flujo |
 | Series por tipo, kg, reps, RIR; precarga de la última sesión (1 toque) | G-05 | prueba + Chrome |

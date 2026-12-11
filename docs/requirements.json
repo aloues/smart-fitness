@@ -5,9 +5,9 @@
     "texto": "Diario con comidas personalizadas, hora real/planificada, notas, CRUD, copiar ayer, repetir favoritos y porciones editables.",
     "estado": "en desarrollo",
     "relacionado": "V3-N1",
-    "codigo": "src/features/Nutrition.tsx, src/features/DayLine.tsx, src/domain/day.ts",
-    "prueba": "App.test.tsx, nutrition.test.tsx, day.test.ts",
-    "falta": "hora planificada, notas, favoritos",
+    "codigo": "src/features/Nutrition.tsx, src/features/DayLine.tsx, src/domain/day.ts, src/data/favorites.ts, src/components/Favorite.tsx",
+    "prueba": "App.test.tsx, nutrition.test.tsx, day.test.ts, favorites.test.tsx",
+    "falta": "hora planificada, notas",
     "dependencia": ""
   },
   {
@@ -216,7 +216,7 @@
     "relacionado": "V3-G1",
     "codigo": "src/data/exercises.ts, src/data/howto.ts, src/components/ExerciseArt.tsx, src/features/training/ExerciseFinder.tsx",
     "prueba": "exercises.test.tsx",
-    "falta": "sinónimos, patrón de movimiento y tipo; los visuales son dibujos CC BY-SA, no fotos",
+    "falta": "patrón de movimiento y tipo; los visuales son dibujos CC BY-SA, no fotos",
     "dependencia": "Licencia de imágenes"
   },
   {
@@ -355,11 +355,11 @@
     "id": "V2-G-14",
     "dominio": "Entrenar",
     "texto": "Generador de rutina: full body, upper/lower, push/pull/legs y personalizada; experiencia, días, duración, equipamiento, objetivos y restricciones; edición manual.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-G2",
-    "codigo": "",
-    "prueba": "",
-    "falta": "generador de rutina por objetivo, días y equipo",
+    "codigo": "src/data/programs.ts, src/features/training/Program.tsx",
+    "prueba": "program.test.tsx",
+    "falta": "solo hay un programa fijo de 5 días; falta generarlo por objetivo, días y equipo",
     "dependencia": ""
   },
   {
@@ -819,9 +819,9 @@
     "texto": "Catálogo con fuentes, favoritos y desconocidos como null",
     "estado": "en desarrollo",
     "relacionado": "V2-N-03",
-    "codigo": "src/data/foodCatalog.ts",
+    "codigo": "src/data/foodCatalog.ts, src/data/favorites.ts",
     "prueba": "plan.test.ts",
-    "falta": "USDA, platos peruanos con fuente, favoritos",
+    "falta": "USDA, platos peruanos con fuente",
     "dependencia": "Permiso de reutilización del INS"
   },
   {

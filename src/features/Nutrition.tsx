@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, ClipboardList, Plus, Trash2 } from 'lucide-react'
 import { DayPlate } from '../components/DayPlate'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
+import { SaveFavorite } from '../components/Favorite'
 import { toast } from '../components/Toast'
 import { db, MEAL_TYPES, type MealItem } from '../data/db'
 import { groupMeals } from '../domain/day'
@@ -56,14 +57,14 @@ export function Nutrition() {
           {MEAL_TYPES.map((m) => {
             const items = day.items.filter((i) => i.mealType === m.id)
             const t = sum(items)
-            const times = [...new Set(groupMeals(items).flatMap((g) => g.time ?? []))]
+            const hours = [...new Set(groupMeals(items).flatMap((g) => g.time ?? []))]
             return (
               <section key={m.id} className="card" aria-label={m.label}>
                 <div className="comida-cab">
                   <Plate t={t} />
                   <div>
                     <h2>{m.label}</h2>
-                    {times.length > 0 && <p className="muted small">{times.join(', ')}</p>}
+                    {hours.length > 0 && <p className="muted small">{hours.join(', ')}</p>}
                     {items.length > 0 && <MacroLine m={shown(t, items.length)} />}
                   </div>
                   <Link className="icon-btn lleno" to={`/nutricion/agregar?comida=${m.id}&fecha=${date}`} aria-label={`Añadir a ${m.label}`}>
@@ -96,6 +97,9 @@ export function Nutrition() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {items.length > 0 && (
+                  <SaveFavorite where={m.label.toLowerCase()} items={items.map((i) => ({ foodId: i.foodId, name: i.foodName, grams: i.grams, ...times(i, 100 / i.grams) }))} />
                 )}
               </section>
             )

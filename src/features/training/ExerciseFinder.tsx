@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Plus, Search } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { db, type Exercise } from '../../data/db'
-import { MUSCLES } from '../../data/exercises'
+import { ALIASES, MUSCLES } from '../../data/exercises'
 
 /** Sin tildes ni mayúsculas: «jalon» encuentra «Jalón». */
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -31,7 +31,7 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
 
   const words = plain(query).split(/\s+/).filter(Boolean)
   const matches = all.filter((e) => {
-    const text = plain(`${e.name} ${e.muscle} ${e.equipment}`)
+    const text = plain(`${e.name} ${e.muscle} ${e.equipment} ${ALIASES[e.id.slice(3)] ?? ''}`)
     return (!muscle || e.muscle === muscle) && (!equipment || e.equipment === equipment) && words.every((w) => text.includes(w))
   })
   const known = [...new Set(all.map((e) => e.muscle))]

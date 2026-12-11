@@ -98,6 +98,26 @@ test('entreno completo: la imagen para compartir se crea y se guarda, y el tema 
   expect(problems).toEqual([])
 })
 
+test('rutinas listas y favoritas: se añaden y se registran con un toque', async ({ page }) => {
+  await page.goto('./')
+  await accept(page)
+  await page.getByRole('button', { name: 'Omitir' }).click()
+  await page.goto('./#/entrenar/programa')
+  await page.getByRole('button', { name: 'Añadir las 5 rutinas' }).click()
+  await page.getByRole('button', { name: 'Añadir a la agenda' }).click()
+  await page.getByRole('link', { name: 'Ir a entrenar' }).click()
+  await page.getByRole('button', { name: 'Iniciar Pechito' }).click()
+  await expect(page.getByLabel('Peso serie 1 (kg)')).toHaveValue('45')
+
+  await page.goto('./#/nutricion/agregar?modo=buscar')
+  await page.getByRole('button', { name: /^Guardar Batido/ }).click()
+  await page.goto('./#/nutricion')
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click()
+  await page.getByRole('button', { name: /^Registrar Batido/ }).click()
+  await expect(page.getByRole('button', { name: 'Cambiar cantidad de Algarrobina' })).toBeVisible()
+  await noHorizontalScroll(page)
+})
+
 test('funciona sin conexión después de la primera visita', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'El service worker de WebKit en Playwright no es fiable; se prueba en iPhone real.')
   await page.goto('./')

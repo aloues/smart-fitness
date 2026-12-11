@@ -3,14 +3,17 @@ import { Link, NavLink, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, CalendarPlus, Camera, Dumbbell, GlassWater, House, MessageSquareText, Plus, Scale, ScanBarcode, Search, TrendingUp, Utensils, X } from 'lucide-react'
 import { handPhoto, takePhoto } from '../data/ai'
+import { listFavorites, logFavorite } from '../data/favorites'
 import { activeSession } from '../data/training'
 import { restRemaining } from '../domain/training'
-import { prefs } from '../data/db'
+import { db, prefs, type Favorite } from '../data/db'
 import { useRestBell } from '../lib/bell'
 import { clock, useNow } from '../lib/clock'
 import { localDate } from '../lib/dates'
 import { drinkWater } from '../features/water'
-import { Toast } from './Toast'
+import { mealLabel } from '../features/DayLine'
+import { FavoriteText } from './Favorite'
+import { Toast, toast } from './Toast'
 
 const TABS = [
   { to: '/', label: 'Hoy', Icon: House },
@@ -50,7 +53,18 @@ export function Dock() {
 function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | null> }) {
   const navigate = useNavigate()
   const training = useLiveQuery(() => activeSession().then((s) => !!s)) ?? false
+  const favs = useLiveQuery(listFavorites, []) ?? []
   const close = () => sheet.current?.close()
+  const logNow = async (f: Favorite) => {
+    if (!sheet.current?.open) return // un doble toque mientras se cierra no la registra dos veces
+    close()
+    try {
+      const items = await logFavorite(f)
+      toast(`${f.name} en ${mealLabel(items[0].mealType).toLowerCase()}`, () => db.mealItems.bulkDelete(items.map((i) => i.id)))
+    } catch {
+      toast('No se pudo guardar. Inténtalo otra vez.')
+    }
+  }
   return (
     // Tocar fuera cierra: el clic en el fondo llega al propio <dialog>.
     <dialog ref={sheet} className="hoja" aria-labelledby="hoja-t" onClick={(e) => e.target === e.currentTarget && close()}>
@@ -123,6 +137,23 @@ function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | n
           Evento
         </Link>
       </div>
+      {favs.length > 0 && (
+        <section className="favoritas" aria-label="Favoritas">
+          <h3>Favoritas</h3>
+          <ul className="list">
+            {favs.map((f) => (
+              <li key={f.id}>
+                <button className="list-row pick" onClick={() => void logNow(f)} aria-label={`Registrar ${f.name} ahora`} aria-describedby={f.id}>
+                  <FavoriteText fav={f} />
+                  <span className="icon-btn lleno" aria-hidden>
+                    <Plus size={20} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </dialog>
   )
 }

@@ -9,7 +9,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | Nutrición | 2 | 0 | 17 | 0 | 0 | 0 | 0 | 19 |
 | Progreso | 3 | 0 | 5 | 1 | 0 | 0 | 0 | 9 |
 | Coach | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 5 |
-| Entrenar | 8 | 0 | 22 | 1 | 0 | 0 | 0 | 31 |
+| Entrenar | 7 | 0 | 23 | 1 | 0 | 0 | 0 | 31 |
 | Agenda | 2 | 0 | 5 | 3 | 0 | 4 | 0 | 14 |
 | Avisos | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
 | QA | 4 | 4 | 12 | 10 | 0 | 2 | 0 | 32 |
@@ -19,13 +19,13 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | Seguridad | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 4 |
 | Diseño | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
 | Legal | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 4 |
-| **Total** | 25 | 5 | 78 | 18 | 0 | 8 | 0 | 134 |
+| **Total** | 24 | 5 | 79 | 18 | 0 | 8 | 0 | 134 |
 
 ## Nutrición
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
-| V2-N-01 | Diario con comidas personalizadas, hora real/planificada, notas, CRUD, copiar ayer, repetir favoritos y porciones editables. | en desarrollo | src/features/Nutrition.tsx, src/features/DayLine.tsx, src/domain/day.ts | App.test.tsx, nutrition.test.tsx, day.test.ts | hora planificada, notas, favoritos | — | V3-N1 |
+| V2-N-01 | Diario con comidas personalizadas, hora real/planificada, notas, CRUD, copiar ayer, repetir favoritos y porciones editables. | en desarrollo | src/features/Nutrition.tsx, src/features/DayLine.tsx, src/domain/day.ts, src/data/favorites.ts, src/components/Favorite.tsx | App.test.tsx, nutrition.test.tsx, day.test.ts, favorites.test.tsx | hora planificada, notas | — | V3-N1 |
 | V2-N-02 | Metas kcal/P/C/G en gramos, porcentajes o manual; barras de progreso y valores restantes; distintas metas días de descanso/entreno, snapshots diarios. | en desarrollo | src/features/Settings.tsx, src/domain/plan.ts | plan.test.ts, onboarding.test.tsx | metas en %, metas distintas en día de entreno y de descanso | — | V3-N4 |
 | V2-N-03 | Búsqueda de alimentos, catálogo propio, por 100g, porción, unidades, crudo/cocido, fuente y fecha. Alimento personalizado con etiqueta manual. | en desarrollo | src/features/AddFood.tsx, src/features/FoodForm.tsx | nutrition.test.ts, barcode.test.tsx | catálogo oficial, marca crudo/cocido, filtro por fuente | — | V3-N2 |
 | V2-N-04 | Agua en ml con botones rápidos, vaso personalizado, historial, meta manual y recordatorios ajustables. | en desarrollo | src/features/Today.tsx | App.test.tsx | vaso personalizado, historial, recordatorios | — | V3-7 |
@@ -41,7 +41,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-N-18 | Ayuno opcional solo para adultos elegibles, deshabilitado por defecto; no recomendar a menores o si hay contraindicaciones. Suplementos como registro opcional, no prescripción. | no iniciado | — | — | ayuno opcional apagado por defecto; suplementos como registro | — | — |
 | V2-N-19 | Comidas compartidas y planes por persona con porciones independientes, solo con consentimiento y permisos separados. | no iniciado | — | — | comidas compartidas con permiso | Requiere dos cuentas reales | — |
 | V3-N1 | Registrar por foto, texto, audio, código y etiqueta en 3–4 pasos | en desarrollo | src/features/AiMeal.tsx, src/features/AddFood.tsx | aiMeal.test.ts, aiMeal.test.tsx | grabar audio; publicar la lectura de etiqueta | — | V2-N-06..10 |
-| V3-N2 | Catálogo con fuentes, favoritos y desconocidos como null | en desarrollo | src/data/foodCatalog.ts | plan.test.ts | USDA, platos peruanos con fuente, favoritos | Permiso de reutilización del INS | V2-N-03 |
+| V3-N2 | Catálogo con fuentes, favoritos y desconocidos como null | en desarrollo | src/data/foodCatalog.ts, src/data/favorites.ts | plan.test.ts | USDA, platos peruanos con fuente | Permiso de reutilización del INS | V2-N-03 |
 | V3-N3 | Plan de comidas dinámico separado de lo consumido | en desarrollo | src/features/Plan.tsx | plan.test.ts | despensa y sobras | — | V2-N-12, V2-N-13 |
 | V4-NUT-1 | Nutrición completa | en desarrollo | src/features/Nutrition.tsx | nutrition.test.tsx | ver V3-N1 a V3-N4 | — | V3-N1, V3-N2, V3-N3 |
 
@@ -73,7 +73,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
-| V2-G-01 | Biblioteca de ejercicios en español, sinónimos, grupo muscular primario/secundario, patrón, máquina/equipo, tipo, instrucciones, foto/video licenciado opcional. | en desarrollo | src/data/exercises.ts, src/data/howto.ts, src/components/ExerciseArt.tsx, src/features/training/ExerciseFinder.tsx | exercises.test.tsx | sinónimos, patrón de movimiento y tipo; los visuales son dibujos CC BY-SA, no fotos | Licencia de imágenes | V3-G1 |
+| V2-G-01 | Biblioteca de ejercicios en español, sinónimos, grupo muscular primario/secundario, patrón, máquina/equipo, tipo, instrucciones, foto/video licenciado opcional. | en desarrollo | src/data/exercises.ts, src/data/howto.ts, src/components/ExerciseArt.tsx, src/features/training/ExerciseFinder.tsx | exercises.test.tsx | patrón de movimiento y tipo; los visuales son dibujos CC BY-SA, no fotos | Licencia de imágenes | V3-G1 |
 | V2-G-02 | Ejercicios propios y perfiles por gimnasio: máquina específica, marca/modelo opcional, unidad, peso por placa/incremento, polea, ajustes asiento, notas, foto privada opcional. | en desarrollo | src/features/training/Exercises.tsx | training.test.tsx | perfiles de gimnasio y máquina | — | V3-G1 |
 | V2-G-03 | Crear y editar rutinas, días, orden, series/reps/rangos, carga, descanso, notas; duplicar plantilla. | verificado local | src/features/training/RoutineEdit.tsx, src/features/training/NoteField.tsx | training.test.tsx | — | — | V3-G2 |
 | V2-G-04 | Sesión activa: iniciar, pausar, guardar estado, añadir/quitar/reordenar ejercicios, sustituir por equipo disponible, cancelar, finalizar. | en desarrollo | src/features/training/Session.tsx | training.test.tsx | pausar sesión; filtrar el cambio de ejercicio por equipo disponible | — | V3-G4 |
@@ -85,7 +85,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-G-10 | Superseries/circuitos, ejercicio unilateral, peso corporal, asistencia, carga extra y cardio con semántica propia. | en desarrollo | src/domain/training.ts, src/data/training.ts, src/features/training/Session.tsx | domain/training.test.ts, training.test.tsx | cardio con tiempo y distancia; sumar el peso corporal | — | V3-G2 |
 | V2-G-11 | Mapa muscular SVG frontal/posterior, series efectivas y distribución por grupo; rangos semana/mes. Licencia de anatomía verificada o dibujo original. | en desarrollo | src/components/BodyMap.tsx, src/domain/progress.ts | progress.test.ts | objetivo de series por músculo | — | V3-G6 |
 | V2-G-13 | Sobrecarga progresiva por ejercicio: doble progresión, lineal, total de reps; sugerencias explicables con incrementos físicos, RIR y historial. | en desarrollo | src/domain/training.ts | domain/training.test.ts | progresión lineal y por total de reps | — | V3-G7 |
-| V2-G-14 | Generador de rutina: full body, upper/lower, push/pull/legs y personalizada; experiencia, días, duración, equipamiento, objetivos y restricciones; edición manual. | no iniciado | — | — | generador de rutina por objetivo, días y equipo | — | V3-G2 |
+| V2-G-14 | Generador de rutina: full body, upper/lower, push/pull/legs y personalizada; experiencia, días, duración, equipamiento, objetivos y restricciones; edición manual. | en desarrollo | src/data/programs.ts, src/features/training/Program.tsx | program.test.tsx | solo hay un programa fijo de 5 días; falta generarlo por objetivo, días y equipo | — | V3-G2 |
 | V2-G-15 | Mesociclos, microciclos, semanas de descarga manuales/propuestas; versionar rutinas, objetivos de volumen y check-in. | no iniciado | — | — | mesociclos y descarga | — | V3-G2 |
 | V2-G-16 | Recuperación orientativa por grupo: último estímulo, series, RPE/RIR, sueño y dolor muscular voluntarios. No indicar recuperación fisiológica exacta ni riesgo médico. | no iniciado | — | — | recuperación orientativa | — | V3-G6 |
 | V2-G-18 | Importar CSV de Hevy/Strong/otros cuando el usuario exporte sus datos legalmente; mapeo asistido, dry-run, dedup, backup. Exportar CSV/JSON. | no iniciado | — | — | importar CSV de Hevy y Strong con vista previa; exportar CSV | — | V3-G7 |

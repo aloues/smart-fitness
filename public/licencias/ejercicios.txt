@@ -14,7 +14,7 @@ Licencia: Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-S
 https://creativecommons.org/licenses/by-sa/4.0/deed.es
 Texto legal: https://creativecommons.org/licenses/by-sa/4.0/legalcode.es
 
-Cambios hechos para Smart Fitness: se eligieron 60 ejercicios y dos posiciones de cada uno, se
+Cambios hechos para Smart Fitness: se eligieron 114 ejercicios y dos posiciones de cada uno, se
 igualó el grosor de las líneas, se rellenó la silueta, se recortó el encuadre y se guardó en WebP.
 Los cambios se hacen con scripts/ejercicios.mjs.
 
