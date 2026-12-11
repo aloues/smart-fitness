@@ -116,7 +116,7 @@ it('el descanso nunca pisa las series ni pierde toques seguidos', async () => {
   expect((await db.sessions.get('s1'))!.restEndAt).toBe(160_000)
   await toggleRest('s1', 60_000)
   expect((await db.sessions.get('s1'))!).toMatchObject({ restEndAt: null, restPausedMs: 100_000 })
-  await endRest('s1', null)
+  await endRest('s1')
   expect((await db.sessions.get('s1'))!).toMatchObject({ restEndAt: null, restPausedMs: null, items: [{ workSets: [{ weightKg: 45 }] }] })
 })
 
@@ -131,6 +131,7 @@ it('el botón grande usa lo que se está escribiendo y no acepta repeticiones co
   await u.type(reps, '8,5')
   await u.click(screen.getByRole('button', { name: /^Serie 1 hecha/ }))
   expect((await db.sessions.get('s1'))!.items[0].workSets[0].completedAt).toBeNull()
+  expect(reps).toHaveFocus()
   await u.clear(reps)
   await u.type(reps, '7')
   await u.click(screen.getByRole('button', { name: /^Serie 1 hecha/ }))

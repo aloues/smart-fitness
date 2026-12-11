@@ -84,7 +84,8 @@ export function AddFood() {
     const createdAt = new Date().toISOString()
     const items: MealItem[] = rows.map(({ s, g, m }) => ({ ...m!, id: crypto.randomUUID(), localDate: date, mealType, foodId: s.foodId, foodName: s.name, grams: g!, createdAt, ...(time && { time }) }))
     try {
-      await db.mealItems.bulkAdd(items)
+      // Todo o nada: si fallara a medias, reintentar duplicaría lo ya escrito.
+      await db.transaction('rw', db.mealItems, () => db.mealItems.bulkAdd(items))
     } catch {
       saving.current = false
       return toast('No se pudo guardar. Inténtalo otra vez.')
@@ -226,8 +227,8 @@ export function AddFood() {
               </div>
             </>
           )}
-          <button className="btn primary block" disabled={!valid} onClick={() => void save()}>
-            Guardar {mealLabel(mealType).toLowerCase()}
+          <button className="btn primary block" disabled={!valid || looking} onClick={() => void save()}>
+            {looking ? 'Buscando alimentos…' : `Guardar ${mealLabel(mealType).toLowerCase()}`}
           </button>
         </section>
       )}

@@ -91,10 +91,10 @@ export const shiftRest = (id: string, ms: number, now = Date.now()) =>
     else if (s.restEndAt) s.restEndAt = s.restEndAt + ms > now ? s.restEndAt + ms : null
   })
 
-/** Termina el descanso que se estaba viendo; si mientras tanto empezó otro, ese sigue. */
-export const endRest = (id: string, seen: number | null) =>
+/** Termina el descanso. Con `seen` (al vencer solo) únicamente si sigue siendo ese: si ya empezó otro, continúa. */
+export const endRest = (id: string, seen?: number | null) =>
   changeRest(id, (s) => {
-    if (s.restEndAt === seen) Object.assign(s, { restEndAt: null, restPausedMs: null })
+    if (seen === undefined || s.restEndAt === seen) Object.assign(s, { restEndAt: null, restPausedMs: null })
   })
 
 export const endSession = (id: string, status: 'terminada' | 'cancelada') =>

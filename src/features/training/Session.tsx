@@ -15,6 +15,8 @@ const TYPE_LABEL: Record<SetType, string> = { calentamiento: 'Calentamiento (C)'
 // Letra visible en la insignia de la serie (las efectivas muestran su número).
 const SHORT: Partial<Record<SetType, string>> = { calentamiento: 'C', dropset: 'D', fallo: 'F', backoff: 'B' }
 const fmtSet = (w: WorkSet) => `${w.weightKg ?? '—'} kg × ${w.reps ?? '—'}`
+/** El orden guardado pudo cambiar en otra pestaña: se busca el ejercicio, no su posición. -1 si ya no está. */
+const indexOf = (items: SessionItem[], cur: number, id: string) => (items[cur]?.exerciseId === id ? cur : items.findIndex((x) => x.exerciseId === id))
 const pending = (i: SessionItem) => i.workSets.some((w) => !w.completedAt)
 
 export function SessionScreen() {
@@ -43,7 +45,7 @@ export function SessionScreen() {
         onPick={async (e: Exercise) => {
           if (picking === 'cambio' && item) {
             const next = await sessionItem(e, item)
-            await patchItems(s.id, (items) => items.map((x, j) => (j === cur ? next : x)))
+            await patchItems(s.id, (items) => items.map((x, j) => (j === indexOf(items, cur, item.exerciseId) ? next : x)))
           } else {
             const next = await sessionItem(e, await defaultItem())
             await patchItems(s.id, (items) => [...items, next])
@@ -130,8 +132,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const kg = (set ?? item.workSets.at(-1))?.weightKg
   const plates = isBar && kg != null ? platesPerSide(kg) : null
 
-  // El orden guardado pudo cambiar en otra pestaña: se busca este ejercicio, no su posición.
-  const at = (items: SessionItem[]) => (items[cur]?.exerciseId === item.exerciseId ? cur : items.findIndex((x) => x.exerciseId === item.exerciseId))
+  const at = (items: SessionItem[]) => indexOf(items, cur, item.exerciseId)
+  const shift = (d: number) => patchItems(s.id, (items) => (at(items) < 0 ? items : move(items, at(items), d))).then(() => onGo(cur + d))
   const patch = (fn: (it: SessionItem) => SessionItem, restEndAt?: number | null) => patchItems(s.id, (items) => items.map((x, j) => (j === at(items) ? fn(x) : x)), restEndAt)
   const patchSet = (i: number, p: Partial<WorkSet>) => patch((it) => ({ ...it, workSets: it.workSets.map((w, j) => (j === i ? { ...w, ...p } : w)) }))
   async function complete(i: number, p: Partial<WorkSet>) {
@@ -221,9 +223,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
               </div>
               <button
                 className="btn serie"
-                disabled={!set.reps}
-                // Pulsa el botón de la fila: usa lo que se está escribiendo y su misma validación.
-                onClick={() => check.current?.click()}
+                // Pulsa el botón de la fila: usa lo que se está escribiendo y su misma validación. Si falta un dato, lleva a él.
+                onClick={() => (check.current?.disabled ? check.current.parentElement!.querySelector<HTMLInputElement>('[aria-invalid="true"], [inputmode="numeric"]')!.focus() : check.current?.click())}
               >
                 {set.reps ? `Serie ${target + 1} hecha: ${fmtSet(set)}` : 'Pon cuántas repeticiones hiciste'}
               </button>
@@ -260,8 +261,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
         <ul className="list" onClick={() => menu.current?.close()}>
           <Option Icon={Repeat2} text="Cambiar por otro ejercicio" onClick={onSwap} />
           <Option Icon={Plus} text="Añadir otro ejercicio" onClick={onAdd} />
-          <Option Icon={ArrowUp} text="Hacerlo antes" disabled={cur === 0} onClick={() => void patchItems(s.id, (items) => move(items, at(items), -1)).then(() => onGo(cur - 1))} />
-          <Option Icon={ArrowDown} text="Hacerlo después" disabled={cur === s.items.length - 1} onClick={() => void patchItems(s.id, (items) => move(items, at(items), 1)).then(() => onGo(cur + 1))} />
+          <Option Icon={ArrowUp} text="Hacerlo antes" disabled={cur === 0} onClick={() => void shift(-1)} />
+          <Option Icon={ArrowDown} text="Hacerlo después" disabled={cur === s.items.length - 1} onClick={() => void shift(1)} />
           <Option Icon={Trash2} text="Quitar de esta sesión" onClick={() => confirm(`¿Quitar ${item.name} de esta sesión?`) && void patchItems(s.id, (items) => items.filter((_, j) => j !== at(items))).then(() => onGo(null))} />
           <Option Icon={X} text="Descartar toda la sesión" danger onClick={onCancel} />
         </ul>
@@ -346,7 +347,7 @@ function RestPanel({ session, total, then, children }: { session: Session; total
         <button aria-label="Añadir 30 segundos" onClick={() => void shiftRest(session.id, 30_000)}>
           +30 s
         </button>
-        <button onClick={() => void endRest(session.id, session.restEndAt)}>Saltar</button>
+        <button onClick={() => void endRest(session.id)}>Saltar</button>
       </div>
     </div>
   )
