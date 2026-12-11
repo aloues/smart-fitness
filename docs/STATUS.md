@@ -16,10 +16,10 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### En la rama `s12/google`, sin publicar
+### Publicado el 2026-12-11 (PR #9)
 
 - «Continuar con Google» al crear cuenta o entrar. Las casillas se aceptan al volver.
-- Quien entra con Google borra su cuenta sin contraseña: confirma con Google y borra antes de 5 min. **Falta aplicar** `20261212000000_delete_google.sql`.
+- Quien entra con Google borra su cuenta sin contraseña: confirma con Google y borra antes de 5 min. Migración `20261212000000_delete_google.sql` aplicada por el dueño.
 - La política de privacidad nombra a Google (versión 2026-12-12: la app vuelve a pedir la aceptación).
 
 **Sin probar:** el acceso con Google real (solo simulado en Chromium), en iPhone y con la app instalada, y el borrado en la base real. Sin revisión de Codex.
@@ -185,7 +185,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. Publicar `s12` y aplicar su migración. Antes, el dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
+1. El dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
 2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase. Google Calendar queda para después.
 3. Avisos con la app cerrada, si el dueño aprueba la tabla, la función y las claves.
 4. Probar en iPhone, en dos dispositivos y con un archivo real de Hevy o Strong.
