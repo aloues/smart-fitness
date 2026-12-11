@@ -26,7 +26,7 @@ import { AuthForm, NewPassword } from './features/Account'
 import { ConsentGate, LegalPage } from './features/legal/Legal'
 import { hasAccepted, useConsentLog } from './data/consent'
 import { useSession } from './features/useSession'
-import { cloud, endRecovery, onRecovery, OWNER, recoveryUid, wipeLocal } from './data/sync'
+import { cloud, endRecovery, onlyGoogle, onRecovery, OWNER, recoveryUid, wipeLocal } from './data/sync'
 
 const AUTH_SKIP = 'sf-auth'
 
@@ -96,7 +96,7 @@ export default function App() {
           </div>
         </main>
       ) : !hasAccepted(session?.user.id) ? (
-        <ConsentGate uid={session?.user.id} email={session?.user.email} />
+        <ConsentGate uid={session?.user.id} email={session?.user.email} google={onlyGoogle(session?.user)} />
       ) : needsOnboarding ? (
         <main className="shell">
           <Onboarding onDone={() => setSkipped(localStorage.getItem(SKIP_KEY) === 'omitido')} />

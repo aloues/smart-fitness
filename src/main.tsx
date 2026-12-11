@@ -10,7 +10,7 @@ if (window.top !== window.self) throw new Error('Smart Fitness no se abre dentro
 
 applyTheme()
 startSync()
-if (deadLink) alert('Ese enlace ya se usó o venció. Pide uno nuevo con «Olvidé mi contraseña» o vuelve a crear tu cuenta.')
+if (deadLink) alert(deadLink)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

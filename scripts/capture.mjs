@@ -13,7 +13,7 @@ const errors = []
 // Siempre a media tarde: así la línea del día tiene pasado, presente y futuro.
 await page.clock.install({ time: new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }) + 'T17:50:00-05:00') })
 page.on('pageerror', (e) => errors.push(String(e)))
-await page.addInitScript(() => localStorage.getItem('sf-consents') || localStorage.setItem('sf-consents', JSON.stringify(['terminos', 'privacidad', 'ia'].map((doc) => ({ id: crypto.randomUUID(), doc, version: '2026-12-11', action: 'acepta', how: 'demo', accepted_at: new Date().toISOString() })))))
+await page.addInitScript(() => localStorage.getItem('sf-consents') || localStorage.setItem('sf-consents', JSON.stringify(['terminos', 'privacidad', 'ia'].map((doc) => ({ id: crypto.randomUUID(), doc, version: doc === 'privacidad' ? '2026-12-12' : '2026-12-11', action: 'acepta', how: 'demo', accepted_at: new Date().toISOString() })))))
 await page.goto(base)
 await page.waitForTimeout(800)
 await page.evaluate(async (sinSesion) => {

@@ -83,7 +83,7 @@ export function ConsentBoxes({ value, onChange, optional }: { value: [boolean, b
 }
 
 /** Para quien ya usaba la app o no pasa por el formulario de cuenta: nadie registra datos sin haber aceptado. */
-export function ConsentGate({ uid, email }: { uid?: string; email?: string }) {
+export function ConsentGate({ uid, email, google }: { uid?: string; email?: string; google?: boolean }) {
   const [boxes, setBoxes] = useState<[boolean, boolean]>([false, false])
   const save = (all: object) => download(`smart-fitness-${localDate()}.json`, JSON.stringify({ aceptaciones: consentLog(), ...all }, null, 2), 'application/json')
   const before = consentLog().some((r) => r.doc === 'terminos' && r.uid === uid)
@@ -119,7 +119,7 @@ export function ConsentGate({ uid, email }: { uid?: string; email?: string }) {
           </div>
         </details>
       </form>
-      {uid && email && <DeleteAccount uid={uid} email={email} />}
+      {uid && email && <DeleteAccount uid={uid} email={email} google={google} />}
     </main>
   )
 }

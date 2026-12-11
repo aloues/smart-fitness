@@ -87,6 +87,7 @@ Un incidente es cualquier acceso, pérdida o exposición de datos que no debía 
 
 - [ ] Segundo factor en GitHub, Supabase y Google.
 - [ ] Supabase → Authentication: contraseña mínima de 10 caracteres.
-- [ ] Supabase → Authentication: cerrar los registros nuevos cuando estén las 3 cuentas.
+- [ ] Supabase → Authentication: cerrar los registros nuevos cuando estén las 3 cuentas (también frena cuentas nuevas con Google).
+- [ ] Google Cloud → Google Auth Platform → Información de la marca: el correo de asistencia lo ve cualquiera que entre con Google. Usar el de administración, no el personal.
 - [ ] GitHub: proteger `main` (pedir CI verde, impedir `force-push`) y activar Dependabot.
 - [ ] Aprobar, fechar y firmar este documento.

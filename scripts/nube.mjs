@@ -12,11 +12,13 @@ const site = await preview({ build: { outDir }, preview: { port: 4175, strictPor
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jwt = (id) => `${b64({ alg: 'HS256' })}.${b64({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })}.${b64('firma')}`
-const user = (id) => ({ id, email: `${id}@ejemplo.com`, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' })
+let providers = ['email']
+const user = (id) => ({ id, email: `${id}@ejemplo.com`, aud: 'authenticated', app_metadata: { providers }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' })
 const sess = (id) => ({ access_token: jwt(id), refresh_token: 'r', token_type: 'bearer', expires_in: 3600, user: user(id) })
 for (const type of [chromium, webkit]) {
   const br = await type.launch()
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  providers = ['email']
   const calls = [], consents = [], csp = []
   let failOthers = true
   const answer = async (r) => {
@@ -94,6 +96,20 @@ for (const type of [chromium, webkit]) {
   await page.getByRole('heading', { name: 'Bienvenido a Smart Fitness' }).waitFor()
   assert(calls.some((c) => c.includes('delete_my_account')))
   assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), [], 'no queda nada en el dispositivo')
+  // entrar con Google (simulado) y borrar la cuenta sin contraseña
+  await ctx.route('https://nube.prueba/auth/v1/authorize**', (r) =>
+    r.fulfill({ contentType: 'text/html', body: `<script>location.replace('http://localhost:4175/#access_token=${jwt('ana')}&refresh_token=r&expires_in=3600&token_type=bearer')</script>` }))
+  providers = ['google']
+  consents.length = 0
+  await page.getByRole('button', { name: 'Continuar con Google' }).click()
+  await page.getByRole('heading', { name: 'Antes de seguir' }).waitFor()
+  const before = calls.filter((c) => c.includes('/token')).length
+  await page.getByText('Borrar mi cuenta y mis datos').click()
+  assert.equal(await page.getByLabel(/Tu contraseña/).count(), 0, 'a una cuenta de Google no se le pide contraseña')
+  await page.getByRole('button', { name: 'Borrar para siempre' }).click()
+  await page.getByRole('heading', { name: 'Bienvenido a Smart Fitness' }).waitFor()
+  assert.equal(calls.filter((c) => c.includes('delete_my_account')).length, 2)
+  assert.equal(calls.filter((c) => c.includes('/token')).length, before, 'no se intenta entrar con contraseña')
   assert.deepEqual(csp, [])
   console.log('ok', type.name())
   await br.close()
