@@ -10,7 +10,7 @@ import { startSession } from '../data/training'
 import { dayLine, type Entry } from '../domain/day'
 import { sum } from '../domain/nutrition'
 import { toHHMM, toMin } from '../domain/schedule'
-import { tonnage } from '../domain/training'
+import { totalTonnage } from '../domain/training'
 
 export const mealLabel = (m: MealType) => (m === 'snack' ? 'Snack' : MEAL_TYPES.find((x) => x.id === m)!.label)
 const ICON: Record<EventType, typeof Moon> = { gym: Dumbbell, comida: Utensils, agua: GlassWater, descanso: Moon, trabajo: Briefcase, otro: CalendarDays }
@@ -78,7 +78,7 @@ export function DayLine({ date, line, canStart, idea }: { date: string; line: En
               <h3>
                 <Link to={min == null ? '/entrenar/sesion' : `/entrenar/resumen/${e.session.id}`}>{e.session.name}</Link>
               </h3>
-              <p className="muted small">{min == null ? `En curso, ${done} de ${sets.length} series` : `${min} min, ${done} series, ${fmt(tonnage(sets))} kg movidos`}</p>
+              <p className="muted small">{min == null ? `En curso, ${done} de ${sets.length} series` : `${min} min, ${done} series, ${fmt(totalTonnage(e.session.items))} kg movidos`}</p>
             </Row>
           )
         }

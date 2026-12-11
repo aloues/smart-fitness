@@ -4,7 +4,7 @@ import { ChevronRight, Pencil, Play, Plus } from 'lucide-react'
 import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
 import { activeSession, finishedSessions, startSession } from '../../data/training'
-import { tonnage } from '../../domain/training'
+import { totalTonnage } from '../../domain/training'
 import { localDate, longDate } from '../../lib/dates'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -105,7 +105,7 @@ export function Training() {
                       <b>{s.name}</b> <span className="muted small">{longDate(s.localDate)}</span>
                       <br />
                       <span className="muted small">
-                        {min ?? '—'} min, {n} series, {fmt(tonnage(sets))} kg
+                        {min ?? '—'} min, {n} series, {fmt(totalTonnage(s.items))} kg
                       </span>
                     </span>
                     <ChevronRight size={18} aria-hidden />

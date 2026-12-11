@@ -1,6 +1,6 @@
 import type { WorkSet } from '../domain/training'
 import { localDate } from '../lib/dates'
-import { db, prefs, type Exercise, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
+import { db, prefs, type Exercise, type Prefs, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
 export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 180, targetRir: 2 }
 export const REST_PRESETS = [60, 90, 120, 180, 240, 300]
@@ -8,8 +8,11 @@ export const REST_PRESETS = [60, 90, 120, 180, 240, 300]
 /** Valores de un ejercicio nuevo, con el descanso elegido en Ajustes. */
 export async function defaultItem() {
   const p = await prefs.get('prefs')
-  return { ...DEFAULT_ITEM, ...(p && { restSec: p.restSec }) }
+  return { ...DEFAULT_ITEM, ...(p?.restSec && { restSec: p.restSec }) }
 }
+
+/** Cambia una preferencia sin perder las demás. */
+export const setPrefs = (p: Partial<Omit<Prefs, 'id'>>) => db.transaction('rw', db.profile, async () => void (await prefs.put({ ...(await prefs.get('prefs')), ...p, id: 'prefs' })))
 
 export const activeSession = () => db.sessions.where('status').equals('activa').first()
 
@@ -37,7 +40,7 @@ export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exercis
     const prev = last[i] ?? last.at(-1)
     return { type: 'efectiva', weightKg: prev?.weightKg ?? null, reps: prev?.reps ?? null, rir: null, completedAt: null }
   })
-  return { ...plan, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, workSets }
+  return { ...plan, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, perSide: ex.perSide, assist: ex.assist, workSets }
 }
 
 /** Solo una sesión activa: si ya hay una, se devuelve esa. */

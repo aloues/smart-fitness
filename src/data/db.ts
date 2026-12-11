@@ -42,6 +42,12 @@ export interface Exercise {
   /** Menor salto de carga disponible en esa máquina/barra (kg). */
   incrementKg: number
   custom: boolean
+  /** Músculos que ayudan: cuentan como apoyo, aparte de las series directas. */
+  secondary?: string[]
+  /** Se hace un lado a la vez: las repeticiones son por lado. */
+  perSide?: boolean
+  /** La máquina ayuda: el peso anotado es la ayuda, no la carga. */
+  assist?: boolean
 }
 
 export interface RoutineItem {
@@ -51,6 +57,8 @@ export interface RoutineItem {
   repMax: number
   restSec: number
   targetRir: number | null
+  /** Ejercicios con el mismo grupo se alternan como superserie. */
+  group?: string
 }
 
 export interface Routine {
@@ -63,6 +71,8 @@ export interface Routine {
 export interface SessionItem extends RoutineItem {
   name: string
   incrementKg: number
+  perSide?: boolean
+  assist?: boolean
   workSets: WorkSet[]
 }
 
@@ -84,7 +94,9 @@ export interface Session {
 /** Preferencias: una fila propia en `profile`, así se sincroniza sin tabla nueva. */
 export interface Prefs {
   id: 'prefs'
-  restSec: number
+  restSec?: number
+  /** Peso de la barra por ejercicio, si no es la de 20 kg. */
+  barKg?: Record<string, number>
 }
 
 export type MealType = 'desayuno' | 'almuerzo' | 'cena' | 'snack'
@@ -177,6 +189,8 @@ export function createDb() {
   db.version(4).stores({ bodyMetrics: 'id, localDate' })
   db.version(5).stores({ profile: 'id' })
   db.version(6).stores({ outbox: 'key' })
+  // La biblioteca creció y ahora trae músculos de apoyo; lo creado por la persona no se toca.
+  db.version(7).upgrade((tx) => tx.table('exercises').bulkPut(SEED_EXERCISES))
   db.on('populate', (tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
 
   db.use({

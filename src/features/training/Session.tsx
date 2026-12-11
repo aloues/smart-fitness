@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Pause, Play, Plus, Repeat2, Trash2, X } from 'lucide-react'
-import { db, type Exercise, type Session, type SessionItem } from '../../data/db'
-import { activeSession, defaultItem, endRest, endSession, lastSetsFor, patchItems, REST_PRESETS, sessionItem, shiftRest, toggleRest } from '../../data/training'
-import { completeSet, platesPerSide, restRemaining, suggestNext, type SetType, type WorkSet } from '../../domain/training'
+import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Link2, Link2Off, Pause, Play, Plus, Repeat2, Trash2, X } from 'lucide-react'
+import { db, prefs, type Exercise, type Session, type SessionItem } from '../../data/db'
+import { activeSession, defaultItem, endRest, endSession, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
+import { completeSet, nextInGroup, platesPerSide, restRemaining, suggestNext, toggleGroup, type SetType, type WorkSet } from '../../domain/training'
 import { clock, useNow } from '../../lib/clock'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
@@ -121,16 +121,18 @@ type ViewProps = { session: Session; cur: number; item: SessionItem; onGo: (n: n
 function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCancel }: ViewProps) {
   const prev = useLiveQuery(() => lastSetsFor(item.exerciseId).then((x) => x ?? []), [item.exerciseId])
   const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
+  const barKg = useLiveQuery(() => prefs.get('prefs').then((p) => p?.barKg), [])
+  const bar = barKg?.[item.exerciseId] ?? 20
   const [rirFor, setRirFor] = useState<number | null>(null)
   const menu = useRef<HTMLDialogElement>(null)
   const check = useRef<HTMLButtonElement>(null)
 
   const prevWork = prev?.filter((w) => w.type !== 'calentamiento') ?? []
-  const tip = prevWork.length ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg }) : null
+  const tip = prevWork.length ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg, assist: item.assist }) : null
   const target = item.workSets.findIndex((w) => !w.completedAt)
   const set = item.workSets[target] as WorkSet | undefined
   const kg = (set ?? item.workSets.at(-1))?.weightKg
-  const plates = isBar && kg != null ? platesPerSide(kg) : null
+  const plates = isBar && kg != null ? platesPerSide(kg, bar) : null
 
   const at = (items: SessionItem[]) => indexOf(items, cur, item.exerciseId)
   const shift = (d: number) => patchItems(s.id, (items) => (at(items) < 0 ? items : move(items, at(items), d))).then(() => onGo(cur + d))
@@ -140,7 +142,11 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
     setRirFor(null)
     const warm = item.workSets[i].type === 'calentamiento'
     const lastOne = s.items.every((it, n) => it.workSets.every((w, j) => w.completedAt || (n === cur && j === i)))
-    await patch((it) => ({ ...it, workSets: completeSet(it.workSets, i, p, new Date().toISOString()) }), warm ? undefined : lastOne ? null : Date.now() + item.restSec * 1000)
+    const at = new Date().toISOString()
+    // En superserie se pasa al compañero sin descansar; el descanso llega al cerrar la ronda.
+    const hop = warm ? null : nextInGroup(s.items.map((it, n) => (n === cur ? { ...it, workSets: completeSet(it.workSets, i, p, at) } : it)), cur)
+    await patch((it) => ({ ...it, workSets: completeSet(it.workSets, i, p, at) }), warm ? undefined : lastOne || hop?.rest === false ? null : Date.now() + item.restSec * 1000)
+    if (hop && hop.to !== cur) onGo(hop.to)
   }
 
   // La serie recién hecha es la que se recuerda: ahí se pregunta cuántas repeticiones más se podían.
@@ -156,6 +162,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
       ))}
     </div>
   )
+  const partners = item.group ? s.items.filter((i, n) => n !== cur && i.group === item.group).map((i) => i.name) : []
+  const linked = cur > 0 && !!item.group && item.group === s.items[cur - 1].group
   const nextItem = s.items.findIndex((i, n) => n !== cur && pending(i))
   const resting = s.restPausedMs != null || !!s.restEndAt
   const then = set ? fmtSet(set) : nextItem >= 0 ? s.items[nextItem].name : 'terminar'
@@ -173,9 +181,16 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
         </div>
         <p className="muted small">
           {item.sets} series de {item.repMin} a {item.repMax}
+          {item.perSide && ' por lado'}
           {item.targetRir != null && `, deja ${item.targetRir} en reserva`}. {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
         </p>
-        {plates && <Bar {...plates} kg={kg!} />}
+        {partners.length > 0 && (
+          <p className="tip small">
+            <b>Superserie con {partners.join(' y ')}.</b> Alterna sin descansar; el descanso va al cerrar la ronda.
+          </p>
+        )}
+        {item.assist && <p className="tip small">El peso es la ayuda de la máquina: cuanto menos, más difícil.</p>}
+        {plates && <Bar {...plates} kg={kg!} bar={bar} />}
         <div className="tab">
           <div className="set-head" aria-hidden>
             <span>Serie</span>
@@ -258,7 +273,20 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
             ))}
           </select>
         </label>
+        {isBar && (
+          <label className="field" style={{ marginTop: 12 }}>
+            Peso de la barra
+            <select value={bar} onChange={(e) => void setPrefs({ barKg: { ...barKg, [item.exerciseId]: Number(e.target.value) } })}>
+              {[5, 7.5, 10, 12.5, 15, 20, 25].map((n) => (
+                <option key={n} value={n}>
+                  {n} kg
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <ul className="list" onClick={() => menu.current?.close()}>
+          {cur > 0 && <Option Icon={linked ? Link2Off : Link2} text={linked ? `Separar de ${s.items[cur - 1].name}` : `Superserie con ${s.items[cur - 1].name}`} onClick={() => void patchItems(s.id, (items) => toggleGroup(items, at(items)))} />}
           <Option Icon={Repeat2} text="Cambiar por otro ejercicio" onClick={onSwap} />
           <Option Icon={Plus} text="Añadir otro ejercicio" onClick={onAdd} />
           <Option Icon={ArrowUp} text="Hacerlo antes" disabled={cur === 0} onClick={() => void shift(-1)} />
@@ -282,8 +310,8 @@ const Option = ({ Icon, text, danger, disabled, onClick }: { Icon: typeof X; tex
 const DISC: Record<number, [color: string, h: number, w: number]> = { 25: ['#d42a20', 102, 29], 20: ['#1f5fe0', 102, 27], 15: ['#8a6500', 102, 24], 10: ['#14804a', 102, 22], 5: ['#565d68', 70, 20], 2.5: ['#b42318', 56, 20], 1.25: ['#3d434c', 48, 22] }
 
 /** La barra cargada tal como se ve desde un lado, para no hacer cuentas. */
-function Bar({ perSide, remainder, kg }: { perSide: number[]; remainder: number; kg: number }) {
-  const text = `${perSide.length ? `${perSide.join(' + ')} kg por lado` : 'Solo la barra'}, barra de 20 kg${remainder > 0 ? `. Faltan ${remainder} kg para ser exacto` : ''}`
+function Bar({ perSide, remainder, kg, bar }: { perSide: number[]; remainder: number; kg: number; bar: number }) {
+  const text = `${perSide.length ? `${perSide.join(' + ')} kg por lado` : 'Solo la barra'}, barra de ${bar} kg${remainder > 0 ? `. Faltan ${remainder} kg para ser exacto` : ''}`
   return (
     <div>
       <div className="carga" role="img" aria-label={`Para ${kg} kg: ${text}`}>

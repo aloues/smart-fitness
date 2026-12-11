@@ -1,9 +1,11 @@
 import { Link, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { BodyMap, MuscleList } from '../../components/BodyMap'
 import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
 import { finishedSessions } from '../../data/training'
-import { sessionRecords, tonnage } from '../../domain/training'
+import { setsByMuscle } from '../../domain/progress'
+import { sessionRecords, totalTonnage } from '../../domain/training'
 import { longDate } from '../../lib/dates'
 
 /** Lo que dejó una sesión terminada: cifras, marcas superadas y el detalle por ejercicio. */
@@ -11,10 +13,11 @@ export function Summary() {
   const { id } = useParams()
   const data = useLiveQuery(async () => {
     const s = (await db.sessions.get(id!)) ?? null
-    return { s, before: (await finishedSessions()).filter((x) => s && x.startedAt < s.startedAt) }
+    const byId = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
+    return { s, muscles: s ? setsByMuscle([s], (x) => byId.get(x)) : [], before: (await finishedSessions()).filter((x) => s && x.startedAt < s.startedAt) }
   }, [id])
   if (!data) return <p className="muted">Cargando…</p>
-  const { s, before } = data
+  const { s, before, muscles } = data
   if (!s)
     return (
       <p className="notice">
@@ -44,7 +47,7 @@ export function Summary() {
         </div>
         <div>
           <dt>kg movidos</dt>
-          <dd className="ancho">{fmt(tonnage(sets))}</dd>
+          <dd className="ancho">{fmt(totalTonnage(s.items))}</dd>
         </div>
         <div>
           <dt>repeticiones</dt>
@@ -62,6 +65,13 @@ export function Summary() {
               </p>
             ))}
           </div>
+        </section>
+      )}
+      {muscles.length > 0 && (
+        <section className="card">
+          <h2>Músculos trabajados</h2>
+          <BodyMap sets={muscles} />
+          <MuscleList sets={muscles} />
         </section>
       )}
       <section className="card">

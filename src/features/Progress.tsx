@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Trash2 } from 'lucide-react'
+import { BodyMap, MuscleList } from '../components/BodyMap'
 import { BarChart, TrendChart } from '../components/Charts'
 import { db } from '../data/db'
 import { finishedSessions } from '../data/training'
-import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from '../domain/progress'
+import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly } from '../domain/progress'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 
@@ -22,18 +23,19 @@ export function Progress() {
       db.exercises.toArray(),
       db.goals.where('validFrom').belowOrEqual(today).last(),
     ])
-    const muscle = new Map(exercises.map((e) => [e.id, e.muscle]))
-    const thisWeek = sessions.filter((s) => weekStart(s.localDate) === weekStart(today))
+    const byId = new Map(exercises.map((e) => [e.id, e]))
+    const musclesIn = (days: number) => setsByMuscle(sessions.filter((s) => s.localDate > shiftDate(today, -days) && s.localDate <= today), (id) => byId.get(id))
     return {
       metrics,
       weeks: weekly(sessions, today, 8),
       grid: attendance(sessions.map((s) => s.localDate), today, 12),
-      muscles: setsByMuscle(thisWeek, (id) => muscle.get(id)),
+      muscles: { 7: musclesIn(7), 28: musclesIn(28) },
       nutrition: dailyAverage(items, last7),
       goal,
     }
   })
   const [table, setTable] = useState(false)
+  const [days, setDays] = useState<7 | 28>(7)
 
   if (!data) return <p className="muted">Cargando…</p>
   const weights = data.metrics.filter((m) => m.weightKg != null).map((m) => ({ date: m.localDate, value: m.weightKg! }))
@@ -149,20 +151,25 @@ export function Progress() {
       <Attendance grid={data.grid} />
 
       <section className="card">
-        <h2>Series por músculo esta semana</h2>
-        {data.muscles.length === 0 ? (
-          <p className="muted">Sin series esta semana.</p>
-        ) : (
-          <ul className="list">
-            {data.muscles.map(([m, n]) => (
-              <li key={m} className="list-row">
-                <span>{m}</span>
-                <span className="num">{n} series</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="muted small">Cuenta solo el músculo principal de cada ejercicio. Es una referencia, no una medida de activación.</p>
+        <h2>Músculos trabajados</h2>
+        <div className="segmented" role="group" aria-label="Periodo">
+          <button aria-pressed={days === 7} onClick={() => setDays(7)}>
+            7 días
+          </button>
+          <button aria-pressed={days === 28} onClick={() => setDays(28)}>
+            4 semanas
+          </button>
+        </div>
+        <BodyMap sets={data.muscles[days]} weeks={days / 7} />
+        <div className="escala small" aria-hidden>
+          {['0', '1–4', '5–9', '10–19', '20+'].map((t, n) => (
+            <span key={t}>
+              <i className={`n${n}`} /> {t}
+            </span>
+          ))}
+        </div>
+        <p className="muted small">Series por semana. Las de apoyo valen la mitad en el color. Es una guía para repartir tu volumen, no mide activación ni recuperación.</p>
+        {data.muscles[days].length === 0 ? <p className="muted">Sin series en este periodo.</p> : <MuscleList sets={data.muscles[days]} />}
       </section>
     </>
   )

@@ -1,9 +1,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
-import { db, exportAll, goalFor, prefs, type Goal } from '../data/db'
+import { db, exportAll, goalFor, type Goal } from '../data/db'
 import { parseBackup, restoreBackup } from '../data/backup'
-import { defaultItem, REST_PRESETS } from '../data/training'
+import { defaultItem, REST_PRESETS, setPrefs } from '../data/training'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 import { download } from '../lib/download'
@@ -108,7 +108,7 @@ export function Settings() {
         <h2>Entrenamiento</h2>
         <label className="field">
           Descanso entre series
-          <select value={restSec ?? ''} onChange={(e) => prefs.put({ id: 'prefs', restSec: Number(e.target.value) })}>
+          <select value={restSec ?? ''} onChange={(e) => setPrefs({ restSec: Number(e.target.value) })}>
             {REST_PRESETS.map((s) => (
               <option key={s} value={s}>
                 {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')} min

@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../data/db'
 import { finishedSessions } from '../../data/training'
-import { bestE1rm, repRecords, tonnage } from '../../domain/training'
+import { bestE1rm, itemTonnage, repRecords } from '../../domain/training'
 import { longDate } from '../../lib/dates'
 
 const kg = (n: number | null) => (n == null ? '—' : `${(Math.round(n * 10) / 10).toLocaleString('es-PE')} kg`)
@@ -45,7 +45,7 @@ export function ExerciseHistory() {
     const rows = sessions.flatMap((s) => {
       const item = s.items.find((i) => i.exerciseId === id)
       const sets = item?.workSets.filter((w) => w.completedAt) ?? []
-      return sets.length ? [{ id: s.id, date: s.localDate, sets }] : []
+      return sets.length ? [{ id: s.id, date: s.localDate, sets, perSide: item?.perSide }] : []
     })
     return { ex, rows }
   }, [id])
@@ -54,7 +54,7 @@ export function ExerciseHistory() {
   if (!data.ex) return <p className="notice">Ejercicio no encontrado.</p>
   const { ex, rows } = data
   const work = rows.flatMap((r) => r.sets).filter((w) => w.type !== 'calentamiento')
-  const maxKg = work.reduce<number | null>((m, w) => (w.weightKg != null && (m == null || w.weightKg > m) ? w.weightKg : m), null)
+  const best = work.reduce<number | null>((m, w) => (w.weightKg != null && (m == null || (ex.assist ? w.weightKg < m : w.weightKg > m)) ? w.weightKg : m), null)
   const lastWork = rows[0]?.sets.filter((w) => w.type !== 'calentamiento') ?? []
 
   return (
@@ -62,7 +62,9 @@ export function ExerciseHistory() {
       <header className="page-head">
         <h1>{ex.name}</h1>
         <p className="muted small">
-          {ex.muscle}, {ex.equipment.toLowerCase()}, salto mínimo {ex.incrementKg} kg
+          {ex.muscle}, {ex.equipment.toLowerCase()}, salto mínimo {ex.incrementKg} kg{ex.perSide && ', un lado a la vez'}
+          {!!ex.secondary?.length && <>. Apoyo: {ex.secondary.join(', ').toLowerCase()}</>}
+          {ex.assist && '. El peso es la ayuda de la máquina: menos es mejor, por eso no hay máximo estimado ni kilos movidos'}
         </p>
       </header>
 
@@ -76,16 +78,16 @@ export function ExerciseHistory() {
               <strong className="num">{kg(lastWork.at(-1)?.weightKg ?? null)}</strong>
             </div>
             <div>
-              <span className="muted small">Mejor peso</span>
-              <strong className="num">{kg(maxKg)}</strong>
+              <span className="muted small">{ex.assist ? 'Menor ayuda' : 'Mejor peso'}</span>
+              <strong className="num">{kg(best)}</strong>
             </div>
             <div>
               <span className="muted small">Mejor e1RM (estimado)</span>
-              <strong className="num">{kg(bestE1rm(work))}</strong>
+              <strong className="num">{kg(ex.assist ? null : bestE1rm(work))}</strong>
             </div>
           </section>
 
-          <section className="card">
+          {!ex.assist && <section className="card">
             <h2>Récords por repeticiones</h2>
             <ul className="list">
               {repRecords(work).map(([reps, w]) => (
@@ -95,7 +97,7 @@ export function ExerciseHistory() {
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
 
           <section className="card">
             <h2>Sesiones</h2>
@@ -120,8 +122,8 @@ export function ExerciseHistory() {
                         </span>
                       ))}
                     </td>
-                    <td className="num">{kg(tonnage(r.sets))}</td>
-                    <td className="num">{kg(bestE1rm(r.sets))}</td>
+                    <td className="num">{ex.assist ? '—' : kg(itemTonnage({ workSets: r.sets, perSide: r.perSide }))}</td>
+                    <td className="num">{kg(ex.assist ? null : bestE1rm(r.sets))}</td>
                   </tr>
                 ))}
               </tbody>

@@ -121,7 +121,7 @@ it('si la importación aborta conserva localStorage para reintentar', async () =
   expect(localStorage.getItem('sf-outbox')).toBeNull()
 })
 
-it('abre una base v5 como v6 y conserva ids, macros, series, metas y descanso', async () => {
+it('abre una base v5 en la versión actual: conserva ids, macros, series, metas y descanso, y amplía la biblioteca', async () => {
   const old = new Dexie('smart-fitness')
   await db.delete()
   old.version(5).stores({
@@ -142,6 +142,7 @@ it('abre una base v5 como v6 y conserva ids, macros, series, metas y descanso', 
     status: 'activa', restEndAt: 1_767_225_670_000,
     items: [{ exerciseId: 'e1', sets: 3, repMin: 8, repMax: 12, restSec: 90, targetRir: null, name: 'Sentadilla', incrementKg: 2.5,
       workSets: [{ type: 'efectiva', weightKg: 60, reps: 8, rir: 1, completedAt: date }] }] }
+  const mine = { id: 'mio', name: 'Press de banca en mi gym', muscle: 'Pecho', equipment: 'X', incrementKg: 7, custom: true }
   const goals = [
     { validFrom: date, kcal: 2000, protein_g: 100, carbs_g: null, fat_g: 50, water_ml: 2000 },
     { validFrom: '2026-02-01', kcal: 2100, protein_g: 120, carbs_g: 200, fat_g: null, water_ml: 2000 },
@@ -152,13 +153,17 @@ it('abre una base v5 como v6 y conserva ids, macros, series, metas y descanso', 
       await old.table('mealItems').add(meal)
       await old.table('sessions').add(session)
       await old.table('goals').bulkAdd(goals)
+      await old.table('exercises').bulkAdd([{ id: 'ex-press-banca', name: 'Press de banca', muscle: 'Pecho', equipment: 'Barra', incrementKg: 2.5, custom: false }, mine])
     })
   } finally {
     old.close()
   }
   localStorage.setItem('sf-outbox', JSON.stringify({ 'sessions|s1': 'u:anterior' }))
   await db.open()
-  expect(db.verno).toBe(6)
+  expect(db.verno).toBe(7)
+  expect(await db.exercises.get('mio')).toEqual(mine)
+  expect((await db.exercises.get('ex-press-banca'))!.secondary).toContain('Tríceps')
+  expect(await db.exercises.get('ex-remo-mancuerna')).toBeDefined()
   expect(await db.foods.toArray()).toEqual([food])
   expect(await db.mealItems.toArray()).toEqual([meal])
   expect(await db.sessions.toArray()).toEqual([session])

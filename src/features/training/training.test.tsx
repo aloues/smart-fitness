@@ -12,6 +12,9 @@ beforeEach(async () => {
   await db.exercises.bulkAdd(SEED_EXERCISES)
   window.location.hash = '#/entrenar'
   vi.spyOn(window, 'confirm').mockReturnValue(true)
+  // jsdom no trae el <dialog> modal
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false }
 })
 
 async function logSet(u: ReturnType<typeof userEvent.setup>, n: number, kg: string, reps: string) {
@@ -32,7 +35,7 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   await u.click(await screen.findByRole('link', { name: /Nueva rutina/ }))
   await u.type(screen.getByLabelText('Nombre de la rutina'), 'Push')
   await u.click(screen.getByRole('button', { name: 'Añadir ejercicio' }))
-  await u.click(await screen.findByRole('button', { name: /Press de banca/ }))
+  await u.click(await screen.findByRole('button', { name: /^Press de banca ?Pecho/ }))
   await u.click(screen.getByRole('button', { name: 'Guardar rutina' }))
 
   await u.click(await screen.findByRole('button', { name: 'Iniciar Push' }))
@@ -136,4 +139,29 @@ it('el botón grande usa lo que se está escribiendo y no acepta repeticiones co
   await u.type(reps, '7')
   await u.click(screen.getByRole('button', { name: /^Serie 1 hecha/ }))
   await waitFor(async () => expect((await db.sessions.get('s1'))!.items[0].workSets[0]).toMatchObject({ reps: 7, completedAt: expect.any(String) }))
+})
+
+it('superserie: alterna sin descanso, descansa al cerrar la ronda y cada barra recuerda su peso', async () => {
+  const u = userEvent.setup()
+  const set = { type: 'efectiva' as const, weightKg: 40, reps: 8, rir: null, completedAt: null }
+  const item = (exerciseId: string, name: string) => ({ exerciseId, name, sets: 2, repMin: 5, repMax: 8, restSec: 60, targetRir: null, incrementKg: 2.5, workSets: [set, set] })
+  await prefs.put({ id: 'prefs', restSec: 120 })
+  await db.sessions.add({ id: 's1', routineId: null, name: 'x', localDate: '2026-12-01', startedAt: new Date().toISOString(), endedAt: null, status: 'activa', items: [item('ex-press-banca', 'Press de banca'), item('ex-remo-barra', 'Remo con barra')], restEndAt: null })
+  window.location.hash = '#/entrenar/sesion'
+  render(<App />)
+  await u.click(await screen.findByRole('button', { name: 'Remo con barra' }))
+  await u.click(screen.getByRole('button', { name: 'Opciones de Remo con barra' }))
+  await u.selectOptions(await screen.findByLabelText('Peso de la barra'), '10')
+  expect(await screen.findByText(/15 kg por lado, barra de 10 kg/)).toBeInTheDocument()
+  expect(await prefs.get('prefs')).toMatchObject({ restSec: 120, barKg: { 'ex-remo-barra': 10 } })
+  await u.click(screen.getByRole('button', { name: 'Superserie con Press de banca' }))
+  expect(await screen.findByText('Superserie con Press de banca.')).toBeInTheDocument()
+
+  await u.click(screen.getByRole('button', { name: 'Press de banca' }))
+  await u.click(await screen.findByRole('button', { name: 'Marcar serie 1 como hecha' }))
+  expect(await screen.findByRole('region', { name: 'Remo con barra' })).toBeInTheDocument()
+  expect((await db.sessions.get('s1'))!.restEndAt).toBeNull()
+  await u.click(screen.getByRole('button', { name: 'Marcar serie 1 como hecha' }))
+  expect(await screen.findByRole('region', { name: 'Press de banca' })).toBeInTheDocument()
+  expect((await db.sessions.get('s1'))!.restEndAt).toBeGreaterThan(Date.now())
 })

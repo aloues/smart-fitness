@@ -1,5 +1,5 @@
 // Agregados para Progreso. Funciones puras sobre fechas locales YYYY-MM-DD.
-import { tonnage, type WorkSet } from './training'
+import { totalTonnage, type WorkSet } from './training'
 import { weekday } from './schedule'
 
 const dayNum = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86_400_000
@@ -19,7 +19,7 @@ export function weekStart(date: string) {
   return d.toISOString().slice(0, 10)
 }
 
-type SessionLike = { localDate: string; items: { exerciseId: string; workSets: WorkSet[] }[] }
+type SessionLike = { localDate: string; items: { exerciseId: string; workSets: WorkSet[]; perSide?: boolean; assist?: boolean }[] }
 
 /** Tonelaje y sesiones por semana para las últimas `weeks` semanas, terminando en la de `today`. Semanas sin datos = 0. */
 export function weekly(sessions: SessionLike[], today: string, weeks = 8) {
@@ -27,20 +27,34 @@ export function weekly(sessions: SessionLike[], today: string, weeks = 8) {
   return Array.from({ length: weeks }, (_, i) => {
     const start = new Date(Date.parse(last) - (weeks - 1 - i) * 7 * 86_400_000).toISOString().slice(0, 10)
     const inWeek = sessions.filter((s) => weekStart(s.localDate) === start)
-    return { week: start, sessions: inWeek.length, tonnage: inWeek.reduce((a, s) => a + tonnage(s.items.flatMap((it) => it.workSets)), 0) }
+    return { week: start, sessions: inWeek.length, tonnage: inWeek.reduce((a, s) => a + totalTonnage(s.items), 0) }
   })
 }
 
-/** Series efectivas completadas por músculo principal (heurística: solo el principal cuenta). */
-export function setsByMuscle(sessions: SessionLike[], muscleOf: (exerciseId: string) => string | undefined) {
-  const out = new Map<string, number>()
+export type MuscleSets = { muscle: string; direct: number; support: number }
+/** Series efectivas por músculo: directas (principal) y de apoyo (secundario). Es una referencia, no una medida de activación. */
+export function setsByMuscle(sessions: Pick<SessionLike, 'items'>[], exerciseOf: (id: string) => { muscle: string; secondary?: string[] } | undefined): MuscleSets[] {
+  const out = new Map<string, MuscleSets>()
+  const add = (muscle: string, k: 'direct' | 'support', n: number) => {
+    const m = out.get(muscle) ?? { muscle, direct: 0, support: 0 }
+    m[k] += n
+    out.set(muscle, m)
+  }
   for (const s of sessions)
     for (const it of s.items) {
       const n = it.workSets.filter((w) => w.completedAt && w.type !== 'calentamiento').length
-      const m = muscleOf(it.exerciseId) ?? 'Sin grupo'
-      if (n) out.set(m, (out.get(m) ?? 0) + n)
+      if (!n) continue
+      const ex = exerciseOf(it.exerciseId)
+      add(ex?.muscle ?? 'Sin grupo', 'direct', n)
+      for (const m of ex?.secondary ?? []) add(m, 'support', n)
     }
-  return [...out].sort((a, b) => b[1] - a[1])
+  return [...out.values()].sort((a, b) => b.direct - a.direct || b.support - a.support)
+}
+
+/** Nivel de color 0–4 según series por semana; las de apoyo valen la mitad (convención habitual, no una medida). */
+export const muscleLevel = ({ direct, support }: Omit<MuscleSets, 'muscle'>, weeks = 1) => {
+  const n = (direct + support / 2) / weeks
+  return n <= 0 ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4
 }
 
 /** Promedio diario por nutriente, solo sobre días con algún dato conocido (ni un día sin registrar ni un dato desconocido valen 0). */
