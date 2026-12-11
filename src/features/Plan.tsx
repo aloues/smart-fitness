@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, RefreshCw } from 'lucide-react'
 import { db, goalFor, logFood, MEAL_TYPES, type MealType } from '../data/db'
+import { MacroLine } from '../components/Plate'
 import { CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
 import { MEAL_SHARE, solveMeal, totals, type PlanItem } from '../domain/plan'
 import { localDate } from '../lib/dates'
@@ -55,16 +56,17 @@ export function Plan() {
       <header className="page-head">
         <h1>Plan de comidas</h1>
         <p className="muted">
-          {objective ? `Objetivo: ${{ perder: 'bajar grasa', mantener: 'mantenerte', ganar: 'ganar músculo' }[objective]} · ` : ''}
+          {objective ? `Objetivo: ${{ perder: 'bajar grasa', mantener: 'mantenerte', ganar: 'ganar músculo' }[objective]}. ` : ''}
           <span className="num">
-            {fmt(day.kcal)} de {fmt(goal.kcal)} kcal · P {fmt(day.protein_g)} · C {fmt(day.carbs_g)} · G {fmt(day.fat_g)} g
+            {fmt(day.kcal)} de {fmt(goal.kcal)} kcal
           </span>
         </p>
+        <MacroLine m={day} />
       </header>
 
       {meals.map((m) => (
         <section key={m.id} className="card" aria-label={m.label}>
-          <div className="macro-row">
+          <div className="list-row">
             <h2>{m.label}</h2>
             <span className="muted num">{fmt(m.t.kcal)} kcal</span>
           </div>
@@ -76,9 +78,7 @@ export function Plan() {
               </li>
             ))}
           </ul>
-          <p className="muted small num">
-            P {fmt(m.t.protein_g)} g · C {fmt(m.t.carbs_g)} g · G {fmt(m.t.fat_g)} g
-          </p>
+          <MacroLine m={m.t} long />
           <div className="actions">
             <button className="btn ghost" onClick={() => setVariant({ ...variant, [m.id]: m.v + 1 })} aria-label={`Otra opción de ${m.label}`}>
               <RefreshCw size={18} aria-hidden /> Otra

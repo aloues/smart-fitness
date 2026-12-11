@@ -1,6 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
 import { db, exportAll, goalFor, type Goal } from '../data/db'
+import { parseBackup, restoreBackup } from '../data/backup'
+import { defaultItem, REST_PRESETS, setPrefs } from '../data/training'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 import { download } from '../lib/download'
@@ -33,6 +36,25 @@ export function Settings() {
     const goal: Goal = { validFrom: today, ...nums }
     await db.goals.put(goal) // desde hoy; los días anteriores conservan su meta
     setSaved(true)
+  }
+
+  const restSec = useLiveQuery(() => defaultItem().then((d) => d.restSec))
+  const [restored, setRestored] = useState('')
+
+  async function restore(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.target
+    const file = input.files?.[0]
+    if (!file) return
+    try {
+      const b = parseBackup(await file.text())
+      if (confirm(`La copia tiene ${b.total} registros. Se añadirán y, si ya existen, quedarán como en la copia. No se borra nada más. ¿Restaurar?`)) {
+        await restoreBackup(b)
+        setRestored('Copia restaurada.')
+      }
+    } catch (err) {
+      setRestored(err instanceof Error ? err.message : 'No se pudo restaurar la copia.')
+    }
+    input.value = '' // permite elegir el mismo archivo otra vez
   }
 
   const exportJson = async () => download(`smart-fitness-${today}.json`, JSON.stringify(await exportAll(), null, 2), 'application/json')
@@ -83,11 +105,31 @@ export function Settings() {
       </form>
 
       <section className="card">
+        <h2>Entrenamiento</h2>
+        <label className="field">
+          Descanso entre series
+          <select value={restSec ?? ''} onChange={(e) => setPrefs(() => ({ restSec: Number(e.target.value) }))}>
+            {REST_PRESETS.map((s) => (
+              <option key={s} value={s}>
+                {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')} min
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted small">Se usa al añadir ejercicios nuevos. Tus rutinas conservan el descanso que ya tienen.</p>
+      </section>
+
+      <section className="card">
         <h2>Tus datos</h2>
-        <p className="muted small">Descarga una copia de todo lo que hay en este dispositivo.</p>
+        <p className="muted small">Descarga una copia de todo lo que hay en este dispositivo, o recupera una anterior.</p>
         <button className="btn" onClick={exportJson}>
           Exportar (JSON)
         </button>
+        <label className="btn">
+          Restaurar una copia
+          <input className="sr-only" type="file" accept="application/json,.json" onChange={restore} />
+        </label>
+        {restored && <p role="status">{restored}</p>}
       </section>
     </>
   )

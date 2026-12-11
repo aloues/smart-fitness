@@ -1,8 +1,22 @@
-import type { WorkSet } from '../domain/training'
+import { completeSet, nextInGroup, type WorkSet } from '../domain/training'
 import { localDate } from '../lib/dates'
-import { db, type Exercise, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
+import { db, prefs, type Exercise, type Prefs, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
-export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 90, targetRir: 2 }
+export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 180, targetRir: 2 }
+export const REST_PRESETS = [60, 90, 120, 180, 240, 300]
+
+/** Valores de un ejercicio nuevo, con el descanso elegido en Ajustes. */
+export async function defaultItem() {
+  const p = await prefs.get('prefs')
+  return { ...DEFAULT_ITEM, ...(p?.restSec && { restSec: p.restSec }) }
+}
+
+/** Cambia una preferencia sin perder las demás, ni lo que otra pestaña acabe de guardar. */
+export const setPrefs = (fn: (p: Partial<Prefs>) => Partial<Prefs>) =>
+  db.transaction('rw', db.profile, async () => {
+    const p = (await prefs.get('prefs')) ?? {}
+    await prefs.put({ ...p, ...fn(p), id: 'prefs' })
+  })
 
 export const activeSession = () => db.sessions.where('status').equals('activa').first()
 
@@ -30,7 +44,7 @@ export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exercis
     const prev = last[i] ?? last.at(-1)
     return { type: 'efectiva', weightKg: prev?.weightKg ?? null, reps: prev?.reps ?? null, rir: null, completedAt: null }
   })
-  return { ...plan, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, workSets }
+  return { ...plan, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, perSide: ex.perSide, assist: ex.assist, workSets }
 }
 
 /** Solo una sesión activa: si ya hay una, se devuelve esa. */
@@ -58,7 +72,55 @@ export async function startSession(routine: Routine | null): Promise<Session> {
 }
 
 export const saveItems = (id: string, items: SessionItem[], restEndAt?: number | null) =>
-  db.sessions.update(id, restEndAt === undefined ? { items } : { items, restEndAt })
+  db.sessions.update(id, restEndAt === undefined ? { items } : { items, restEndAt, restPausedMs: null })
+
+/** Cambia los ejercicios a partir de lo último guardado: dos toques seguidos no se pisan. */
+export const patchItems = (id: string, fn: (items: SessionItem[]) => SessionItem[], restEndAt?: number | null) =>
+  db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(id)
+    if (s) await saveItems(id, fn(s.items), restEndAt)
+  })
+
+/**
+ * Marca una serie como hecha y pone el descanso que toca, sobre lo último guardado: un doble toque no la repite.
+ * Devuelve a qué ejercicio de la superserie pasar, o null.
+ */
+export const finishSet = (id: string, locate: (items: SessionItem[]) => number, i: number, p: Partial<WorkSet>, now = Date.now()) =>
+  db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(id)
+    const at = s ? locate(s.items) : -1
+    const set = s?.items[at]?.workSets[i]
+    if (s?.status !== 'activa' || !set || set.completedAt) return null
+    const items = s.items.map((x, j) => (j === at ? { ...x, workSets: completeSet(x.workSets, i, p, new Date(now).toISOString()) } : x))
+    const warm = set.type === 'calentamiento'
+    const hop = warm ? null : nextInGroup(items, at) // en superserie se descansa solo al cerrar la ronda
+    const over = items.every((x) => x.workSets.every((w) => w.completedAt))
+    await saveItems(id, items, warm ? undefined : over || hop?.rest === false ? null : now + items[at].restSec * 1000)
+    return hop && hop.to !== at ? hop.to : null
+  })
+
+/** Cambia solo el descanso, leyendo lo último guardado: ni pisa series ni pierde toques seguidos. */
+const changeRest = (id: string, fn: (s: Session) => void) => db.sessions.where('id').equals(id).modify(fn)
+
+/** Pausa o reanuda el descanso; la hora de fin se recalcula, no se cuenta con un intervalo. */
+export const toggleRest = (id: string, now = Date.now()) =>
+  changeRest(id, (s) => {
+    if (s.restPausedMs != null) Object.assign(s, { restEndAt: now + s.restPausedMs, restPausedMs: null })
+    else if (s.restEndAt) Object.assign(s, { restEndAt: null, restPausedMs: Math.max(0, s.restEndAt - now) })
+  })
+
+/** Suma o resta tiempo, también en pausa. Si no queda nada, el descanso termina. */
+export const shiftRest = (id: string, ms: number, now = Date.now()) =>
+  changeRest(id, (s) => {
+    if (s.restPausedMs != null) s.restPausedMs = s.restPausedMs + ms > 0 ? s.restPausedMs + ms : null
+    else if (s.restEndAt) s.restEndAt = s.restEndAt + ms > now ? s.restEndAt + ms : null
+  })
+
+/** Termina el descanso. Con `seen` (al vencer solo) únicamente si sigue siendo ese: si ya empezó otro, continúa. */
+export const endRest = (id: string, seen?: number | null) =>
+  changeRest(id, (s) => {
+    if (seen === undefined || s.restEndAt === seen) Object.assign(s, { restEndAt: null, restPausedMs: null })
+  })
 
 export const endSession = (id: string, status: 'terminada' | 'cancelada') =>
-  db.sessions.update(id, { status, endedAt: new Date().toISOString(), restEndAt: null })
+  db.sessions.update(id, { status, endedAt: new Date().toISOString(), restEndAt: null, restPausedMs: null })

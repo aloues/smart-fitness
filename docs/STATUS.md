@@ -1,6 +1,42 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-09
+Última actualización: 2026-12-11
+
+## Rediseño V4 (rama `redesign/v4`, sin publicar)
+
+| Fase | Estado |
+|---|---|
+| S0 — Auditoría de herramientas | Hecha: [SKILL_AUDIT](security/SKILL_AUDIT.md) |
+| S1 — Línea base | Hecha: [BASELINE](audit/BASELINE.md) |
+| S2 — Referencias visuales | Hecha con material público: [REFERENCE_MATRIX](design/REFERENCE_MATRIX.md). Refcat espera que el dueño inicie sesión |
+| S3 — Dos propuestas | Elegida el 2026-12-10: la estructura de A «Discos» con la línea del día de B ([DESIGN](DESIGN.md)) |
+| S4 — Rediseño de la app real | Hecho en local: Hoy, Nutrición, «Tu plato», sesión, resumen y el resto de pantallas con el sistema nuevo. Falta probarlo en iPhone |
+| S5 — Funciones que faltan | En curso: primeros dos bloques hechos en local (ver abajo) |
+| S6 — Cierre | Sin empezar |
+
+El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 129 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
+
+S5, probado en local (86 pruebas, e2e en Chromium y WebKit, 2 rondas de Codex):
+
+- Código de barras: cámara en vivo, foto o números. Busca primero en tus alimentos y luego en Open Food Facts; se revisa antes de guardar.
+- Etiqueta por 100 g o por porción, con aviso si la energía no cuadra. Los alimentos propios se pueden corregir desde el plato.
+- Fibra, azúcares, grasa saturada y sodio del día, diciendo cuántos alimentos traen el dato.
+- Mapa muscular (dibujo propio) de 7 días, 4 semanas y por sesión; series directas y de apoyo.
+- Superseries, ejercicios por lado, máquina asistida, peso de barra por ejercicio, duplicar rutina y 60 ejercicios.
+
+S4, probado en local:
+
+- Rediseño completo. Cada comida es un disco cuyo aro reparte su energía por macro; la línea del día une comidas, trabajo y entreno.
+- «Tu plato»: se juntan alimentos de foto, texto o lista, se ve el efecto en la meta y se guarda una vez, con deshacer.
+- Sesión de un ejercicio a la vez, con la barra cargada, cambio de ejercicio, descanso por ejercicio y resumen con marcas superadas.
+- Registro rápido «+» y sesión en curso visibles desde cualquier pestaña.
+
+- Bandeja de sincronización transaccional en IndexedDB (Codex la hizo, Claude la revisó). Falta probarla con la nube real y dos dispositivos.
+- Descanso: pausa, −30, +30 y tiempo por defecto editable en Ajustes (180 s).
+- Restaurar una copia exportada: añade y reemplaza, nunca borra; todo o nada.
+- El promedio de nutrición ya no cuenta un dato desconocido como 0.
+
+Para ver los prototipos: `npx vite --port 5199` y abrir `/prototypes/a.html` o `/prototypes/b.html`. Sus capturas y su recorrido: `node prototypes/capture.mjs`.
 
 ## Funciona (verificado)
 
@@ -12,7 +48,7 @@
 | Metas diarias kcal/P/C/G/agua, vigentes desde el día en que se guardan (el pasado conserva su meta) | N-02 | `src/App.test.tsx` |
 | Registro inicial (una pregunta por pantalla, con Atrás y Omitir): objetivo bajar grasa / mantener / ganar músculo, edad, talla, peso, actividad → metas de kcal, macros y agua; se puede rehacer en Ajustes | N-02 | `src/domain/plan.test.ts`, `src/features/onboarding.test.tsx` |
 | Plan de comidas diario según metas y objetivo: 4 comidas, 3 opciones cada una, gramos calculados, «Registrar» lo pasa al diario. Catálogo de 19 alimentos (USDA) | extra | `src/domain/plan.test.ts`, prueba de flujo |
-| Rediseño visual (referencia del usuario): Hoy con anillos de kcal y macros, agua ±250 ml, botón «+» flotante; sesión con columnas Serie / Previa / KG / Repes / RIR | P1 | Chrome 390 px claro y oscuro |
+| Hoy: kcal restantes, barra de macros y agua, lo siguiente, línea del día e idea de proteína sacada del historial | P1 | `src/domain/day.test.ts`, capturas 320–768 en Chromium y WebKit |
 | Diario por fecha y comida: añadir, editar gramos, eliminar con deshacer, navegar días, «Copiar de ayer» | N-01 | pruebas de flujo |
 | Alimentos propios por 100 g o por porción; vacío = desconocido, no cero; coma decimal; recientes primero | N-03 (parcial), N3 | `src/domain/nutrition.test.ts` |
 | Recetas: ingredientes, peso final cocido, porciones; si a un ingrediente le falta un dato, la receta lo marca como desconocido | N-03, N6 | `src/features/nutrition.test.tsx` |
@@ -24,7 +60,7 @@
 
 | Qué | Backlog | Evidencia |
 |---|---|---|
-| Biblioteca de 24 ejercicios en español + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
+| Biblioteca de 60 ejercicios en español + ejercicios propios | G-01, G-02 (parcial) | `src/data/exercises.ts` |
 | Rutinas: crear, editar, reordenar, series/reps/descanso/RIR, eliminar | G-03 | `src/features/training/training.test.tsx` |
 | Sesión activa que sobrevive al cerrar la app; añadir/quitar/reordenar ejercicios | G-04, G3 | prueba de flujo |
 | Series por tipo, kg, reps, RIR; precarga de la última sesión (1 toque) | G-05 | prueba + Chrome |
@@ -59,20 +95,20 @@
 | Promedios de nutrición de 7 días (solo días con registros) | N-05 | `src/domain/progress.test.ts` |
 | Tonelaje por semana (8 semanas), series por grupo muscular, mapa de asistencia de 12 semanas | G-07, G-11 (sin mapa corporal) | pruebas + Chrome |
 
-Comandos verificados: `npm test` (43/43), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
+Comandos verificados: `npm test` (86/86), `npm run typecheck`, `npm run lint`, `npm run build`. Revisado en Chrome a 390 px, modo claro y oscuro, sin desbordes horizontales.
 
 E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desborde en Chromium 320/430/1440 y WebKit 390/768; app sin conexión tras la primera visita (Chromium). Corre en CI (job `e2e`, aún no bloquea la publicación). Encontró y se corrigió: el service worker no se registraba durante la bienvenida.
 
 ## No funciona todavía
 
 - Recuperar contraseña olvidada: no está hecho.
-- Riesgos aceptados tras 2 rondas de Codex (poco probables con 3 usuarios; se resuelven moviendo la bandeja a IndexedDB): dos pestañas editando en el mismo milisegundo pueden pisarse la bandeja; una edición hecha durante la primera vinculación puede quedar sin subir hasta la siguiente edición; una escritura que confirma más de 2 min tarde se recupera en la relectura semanal completa.
-- Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, límite de lote por bytes, mover la bandeja de `localStorage` a IndexedDB, avisar si falla el guardado por falta de espacio.
+- Riesgo aceptado: una escritura que confirma más de 2 min tarde se recupera en la relectura semanal completa.
+- Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, avisar si falla el guardado por falta de espacio.
 - Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
-- Entrenar: superseries y unilaterales (G-10), mapa corporal (G-11), perfiles por gimnasio/máquina (G-02 completo), barra distinta de 20 kg.
+- Entrenar: cardio con tiempo y distancia (G-10), perfiles por gimnasio/máquina (G-02 completo), generador de rutinas (G-14), recuperación (G-16).
 - Agenda: importar .ics (A-04), recordatorios/notificaciones.
-- Nutrición con IA (foto o texto, y voz por dictado del teclado): construida y desplegada (Edge Function `analyze-meal`, tabla `ai_usage`). **No probada de punta a punta** hasta que el dueño guarde el secreto `GEMINI_API_KEY`. Faltan el analizador local de texto y el código de barras.
+- Nutrición con IA (foto, texto y dictado del teclado): la clave está puesta y la función responde (5 análisis correctos el 2026-12-10 y un fallo 502 por saturación de Gemini). El reintento automático ante esa saturación está en el código, **sin desplegar**. Faltan medir la precisión con fotos reales, el analizador local de texto y leer etiquetas con foto.
 - No probado en iPhone físico.
 
 ## Avisos
@@ -83,5 +119,6 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
-2. Superseries y unilaterales (G-10); importar .ics (A-04).
+1. El dueño prueba el rediseño en su iPhone y autoriza publicarlo y desplegar el reintento de la IA.
+2. Probar la sincronización con la cuenta real del usuario en dos dispositivos; recuperar contraseña.
+3. Plan semanal con lista de compras (N-12, N-13); revisión semanal (N-16); importar .ics (A-04).

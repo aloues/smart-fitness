@@ -1,0 +1,147 @@
+import { useEffect, useRef, type CSSProperties } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { CalendarDays, CalendarPlus, Camera, Dumbbell, GlassWater, House, MessageSquareText, Plus, Scale, ScanBarcode, Search, TrendingUp, Utensils, X } from 'lucide-react'
+import { handPhoto, takePhoto } from '../data/ai'
+import { activeSession } from '../data/training'
+import { restRemaining } from '../domain/training'
+import { clock, useNow } from '../lib/clock'
+import { localDate } from '../lib/dates'
+import { drinkWater } from '../features/water'
+import { Toast } from './Toast'
+
+const TABS = [
+  { to: '/', label: 'Hoy', Icon: House },
+  { to: '/nutricion', label: 'Nutrición', Icon: Utensils },
+  { to: '/entrenar', label: 'Entrenar', Icon: Dumbbell },
+  { to: '/agenda', label: 'Agenda', Icon: CalendarDays },
+  { to: '/progreso', label: 'Progreso', Icon: TrendingUp },
+]
+
+/** Base de la app: aviso, sesión en curso, pestañas y registro rápido, siempre al alcance del pulgar. */
+export function Dock() {
+  const sheet = useRef<HTMLDialogElement>(null)
+  // La base vuelve al salir del plato: una foto que quedó sin analizar no debe aparecer en el siguiente.
+  useEffect(() => void takePhoto(), [])
+  return (
+    <div className="dock">
+      <Toast />
+      <MiniSession />
+      <div className="dock-row">
+        <nav className="tabs" aria-label="Principal">
+          {TABS.map(({ to, label, Icon }) => (
+            <NavLink key={to} to={to} end={to === '/'}>
+              <Icon size={23} aria-hidden />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <button className="mas" aria-label="Registrar" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
+          <Plus size={28} strokeWidth={2.6} aria-hidden />
+        </button>
+      </div>
+      <RegisterSheet sheet={sheet} />
+    </div>
+  )
+}
+
+function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | null> }) {
+  const navigate = useNavigate()
+  const training = useLiveQuery(() => activeSession().then((s) => !!s)) ?? false
+  const close = () => sheet.current?.close()
+  return (
+    // Tocar fuera cierra: el clic en el fondo llega al propio <dialog>.
+    <dialog ref={sheet} className="hoja" aria-labelledby="hoja-t" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div className="hoja-cab">
+        <h2 id="hoja-t">Registrar</h2>
+        <button className="icon-btn lleno" aria-label="Cerrar" onClick={close}>
+          <X size={20} aria-hidden />
+        </button>
+      </div>
+      <div className="acciones">
+        <label>
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              handPhoto(f)
+              close()
+              navigate('/nutricion/agregar?modo=foto')
+            }}
+          />
+          <i>
+            <Camera aria-hidden />
+          </i>
+          Foto
+        </label>
+        <Link to="/nutricion/agregar?modo=codigo" onClick={close}>
+          <i>
+            <ScanBarcode aria-hidden />
+          </i>
+          Código
+        </Link>
+        <Link to="/nutricion/agregar?modo=texto" onClick={close}>
+          <i>
+            <MessageSquareText aria-hidden />
+          </i>
+          Describir
+        </Link>
+        <Link to="/nutricion/agregar?modo=buscar" onClick={close}>
+          <i>
+            <Search aria-hidden />
+          </i>
+          Buscar
+        </Link>
+        <button onClick={() => (void drinkWater(localDate()), close())}>
+          <i>
+            <GlassWater aria-hidden />
+          </i>
+          Agua
+        </button>
+        <Link to={training ? '/entrenar/sesion' : '/entrenar'} onClick={close}>
+          <i>
+            <Dumbbell aria-hidden />
+          </i>
+          Entreno
+        </Link>
+        <Link to="/progreso" onClick={close}>
+          <i>
+            <Scale aria-hidden />
+          </i>
+          Peso
+        </Link>
+        <Link to={`/agenda/evento/nuevo?fecha=${localDate()}`} onClick={close}>
+          <i>
+            <CalendarPlus aria-hidden />
+          </i>
+          Evento
+        </Link>
+      </div>
+    </dialog>
+  )
+}
+
+function MiniSession() {
+  const s = useLiveQuery(() => activeSession())
+  const resting = !!s?.restEndAt
+  const now = useNow(resting)
+  if (!s) return null
+  const item = s.items.find((i) => i.workSets.some((w) => !w.completedAt)) ?? s.items.at(-1)
+  const sets = s.items.flatMap((i) => i.workSets)
+  const left = s.restPausedMs != null ? Math.ceil(s.restPausedMs / 1000) : s.restEndAt ? restRemaining(s.restEndAt, now) : 0
+  return (
+    <Link to="/entrenar/sesion" className="mini" style={{ '--r': left && item ? Math.min(1, left / item.restSec) : 0 } as CSSProperties} aria-label={`Volver a la sesión: ${item?.name ?? s.name}`}>
+      <span>
+        <b>{item?.name ?? s.name}</b>
+        <span className="small">
+          {sets.filter((w) => w.completedAt).length} de {sets.length} series
+        </span>
+      </span>
+      {left ? <b className="ancho">{clock(left)}</b> : <b>Volver</b>}
+    </Link>
+  )
+}

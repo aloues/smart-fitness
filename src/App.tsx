@@ -1,16 +1,17 @@
-import { useState } from 'react'
-import { HashRouter, Link, NavLink, Route, Routes } from 'react-router'
-import { CalendarDays, Dumbbell, House, Settings as SettingsIcon, TrendingUp, Utensils } from 'lucide-react'
+import { useLayoutEffect, useState } from 'react'
+import { HashRouter, Link, Route, Routes, useLocation } from 'react-router'
 import { Today } from './features/Today'
 import { Nutrition } from './features/Nutrition'
 import { AddFood } from './features/AddFood'
 import { Settings } from './features/Settings'
 import { Training } from './features/training/Training'
 import { SessionScreen } from './features/training/Session'
+import { Summary } from './features/training/Summary'
 import { RoutineEdit } from './features/training/RoutineEdit'
 import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
 import { Agenda } from './features/agenda/Agenda'
 import { EventForm } from './features/agenda/EventForm'
+import { Dock } from './components/Dock'
 import { UpdateBanner } from './components/UpdateBanner'
 import { Progress } from './features/Progress'
 import { Plan } from './features/Plan'
@@ -23,20 +24,15 @@ import { cloud, OWNER, wipeLocal } from './data/sync'
 
 const AUTH_SKIP = 'sf-auth'
 
-const TABS = [
-  { to: '/', label: 'Hoy', Icon: House },
-  { to: '/nutricion', label: 'Nutrición', Icon: Utensils },
-  { to: '/entrenar', label: 'Entrenar', Icon: Dumbbell },
-  { to: '/agenda', label: 'Agenda', Icon: CalendarDays },
-  { to: '/progreso', label: 'Progreso', Icon: TrendingUp },
-]
+// Pantallas de una sola tarea: ocupan todo, sin pestañas.
+const FOCUS = ['/nutricion/agregar', '/entrenar/sesion']
 
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
   const [skipped, setSkipped] = useState(() => localStorage.getItem(SKIP_KEY) === 'omitido')
   const [authSkipped, setAuthSkipped] = useState(() => localStorage.getItem(AUTH_SKIP) === 'omitido')
   const session = useSession()
-  const empty = useLiveQuery(async () => !(await db.profile.count()) && !(await db.goals.count()))
+  const empty = useLiveQuery(async () => !(await db.profile.get('me')) && !(await db.goals.count()))
   if (empty === undefined || session === undefined) return null
   const needsOnboarding = empty && !skipped
   // Primero la cuenta (si la nube está configurada); quien ya tiene datos aquí no la ve forzada.
@@ -85,39 +81,40 @@ export default function App() {
           <Onboarding onDone={() => setSkipped(localStorage.getItem(SKIP_KEY) === 'omitido')} />
         </main>
       ) : (
-      <div className="shell">
-        <Link to="/ajustes" className="icon-btn settings" aria-label="Ajustes">
-          <SettingsIcon aria-hidden />
-        </Link>
-        <main>
-          <Routes>
-            <Route path="/" element={<Today />} />
-            <Route path="/nutricion" element={<Nutrition />} />
-            <Route path="/nutricion/agregar" element={<AddFood />} />
-            <Route path="/entrenar" element={<Training />} />
-            <Route path="/entrenar/sesion" element={<SessionScreen />} />
-            <Route path="/entrenar/rutina/:id" element={<RoutineEdit />} />
-            <Route path="/entrenar/ejercicios" element={<ExerciseLibrary />} />
-            <Route path="/entrenar/ejercicio/:id" element={<ExerciseHistory />} />
-            <Route path="/agenda" element={<Agenda />} />
-            <Route path="/agenda/evento/:id" element={<EventForm />} />
-            <Route path="/progreso" element={<Progress />} />
-            <Route path="/ajustes" element={<Settings />} />
-            <Route path="/bienvenida" element={<Onboarding />} />
-            <Route path="/plan" element={<Plan />} />
-            <Route path="*" element={<p className="notice">Página no encontrada. <Link to="/">Ir a Hoy</Link></p>} />
-          </Routes>
-        </main>
-        <nav className="tabs" aria-label="Principal">
-          {TABS.map(({ to, label, Icon }) => (
-            <NavLink key={to} to={to} end={to === '/'}>
-              <Icon size={22} aria-hidden />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+        <Screens />
       )}
     </HashRouter>
+  )
+}
+
+function Screens() {
+  const { pathname } = useLocation()
+  const focus = FOCUS.includes(pathname)
+  // Con HashRouter el desplazamiento se queda donde estaba la pantalla anterior.
+  useLayoutEffect(() => void (document.documentElement.scrollTop = 0), [pathname])
+  return (
+    <div className={focus ? 'shell foco' : 'shell'}>
+      <main>
+        <Routes>
+          <Route path="/" element={<Today />} />
+          <Route path="/nutricion" element={<Nutrition />} />
+          <Route path="/nutricion/agregar" element={<AddFood />} />
+          <Route path="/entrenar" element={<Training />} />
+          <Route path="/entrenar/sesion" element={<SessionScreen />} />
+          <Route path="/entrenar/resumen/:id" element={<Summary />} />
+          <Route path="/entrenar/rutina/:id" element={<RoutineEdit />} />
+          <Route path="/entrenar/ejercicios" element={<ExerciseLibrary />} />
+          <Route path="/entrenar/ejercicio/:id" element={<ExerciseHistory />} />
+          <Route path="/agenda" element={<Agenda />} />
+          <Route path="/agenda/evento/:id" element={<EventForm />} />
+          <Route path="/progreso" element={<Progress />} />
+          <Route path="/ajustes" element={<Settings />} />
+          <Route path="/bienvenida" element={<Onboarding />} />
+          <Route path="/plan" element={<Plan />} />
+          <Route path="*" element={<p className="notice">Página no encontrada. <Link to="/">Ir a Hoy</Link></p>} />
+        </Routes>
+      </main>
+      {!focus && <Dock />}
+    </div>
   )
 }

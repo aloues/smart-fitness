@@ -4,15 +4,45 @@ export const MACROS = ['kcal', 'protein_g', 'carbs_g', 'fat_g'] as const
 export type MacroKey = (typeof MACROS)[number]
 export type Macros = Record<MacroKey, number | null>
 
-/** Valores por 100 g escalados a la cantidad registrada. */
-export function scale(per100: Macros, grams: number): Macros {
-  if (!(grams > 0) || grams > 5000) throw new RangeError('Cantidad fuera de rango (1–5000 g)')
-  const out = {} as Macros
-  for (const k of MACROS) {
-    const v = per100[k]
-    out[k] = v == null ? null : (v * grams) / 100
-  }
+/** Nutrientes que solo algunas fuentes traen. Ausente = sin dato. */
+export const EXTRAS = [
+  { key: 'fiber_g', label: 'Fibra', unit: 'g' },
+  { key: 'sugar_g', label: 'Azúcares', unit: 'g' },
+  { key: 'satfat_g', label: 'Grasa saturada', unit: 'g' },
+  { key: 'sodium_mg', label: 'Sodio', unit: 'mg' },
+] as const
+export type ExtraKey = (typeof EXTRAS)[number]['key']
+export type Nutrients = Macros & Partial<Record<ExtraKey, number | null>>
+
+/** Multiplica cada dato conocido; lo desconocido sigue desconocido. */
+export function times(m: Nutrients, f: number): Nutrients {
+  const out = {} as Nutrients
+  for (const k of MACROS) out[k] = m[k] == null ? null : m[k] * f
+  for (const { key } of EXTRAS) if (m[key] != null) out[key] = m[key] * f
   return out
+}
+
+/** Valores por 100 g escalados a la cantidad registrada. */
+export function scale(per100: Nutrients, grams: number): Nutrients {
+  if (!(grams > 0) || grams > 5000) throw new RangeError('Cantidad fuera de rango (1–5000 g)')
+  return times(per100, grams / 100)
+}
+
+/** Suma de cada nutriente extra y cuántos registros lo traen: el total solo vale para esos. */
+export const sumExtras = (items: Nutrients[]) =>
+  EXTRAS.map((e) => {
+    const known = items.flatMap((i) => i[e.key] ?? [])
+    return { ...e, value: known.reduce((a, v) => a + v, 0), known: known.length }
+  })
+
+/**
+ * ¿La energía declarada cuadra con 4·P + 4·C + 9·G? Devuelve la estimada si se aleja mucho, o null si cuadra o falta un dato.
+ * Es solo un aviso: fibra, alcohol y polioles explican diferencias reales, y la etiqueta manda.
+ */
+export function energyMismatch(m: Macros) {
+  if (MACROS.some((k) => m[k] == null)) return null
+  const est = 4 * m.protein_g! + 4 * m.carbs_g! + 9 * m.fat_g!
+  return Math.abs(est - m.kcal!) > Math.max(20, 0.2 * Math.max(est, m.kcal!)) ? est : null
 }
 
 /** Suma de lo conocido + cuántos registros no tienen ese dato (para mostrar "incompleto"). */
@@ -45,14 +75,17 @@ export function progress(target: number | null | undefined, consumed: number) {
  * ese dato de la receta queda desconocido (no se suma como cero).
  * yieldG = peso final (cocido); por defecto, la suma de ingredientes.
  */
-export function recipePer100(ingredients: { per100: Macros; grams: number }[], yieldG?: number) {
+export function recipePer100(ingredients: { per100: Nutrients; grams: number }[], yieldG?: number) {
   const total = ingredients.reduce((a, i) => a + i.grams, 0)
   const finalG = yieldG && yieldG > 0 ? yieldG : total
   if (!ingredients.length || !(finalG > 0)) return null
-  const out = {} as Macros
-  for (const k of MACROS) {
-    const vals = ingredients.map((i) => (i.per100[k] == null ? null : (i.per100[k]! * i.grams) / 100))
-    out[k] = vals.some((v) => v == null) ? null : ((vals as number[]).reduce((a, v) => a + v, 0) * 100) / finalG
+  const total100 = (k: MacroKey | ExtraKey) =>
+    ingredients.some((i) => i.per100[k] == null) ? null : ingredients.reduce((a, i) => a + i.per100[k]! * i.grams, 0) / finalG
+  const out = {} as Nutrients
+  for (const k of MACROS) out[k] = total100(k)
+  for (const { key } of EXTRAS) {
+    const v = total100(key)
+    if (v != null) out[key] = v
   }
   return { per100: out, yieldG: finalG }
 }

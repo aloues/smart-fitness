@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Propuesta A: Discos (demo)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=block">
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --font: Archivo, system-ui, sans-serif; --bg: #000; --sup: #191b1f; --sup2: #272a30; --fg: #fff; --mute: #a3a8b1; --line: #33373e; --rojo: #e5372c; --boton: #d42a20; --azul: #2f6fed; --ama: #f2b807; --verde: #14804a; --vivo: #19a35b; --acero: #c5cad1; --acero2: #7c838d; --foco: #8ab4ff; color-scheme: dark; }
+@media (prefers-color-scheme: light) { :root { --bg: #eceef1; --sup: #fff; --sup2: #dfe3e8; --fg: #0c0e12; --mute: #565d68; --line: #cdd2d9; --rojo: #d42a20; --azul: #1f5fe0; --ama: #eba900; --vivo: #16a05a; --acero: #a3aab4; --acero2: #6b727c; --foco: #1f5fe0; color-scheme: light; } }
+.ancho { font-stretch: 125%; font-weight: 800; letter-spacing: -.02em; }
+.red { width: 46px; height: 46px; border-radius: 50%; background: #0009; color: #fff; display: grid; place-items: center; }
+
+.cab { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + 12px) 20px 0; }
+.cab h1 { font-size: 22px; }
+.cab .red { background: var(--sup2); color: var(--fg); font-weight: 700; }
+.sem { display: grid; grid-template-columns: repeat(7, 1fr); padding: 12px 14px 0; font-size: 14px; text-align: center; color: var(--mute); }
+.sem i { display: block; margin: 5px auto 0; width: 24px; height: 24px; border-radius: 50%; border: 7px solid var(--fg); }
+.sem .no i { border: 2px solid var(--line); }
+.sem .hoy { color: var(--fg); font-weight: 800; }
+.sem .hoy i { border: 2px solid var(--fg); }
+
+.hero { padding: 20px 20px 0; }
+.hero b { font-size: 70px; line-height: .9; display: block; margin-left: -3px; }
+.hero span { font-size: 17px; }
+/* La barra del día: cada macro es un disco que se carga al comer. */
+.barra { position: relative; height: 140px; margin-top: 12px; display: flex; align-items: center; gap: 7px; padding-left: 46px; }
+.barra::before { content: ''; position: absolute; left: 0; right: 14px; height: 16px; border-radius: 0 8px 8px 0; background: linear-gradient(var(--acero), var(--acero2)); }
+.barra::after { content: ''; position: absolute; left: 25px; width: 14px; height: 54px; border-radius: 4px; background: linear-gradient(var(--acero), var(--acero2)); }
+.disco { position: relative; z-index: 1; border-radius: 13px; overflow: hidden; background: color-mix(in srgb, var(--c) 26%, var(--sup)); }
+.disco i { position: absolute; inset: 0; background: var(--c); transform-origin: bottom; transform: scaleY(var(--v)); transition: transform .6s var(--spring); }
+@media (max-width: 350px) { .barra, .eti { zoom: .84; } }
+.eti { display: flex; gap: 7px; padding: 10px 0 0 46px; font-size: 14px; line-height: 1.2; color: var(--mute); }
+.eti b { display: block; font-size: 20px; color: var(--fg); }
+
+.sigue { margin: 26px 20px 0; padding: 18px; border-radius: 22px; background: var(--fg); color: var(--bg); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; }
+.sigue b { font-size: 25px; line-height: 1.1; }
+.sigue button { grid-area: 1 / 2 / span 3; background: var(--boton); color: #fff; border-radius: 14px; min-height: 52px; padding: 0 18px; font-weight: 700; }
+.consejo { padding: 24px 20px 0; }
+.consejo p { font-size: 18px; max-width: 34ch; }
+.consejo button { border-bottom: 2px solid var(--rojo); font-weight: 700; min-height: 40px; margin-top: 6px; }
+.reg { padding: 24px 20px; }
+.reg h2 { font-size: 18px; }
+.reg ul { padding: 0; }
+.reg li { list-style: none; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.reg small { grid-column: 1 / -1; font-size: 14px; color: var(--mute); }
+
+.mas { border-radius: 50%; background: var(--rojo); color: #fff; }
+.mini { flex: 1; min-width: 0; background: var(--sup2); border-radius: 29px; height: 58px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; position: relative; overflow: hidden; }
+.mini::before { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--vivo) 45%, transparent); transform-origin: left; transform: scaleX(var(--r, 0)); }
+.mini > * { position: relative; }
+.mini span b { display: block; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini span { min-width: 0; }
+.mini small { font-size: 13.5px; }
+.mini > b { font-size: 20px; }
+
+.visor { flex: 1; background: #15181c; color: #fff; display: grid; place-items: center; position: relative; min-height: 0; overflow: hidden; }
+.vtop { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; text-align: center; font-weight: 600; }
+.ctr { background: #15181c; color: #fff; padding: 8px 12px 28px; }
+.modos { display: flex; justify-content: center; gap: 4px; margin-bottom: 18px; }
+.modos button { min-height: 44px; padding: 0 15px; border-radius: 12px; font-weight: 600; }
+.modos .on { background: #fff; color: #000; }
+.disp { display: block; margin: auto; width: 78px; height: 78px; border-radius: 50%; background: #fff; border: 6px solid #15181c; outline: 4px solid #fff; }
+.rev { flex: 3.4; min-height: 0; background: var(--sup); border-radius: 26px 26px 0 0; margin-top: -24px; position: relative; padding: 20px 20px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; animation: sube .34s var(--out); }
+.rev h1 { font-size: 24px; line-height: 1.1; }
+.tot { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 6px; }
+.tot b { font-size: 46px; line-height: 1; }
+.mb { display: flex; gap: 14px; font-size: 14.5px; margin-bottom: 6px; white-space: nowrap; }
+.mb i { display: inline-block; width: 8px; height: 18px; border-radius: 3px; margin-right: 6px; vertical-align: -4px; }
+.ing { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); gap: 0 10px; }
+.ing small { display: block; font-weight: 400; font-size: 14px; }
+.paso { display: flex; align-items: center; background: var(--sup2); border-radius: 14px; }
+.paso button { width: 44px; height: 46px; font-size: 22px; }
+.paso b { min-width: 58px; text-align: center; }
+.pie { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; padding-top: 12px; }
+.pie button { min-height: 54px; border-radius: 16px; font-weight: 700; background: var(--sup2); }
+.pie .ok { background: var(--boton); color: #fff; }
+
+.prog { display: flex; gap: 5px; padding: 8px 20px 0; }
+.prog button { flex: 1; height: 44px; display: flex; align-items: center; }
+.prog i { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--sup2); overflow: hidden; }
+.prog i::after { content: ''; display: block; height: 100%; background: var(--vivo); transform-origin: left; transform: scaleX(var(--v)); transition: transform .4s var(--out); }
+.prog [aria-current] i { outline: 2px solid var(--fg); outline-offset: 3px; }
+.ejer { padding: 8px 20px 0; }
+.ejer h1 { font-size: 33px; line-height: 1; }
+.ejer p { margin-top: 8px; }
+.carga { position: relative; height: 146px; zoom: .8; margin-top: 6px; display: flex; align-items: center; gap: 4px; padding-left: 92px; }
+.carga::before { content: ''; position: absolute; left: 0; right: 40px; height: 13px; background: linear-gradient(var(--acero), var(--acero2)); border-radius: 0 6px 6px 0; }
+.carga::after { content: ''; position: absolute; left: 76px; width: 11px; height: 42px; border-radius: 3px; background: var(--acero2); }
+.d { position: relative; z-index: 1; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 800; animation: mete .35s var(--spring); }
+@keyframes mete { from { transform: translateX(70px); opacity: 0; } }
+.carga em { position: absolute; right: 20px; bottom: 14px; font-style: normal; font-size: 14.5px; color: var(--mute); }
+.man { height: 146px; margin-top: 6px; display: flex; align-items: center; justify-content: center; }
+.man i { width: 24px; height: 66px; border-radius: 8px; background: var(--acero2); }
+.man .g { height: 94px; width: 32px; background: var(--acero); }
+.man u { width: 92px; height: 15px; background: var(--acero); }
+.tab { margin: 0 12px; width: calc(100% - 24px); border-collapse: separate; border-spacing: 0 6px; text-align: center; }
+.tab th { font-weight: 500; font-size: 14px; color: var(--mute); }
+.tab td { height: 58px; background: var(--sup); font-size: 22px; padding: 0; }
+.tab td:first-child { border-radius: 15px 0 0 15px; width: 48px; color: var(--mute); font-size: 16px; }
+.tab td:last-child { border-radius: 0 15px 15px 0; width: 62px; }
+.tab .pre { font-size: 15px; color: var(--mute); width: 92px; }
+.tab .act td { background: var(--sup2); }
+.tab .hecha td { background: color-mix(in srgb, var(--vivo) 26%, var(--bg)); }
+.chk { width: 46px; height: 46px; border-radius: 13px; background: var(--line); display: grid; place-items: center; margin: auto; }
+.hecha .chk { background: var(--verde); color: #fff; }
+.nota { padding: 8px 20px 24px; font-size: 14.5px; }
+.desc { background: var(--verde); color: #fff; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; position: relative; overflow: hidden; animation: sube .3s var(--out); }
+.desc::before { content: ''; position: absolute; inset: 0; background: #0005; transform-origin: right; transform: scaleX(calc(1 - var(--r, 1))); transition: transform .25s linear; }
+.desc > * { position: relative; }
+.desc .t { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; text-align: right; }
+.desc .t b { font-size: 64px; line-height: .9; }
+.bt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.bt button { min-height: 52px; border-radius: 14px; background: #0005; font-weight: 700; display: grid; place-items: center; }
+.fin { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: var(--sup); border-radius: 26px 26px 0 0; }
+.aj { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; }
+.aj .paso { justify-content: space-between; }
+.aj .paso b { min-width: 0; white-space: nowrap; }
+.rir { display: flex; align-items: center; gap: 6px; font-size: 14.5px; }
+.rir span { flex: 1; line-height: 1.2; }
+.fin .rir button { width: 44px; min-height: 44px; border-radius: 12px; background: var(--sup2); color: var(--fg); font-size: 16px; }
+.fin .rir .si { background: var(--fg); color: var(--bg); }
+.fin > button { width: 100%; min-height: 58px; border-radius: 18px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 17px; }
+@media (max-width: 350px) { .rir { flex-wrap: wrap; } .rir span { flex: 1 0 100%; } .fin .rir button { flex: 1; } .aj .paso button { width: 40px; } .ejer h1 { font-size: 27px; } }
+</style>
+<div id="app"></div>
+<script type="module">
+import { S, GOAL, fmt, clock, eaten, plate, doneSets, totalSets, restLeft, perSide, next, start, ic, plato, tabs, overlays } from './core.js'
+const M = [['p', 'proteína', '--rojo', 76, 136], ['c', 'carbos', '--azul', 76, 136], ['g', 'grasa', '--ama', 60, 110], ['agua', 'agua', '--vivo', 46, 84]]
+const rest = () => (S.rest ? restLeft() / S.rest.total : 0)
+const barra = (t) => `<div class="barra" role="img" aria-label="Avance de proteína, carbohidratos, grasa y agua">${M.map(([k, , c, w, h]) => `<div class="disco" style="--c:var(${c});width:${w}px;height:${h}px"><i data-k="d${k}" style="--v:${Math.min(1, t[k] / GOAL[k])}"></i></div>`).join('')}</div>
+<div class="eti">${M.map(([k, l, , w]) => { const r = GOAL[k] - t[k]; return k === 'agua' ? `<div style="width:${w + 14}px"><b>${((GOAL.agua - t.agua) / 1000).toLocaleString('es-PE')} L</b>agua</div>` : `<div style="width:${w}px"><b data-k="e${k}" data-n="${Math.abs(r)}">${fmt(Math.abs(r))}</b>g ${r < 0 ? 'de más' : l}</div>` }).join('')}</div>`
+
+function hoy() {
+  const t = { ...eaten(), agua: S.agua }
+  const r = GOAL.kcal - t.kcal
+  const fp = Math.round(GOAL.p - t.p)
+  return `<div class="pant"><div class="scroll">
+<header class="cab"><h1>Jueves 10</h1><button class="red" aria-label="Perfil y ajustes">A</button></header>
+<div class="sem">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<span class="${i === 3 ? 'hoy' : i === 0 || i === 2 ? '' : 'no'}" aria-label="${d}: ${i === 0 || i === 2 ? 'entrenaste' : i === 3 ? 'hoy' : 'sin entreno'}">${d}<i></i></span>`).join('')}</div>
+<section class="hero"><b class="ancho" data-k="kcal" data-n="${Math.abs(r)}">${fmt(Math.abs(r))}</b><span>${r < 0 ? 'kcal sobre tu meta' : 'kcal por comer hoy'}</span></section>${barra(t)}
+<section class="sigue"><span>${doneSets() ? 'En curso' : '18:30, en 40 min'}</span><button data-a="ir:sesion">${doneSets() ? 'Seguir' : 'Empezar'}</button><b>Empuje</b><span>${doneSets() ? `${doneSets()} de ${totalSets()} series` : '5 ejercicios, unos 72 min'}</span></section>
+<section class="consejo">${fp > 0 ? `<p>Te faltan <b>${fp} g de proteína</b>. Pollo con quinua antes de entrenar cubre ${Math.min(fp, Math.round(plate().p))} g.</p><button data-a="ir:camara">Registrar merienda</button>` : '<p>Proteína cubierta. La cena puede ser ligera.</p>'}</section>
+<section class="reg"><h2>Lo que comiste</h2><ul>${S.log.map((m) => `<li><b>${m.n}</b><b>${fmt(m.kcal)} kcal</b><small>${m.comida}, ${m.h}. ${fmt(m.p)} g de proteína, ${fmt(m.c)} g de carbos, ${fmt(m.g)} g de grasa</small></li>`).join('')}</ul></section></div>
+${doneSets() ? `<div class="dock"><button class="mini" data-a="ir:sesion" data-t="bar" style="--r:${rest()}"><span><b>${S.ex[S.cur].name}</b><small>${doneSets()} de ${totalSets()} series</small></span>${S.rest ? `<b class="ancho" data-t="rest">${clock(Math.ceil(restLeft()))}</b>` : '<b>Volver</b>'}</button></div>` : ''}${tabs()}</div>`
+}
+
+function camara() {
+  const t = plate()
+  if (S.cam !== 'revisar')
+    return `<div class="pant"><div class="visor">${plato}<div class="marco ${S.cam === 'analizando' ? 'scan' : ''}"></div><div class="vtop"><button class="red" data-a="ir:hoy" aria-label="Cerrar">${ic('x')}</button><span role="status">${S.cam === 'analizando' ? 'Buscando alimentos…' : 'Imagen de ejemplo'}</span></div></div><div class="ctr"><div class="modos"><button class="on">Foto</button><button disabled>Código</button><button disabled>Voz</button><button disabled>Texto</button></div><button class="disp" data-a="foto" aria-label="Tomar foto"></button></div></div>`
+  return `<div class="pant"><div class="visor">${plato}<div class="vtop"><button class="red" data-a="ir:camara" aria-label="Repetir foto">${ic('atras')}</button></div></div>
+<section class="rev"><h1>Pollo, quinua y palta</h1><div class="tot"><b class="ancho" data-k="rk" data-n="${t.kcal}">${fmt(t.kcal)}</b> kcal aprox.</div>
+<div class="mb"><span><i style="background:var(--rojo)"></i>${fmt(t.p)} g prot.</span><span><i style="background:var(--azul)"></i>${fmt(t.c)} g carb.</span><span><i style="background:var(--ama)"></i>${fmt(t.g)} g grasa</span></div>
+<div class="scroll">${S.foods.map((f, i) => `<div class="ing"><b>${f.n}<small class="mute">${fmt((f.kcal * f.gr) / 100)} kcal</small></b><div class="paso"><button data-a="gr:${i}:-10" aria-label="Menos ${f.n}">−</button><b>${f.gr} g</b><button data-a="gr:${i}:10" aria-label="Más ${f.n}">+</button></div></div>`).join('')}<p class="mute" style="padding:12px 0;font-size:14.5px">Los gramos se calculan a ojo desde la imagen. El aceite no se ve: agrégalo si llevaba.</p></div>
+<div class="pie"><button data-a="ir:hoy">Descartar</button><button class="ok" data-a="guardar">Guardar merienda</button></div></section></div>`
+}
+
+const D = { 25: ['#e5372c', 140, 34], 20: ['#2f6fed', 140, 32], 15: ['#c99700', 140, 28], 10: ['#14804a', 140, 25], 5: ['#7c838d', 92, 21], 2.5: ['#b42318', 74, 18], 1.25: ['#565d68', 60, 16] }
+function sesion() {
+  const e = S.ex[S.cur]
+  const n = next()
+  const kg = (n.s ?? e.sets.at(-1)).kg
+  const side = perSide(kg)
+  return `<div class="pant"><header class="cab"><button class="red" data-a="ir:hoy" aria-label="Minimizar sesión">${ic('atras')}</button><span><b data-t="total">${clock((Date.now() - S.start) / 1000)}</b> <span class="mute">de 72 min</span></span><button style="font-weight:700;min-height:44px" data-a="ir:hoy">Terminar</button></header>
+<div class="prog">${S.ex.map((x, i) => `<button data-a="ej:${i}" aria-label="${x.name}" ${i === S.cur ? 'aria-current="true"' : ''}><i data-k="pr${i}" style="--v:${x.sets.filter((s) => s.done).length / 3}"></i></button>`).join('')}</div>
+<div class="scroll"><section class="ejer"><h1 class="ancho">${e.name}</h1><p class="mute">${e.muscle}. 3 series de 8 a 12, deja 2 en reserva</p></section>
+${e.bar ? `<div class="carga" role="img" aria-label="Discos por lado para ${kg} kilos: ${side.join(', ')}">${side.map((d) => `<div class="d" style="background:${D[d][0]};height:${D[d][1]}px;width:${D[d][2]}px;font-size:${d < 5 ? 9.5 : 14}px">${d}</div>`).join('')}<em>${side.join(' + ')} kg por lado</em></div>` : '<div class="man" aria-hidden="true"><i></i><i class="g"></i><u></u><i class="g"></i><i></i></div>'}
+<table class="tab"><thead><tr><th>Serie</th><th>Anterior</th><th>kg</th><th>Reps</th><th aria-label="Hecha"></th></tr></thead><tbody>${e.sets.map((s, i) => `<tr class="${s.done ? 'hecha' : i === n.i ? 'act' : ''}"><td>${i + 1}</td><td class="pre">${s.prev}</td><td class="ancho">${s.kg}</td><td class="ancho">${s.reps}</td><td><button class="chk" data-a="serie:${i}" aria-pressed="${s.done}" aria-label="Serie ${i + 1} hecha">${ic('ok', 24)}</button></td></tr>`).join('')}</tbody></table>
+<p class="mute nota">Subiste de ${e.sets[0].prev.split(' ')[0]} a ${e.sets[0].kg} kg porque llegaste al tope de repeticiones en todas las series.</p></div>
+${S.rest ? `<section class="desc" role="timer" aria-label="Descanso" data-t="bar" style="--r:${rest()}"><div class="t"><b class="ancho" data-t="rest">${clock(Math.ceil(restLeft()))}</b><span>${n.s ? `Luego: ${n.s.kg} kg × ${n.s.reps}` : `Luego: ${S.ex[S.cur + 1]?.name ?? 'terminar'}`}</span></div><div class="bt"><button data-a="suma:-30">−30 s</button><button data-a="pausa" aria-label="${S.rest.paused != null ? 'Reanudar' : 'Pausar'}">${ic(S.rest.paused != null ? 'play' : 'pausa')}</button><button data-a="suma:30">+30 s</button><button data-a="saltar">Saltar</button></div></section>`
+    : `<div class="fin">${n.s ? `<div class="aj"><div class="paso"><button data-a="ajuste:kg:-2.5" aria-label="Menos peso">−</button><b>${n.s.kg} kg</b><button data-a="ajuste:kg:2.5" aria-label="Más peso">+</button></div><div class="paso"><button data-a="ajuste:reps:-1" aria-label="Menos repeticiones">−</button><b>${n.s.reps} reps</b><button data-a="ajuste:reps:1" aria-label="Más repeticiones">+</button></div></div><div class="rir"><span>¿Cuántas más podías?</span>${[0, 1, 2, 3, 4].map((v) => `<button data-a="rir:${v}" class="${n.s.rir === v ? 'si' : ''}" aria-pressed="${n.s.rir === v}">${v}${v === 4 ? '+' : ''}</button>`).join('')}</div><button data-a="serie:${n.i}">Serie ${n.i + 1} hecha: ${n.s.kg} kg × ${n.s.reps}</button>` : `<button data-a="ej:${Math.min(S.cur + 1, 4)}">Siguiente ejercicio</button>`}</div>`}</div>`
+}
+start(() => ({ hoy, camara, sesion })[S.view]() + overlays())
+</script>
+</html>

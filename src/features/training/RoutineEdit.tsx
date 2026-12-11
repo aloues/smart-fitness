@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Link2, Link2Off, Trash2 } from 'lucide-react'
 import { db, type RoutineItem } from '../../data/db'
-import { DEFAULT_ITEM } from '../../data/training'
+import { toast } from '../../components/Toast'
+import { defaultItem } from '../../data/training'
+import { toggleGroup } from '../../domain/training'
 import { move } from '../../lib/move'
 import { ExercisePicker } from './ExercisePicker'
 
@@ -50,6 +52,15 @@ export function RoutineEdit() {
     navigate('/entrenar')
   }
 
+  /** Parte de lo guardado: la copia es un punto de partida para variar sin perder la original. */
+  async function duplicate() {
+    if (!valid) return
+    const copy = crypto.randomUUID()
+    await db.routines.put({ id: copy, name: `${name.trim()} (copia)`, items, updatedAt: new Date().toISOString() })
+    toast(`Creada: ${name.trim()} (copia)`)
+    navigate('/entrenar')
+  }
+
   async function remove() {
     if (!confirm(`¿Eliminar la rutina "${name}"? Las sesiones ya hechas se conservan.`)) return
     await db.routines.delete(id!)
@@ -62,8 +73,8 @@ export function RoutineEdit() {
     return (
       <ExercisePicker
         onCancel={() => setPicking(false)}
-        onPick={(e) => {
-          setItems([...items, { exerciseId: e.id, ...DEFAULT_ITEM }])
+        onPick={async (e) => {
+          setItems([...items, { exerciseId: e.id, ...(await defaultItem()) }])
           setPicking(false)
         }}
       />
@@ -105,6 +116,19 @@ export function RoutineEdit() {
               </label>
             ))}
           </div>
+          {i > 0 && (
+            <button className="btn ghost" onClick={() => setItems(toggleGroup(items, i))} aria-pressed={!!it.group && it.group === items[i - 1].group}>
+              {it.group && it.group === items[i - 1].group ? (
+                <>
+                  <Link2Off size={18} aria-hidden /> Separar de {names?.get(items[i - 1].exerciseId)}
+                </>
+              ) : (
+                <>
+                  <Link2 size={18} aria-hidden /> Superserie con {names?.get(items[i - 1].exerciseId)}
+                </>
+              )}
+            </button>
+          )}
           {it.repMax < it.repMin && <p className="error">Las reps máximas deben ser mayores o iguales a las mínimas.</p>}
         </section>
       ))}
@@ -116,9 +140,14 @@ export function RoutineEdit() {
         {items.length === 0 && <p className="muted small">Añade al menos un ejercicio.</p>}
         <div className="actions">
           {!isNew && (
-            <button className="btn ghost danger" onClick={remove}>
-              Eliminar rutina
-            </button>
+            <>
+              <button className="btn ghost danger" onClick={remove}>
+                Eliminar rutina
+              </button>
+              <button className="btn" onClick={() => void duplicate()} disabled={!valid}>
+                Duplicar
+              </button>
+            </>
           )}
           <button className="btn primary" onClick={save} disabled={!valid}>
             Guardar rutina

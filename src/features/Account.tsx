@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { useSession } from './useSession'
 import { cloud, onSyncState, pendingCount, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
@@ -95,6 +96,7 @@ export function AuthForm({ onSkip }: { onSkip?: () => void }) {
 export function AccountCard() {
   const session = useSession()
   const sync = useSyncState()
+  const pending = useLiveQuery(pendingCount)
   if (!cloud)
     return (
       <section className="card">
@@ -112,7 +114,6 @@ export function AccountCard() {
       </section>
     )
 
-  const pending = pendingCount()
   return (
     <section className="card" aria-label="Cuenta">
       <h2>Cuenta</h2>

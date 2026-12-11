@@ -1,3 +1,4 @@
+import { mealsDone } from '../domain/day'
 import { occursOn, toHHMM, toMin } from '../domain/schedule'
 import { db, type CalendarEvent, type EventOverride } from './db'
 
@@ -19,13 +20,14 @@ export async function occurrencesOn(date: string): Promise<Occurrence[]> {
     db.sessions.where('status').equals('terminada').filter((s) => s.localDate === date).toArray(),
     db.mealItems.where('localDate').equals(date).toArray(),
   ])
-  return events
-    .filter((ev) => occursOn(ev, date))
+  const today = events.filter((ev) => occursOn(ev, date))
+  const eaten = mealsDone(today.flatMap((ev) => (ev.type === 'comida' && ev.mealType ? [{ id: ev.id, start: ev.overrides[date]?.start ?? ev.start, mealType: ev.mealType }] : [])), meals)
+  return today
     .map((ev) => {
       const o = ev.overrides[date] ?? {}
       const auto =
         (ev.type === 'gym' && sessions.some((s) => !ev.routineId || s.routineId === ev.routineId)) ||
-        (ev.type === 'comida' && !!ev.mealType && meals.some((m) => m.mealType === ev.mealType))
+        eaten.has(ev.id)
       return { ev, date, start: o.start ?? ev.start, end: o.end ?? ev.end, status: auto ? 'hecho' : (o.status ?? 'planificado'), auto } as Occurrence
     })
     .sort((a, b) => a.start.localeCompare(b.start))

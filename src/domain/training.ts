@@ -16,6 +16,36 @@ const loaded = (s: WorkSet): s is WorkSet & { weightKg: number; reps: number } =
 /** Tonelaje externo: peso × reps de series completadas, sin calentamientos. */
 export const tonnage = (sets: WorkSet[]) => sets.filter(loaded).reduce((a, s) => a + s.weightKg * s.reps, 0)
 
+type Work = { exerciseId: string; workSets: WorkSet[]; perSide?: boolean; assist?: boolean }
+/** Kilos movidos en un ejercicio: por lado cuenta los dos lados y la ayuda de una máquina no es carga. */
+export const itemTonnage = (i: Omit<Work, 'exerciseId'>) => (i.assist ? 0 : tonnage(i.workSets) * (i.perSide ? 2 : 1))
+export const totalTonnage = (items: Omit<Work, 'exerciseId'>[]) => items.reduce((a, i) => a + itemTonnage(i), 0)
+
+/**
+ * Superserie: tras la serie de `cur`, a qué ejercicio del grupo se pasa y si toca descansar.
+ * Se descansa solo al cerrar la ronda, es decir, cuando ya no queda nadie del grupo más adelante. null = no hay superserie o ya terminó.
+ */
+export function nextInGroup(items: { group?: string; workSets: WorkSet[] }[], cur: number) {
+  const g = items[cur]?.group
+  const members = g ? items.flatMap((x, i) => (x.group === g ? [i] : [])) : []
+  if (members.length < 2) return null
+  const open = members.filter((i) => items[i].workSets.some((w) => !w.completedAt))
+  if (!open.length) return null
+  const after = open.find((i) => i > cur)
+  return after != null ? { to: after, rest: false } : { to: open[0], rest: true }
+}
+
+/** Une el ejercicio `i` con el anterior en una superserie, o lo separa si ya lo estaba. */
+export function toggleGroup<T extends { group?: string }>(items: T[], i: number, id = crypto.randomUUID() as string) {
+  if (i < 1) return items
+  const joined = items[i].group && items[i].group === items[i - 1].group
+  const old = items[i].group
+  const group = joined ? id : (items[i - 1].group ?? old ?? id)
+  // Al separar, lo que sigue se va con él: si no, los de los extremos quedarían unidos saltándose el medio.
+  const out = items.map((x, j) => (joined ? j >= i && x.group === old : j === i || j === i - 1 || (!!old && x.group === old)) ? { ...x, group } : x)
+  return out.map((x) => (x.group && out.filter((y) => y.group === x.group).length < 2 ? { ...x, group: undefined } : x))
+}
+
 /** e1RM (Epley). 1 rep = carga real; solo 1–10 reps. Es estimación, no un test de máximo. */
 export function e1rm(weightKg: number | null, reps: number | null) {
   if (weightKg == null || reps == null || weightKg <= 0 || reps < 1 || reps > 10) return null
@@ -31,6 +61,8 @@ export interface ProgressionRule {
   repMax: number
   targetRir: number | null
   incrementKg: number
+  /** En máquina asistida progresar es usar menos ayuda. */
+  assist?: boolean
 }
 
 /**
@@ -39,14 +71,17 @@ export interface ProgressionRule {
  * >= objetivo. Si faltan datos, no sugiere nada (null).
  */
 export function suggestNext(lastSessionSets: WorkSet[], rule: ProgressionRule) {
-  const work = lastSessionSets.filter(loaded)
+  // Con ayuda, 0 kg es un dato: se hizo sin ayuda.
+  if (rule.assist && lastSessionSets.some((s) => counts(s) && (s.weightKg == null || !s.reps))) return null
+  const work = rule.assist ? lastSessionSets.filter((s): s is WorkSet & { weightKg: number; reps: number } => counts(s) && s.weightKg != null && !!s.reps) : lastSessionSets.filter(loaded)
   if (!work.length || rule.incrementKg <= 0) return null
   const w = work[0].weightKg
   if (work.some((s) => s.weightKg !== w)) return null
   if (rule.targetRir != null && work.some((s) => s.rir == null)) return null
   const hitTop = work.every((s) => s.reps >= rule.repMax && (rule.targetRir == null || s.rir! >= rule.targetRir))
+  const next = rule.assist ? Math.max(0, w - rule.incrementKg) : w + rule.incrementKg
   return hitTop
-    ? { weightKg: w + rule.incrementKg, reason: `Todas las series llegaron a ${rule.repMax} reps con ${w} kg.` }
+    ? { weightKg: next, reason: `Todas las series llegaron a ${rule.repMax} reps con ${w} kg.` }
     : { weightKg: w, reason: `Mantén ${w} kg hasta completar ${rule.repMax} reps en todas las series.` }
 }
 
@@ -74,4 +109,20 @@ export function repRecords(sets: WorkSet[]) {
   const best = new Map<number, number>()
   for (const s of sets.filter(loaded)) if ((best.get(s.reps) ?? 0) < s.weightKg) best.set(s.reps, s.weightKg)
   return [...best].sort((a, b) => a[0] - b[0])
+}
+
+/** Marca la serie `i` como hecha; las siguientes vacías copian su peso y repeticiones (marcar = 1 toque). */
+export const completeSet = (sets: WorkSet[], i: number, p: Partial<WorkSet>, at: string) => {
+  const done = { ...sets[i], ...p, completedAt: at }
+  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && x.weightKg == null && x.reps == null ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
+}
+
+/** Ejercicios cuyo máximo estimado superó todo lo anterior. La primera vez no cuenta: no hay con qué comparar. */
+export function sessionRecords(items: (Work & { name: string })[], before: Work[]) {
+  return items.flatMap((i) => {
+    if (i.assist) return []
+    const now = bestE1rm(i.workSets)
+    const old = bestE1rm(before.filter((b) => b.exerciseId === i.exerciseId).flatMap((b) => b.workSets))
+    return now != null && old != null && now > old + 0.01 ? [{ name: i.name, now, before: old }] : []
+  })
 }

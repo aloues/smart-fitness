@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
 
   const parts: unknown[] = [{ text: text ? `Descripción del usuario: """${text}"""` : 'Analiza la foto.' }]
   if (image) parts.push({ inlineData: { mimeType, data: image } })
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  const ask = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -86,6 +86,13 @@ Deno.serve(async (req) => {
       generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 },
     }),
   })
+  let r = await ask()
+  // 503 = Gemini saturado: suele pasar en segundos. Un solo reintento, sin gastar otro análisis del día.
+  if (r.status === 503) {
+    await r.body?.cancel()
+    await new Promise((ok) => setTimeout(ok, 1500))
+    r = await ask()
+  }
   if (r.status === 429) return json({ error: 'Se acabó el cupo gratis de IA de hoy. Registra a mano.' }, 429)
   if (!r.ok) {
     console.error('gemini', r.status, (await r.text()).slice(0, 500))

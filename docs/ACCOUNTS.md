@@ -9,7 +9,7 @@ Este archivo no contiene secretos. Las claves viven solo en el panel de cada ser
 | GitHub Pages | https://aloues.github.io/smart-fitness/ | App publicada (estática) | Activo; se despliega con Actions en cada push a `main` |
 | Supabase | Organización «Aloues Proyects» (plan Free) → proyecto `smart-fitness`, ref `kyiusdsmmjcsfmlgkdoq`, región `sa-east-1` | Auth, base `public.records` con RLS y Edge Functions | Activo. Site URL y Redirect URLs configuradas por el dueño (2026-12-10) |
 | Supabase (otro proyecto) | Reparte3, en la misma organización | **No es de esta app. No tocarlo** | — |
-| Gemini API | AI Studio con la cuenta de administración | Análisis de foto y texto (opcional, con consentimiento) | Pendiente: crear la clave y guardarla como secreto `GEMINI_API_KEY` en Supabase |
+| Gemini API | AI Studio con la cuenta de administración | Análisis de foto y texto (opcional, con consentimiento) | Activa: la clave está guardada como secreto `GEMINI_API_KEY` en Supabase (comprobado por su respuesta, sin leerla) |
 | xAI / Grok | — | — | Deshabilitado: API de pago, sin créditos gratis verificados |
 | Open Food Facts | Sin cuenta | Códigos de barras | Uso público; requiere atribución (ODbL) |
 | USDA FoodData Central | Clave gratis de api.data.gov, con la cuenta de administración | Búsqueda de alimentos genéricos | Pendiente |

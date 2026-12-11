@@ -4,6 +4,15 @@ import { sanitizeAiItems, type AiItem } from '../domain/aiMeal'
 import { cloud } from './sync'
 
 const CONSENT = 'sf-ai-consent'
+let waiting: File | null = null
+/** La foto se toma en la hoja «Registrar» y se analiza en la pantalla del plato: aquí espera entre las dos. */
+export const handPhoto = (f: File) => void (waiting = f)
+export const takePhoto = () => {
+  const f = waiting
+  waiting = null
+  return f
+}
+
 export const hasAiConsent = () => localStorage.getItem(CONSENT) === 'si'
 export const setAiConsent = (yes: boolean) => (yes ? localStorage.setItem(CONSENT, 'si') : localStorage.removeItem(CONSENT))
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestE1rm, e1rm, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet } from './training'
+import { bestE1rm, e1rm, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, nextInGroup, sessionRecords, toggleGroup, totalTonnage } from './training'
 
 const set = (weightKg: number | null, reps: number | null, extra: Partial<WorkSet> = {}): WorkSet => ({
   type: 'efectiva',
@@ -59,4 +59,46 @@ describe('récords y discos', () => {
       [10, 65],
     ])
   })
+})
+
+it('marcar una serie rellena las siguientes vacías, sin tocar las que ya tienen dato', () => {
+  const w = (p: Partial<WorkSet> = {}): WorkSet => ({ type: 'efectiva', weightKg: null, reps: null, rir: null, completedAt: null, ...p })
+  const out = completeSet([w(), w(), w({ weightKg: 40, reps: 12 })], 0, { weightKg: 50, reps: 10 }, 't')
+  expect(out.map((x) => [x.weightKg, x.reps, x.completedAt])).toEqual([[50, 10, 't'], [50, 10, null], [40, 12, null]])
+})
+
+it('una marca exige haber hecho antes el ejercicio y superar el máximo estimado', () => {
+  const item = (exerciseId: string, weightKg: number) => ({ exerciseId, name: exerciseId, workSets: [{ type: 'efectiva' as const, weightKg, reps: 5, rir: null, completedAt: 't' }] })
+  const out = sessionRecords([item('banca', 62.5), item('remo', 50), item('nuevo', 30)], [item('banca', 60), item('remo', 50)])
+  expect(out.map((r) => r.name)).toEqual(['banca'])
+})
+
+it('por lado cuenta los dos lados y la ayuda de la máquina no es carga ni marca', () => {
+  const workSets = [set(20, 10)]
+  expect(totalTonnage([{ workSets }, { workSets, perSide: true }, { workSets, assist: true }])).toBe(600)
+  expect(suggestNext([set(20, 12)], { repMax: 12, targetRir: null, incrementKg: 5, assist: true })?.weightKg).toBe(15)
+  expect(suggestNext([set(5, 12), set(0, 12)], { repMax: 12, targetRir: null, incrementKg: 5, assist: true })).toBeNull()
+  expect(suggestNext([set(5, 12), set(null, 12)], { repMax: 12, targetRir: null, incrementKg: 5, assist: true })).toBeNull()
+  expect(sessionRecords([{ exerciseId: 'a', name: 'a', workSets: [set(30, 5)], assist: true }], [{ exerciseId: 'a', workSets }])).toEqual([])
+})
+
+it('superserie: pasa al siguiente del grupo y descansa al cerrar la ronda, aunque uno tenga menos series', () => {
+  const it2 = (group: string | undefined, ...done: boolean[]) => ({ group, workSets: done.map((x) => set(10, 10, { completedAt: x ? 't' : null })) })
+  expect(nextInGroup([it2('g', true, false), it2('g', false, false)], 0)).toEqual({ to: 1, rest: false })
+  expect(nextInGroup([it2('g', true, false), it2('g', true, false)], 1)).toEqual({ to: 0, rest: true })
+  expect(nextInGroup([it2('g', true, false), it2('g', true)], 0)).toEqual({ to: 0, rest: true })
+  expect(nextInGroup([it2('g', true), it2('g', true)], 1)).toBeNull()
+  expect(nextInGroup([it2('g', true, false), it2(undefined, false)], 0)).toBeNull()
+})
+
+it('unir y separar una superserie', () => {
+  const a = toggleGroup([{}, {}, {}] as { group?: string }[], 1, 'g')
+  expect(a.map((x) => x.group)).toEqual(['g', 'g', undefined])
+  expect(toggleGroup(a, 2).map((x) => x.group)).toEqual(['g', 'g', 'g'])
+  expect(toggleGroup(a, 1).map((x) => x.group)).toEqual([undefined, undefined, undefined])
+  // Unir dos superseries une a todos: A–B + C–D
+  expect(toggleGroup([{ group: 'x' }, { group: 'x' }, { group: 'y' }, { group: 'y' }], 2).map((x) => x.group)).toEqual(['x', 'x', 'x', 'x'])
+  // Separar B de A en A–B–C: B y C siguen juntos y A queda solo
+  expect(toggleGroup(toggleGroup(a, 2), 1, 'n').map((x) => x.group)).toEqual([undefined, 'n', 'n'])
+  expect(toggleGroup([{}, { group: 'h' }, { group: 'h' }], 1).map((x) => x.group)).toEqual(['h', 'h', 'h'])
 })

@@ -1,0 +1,103 @@
+import { Link, useParams } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { BodyMap, MuscleList } from '../../components/BodyMap'
+import { fmt } from '../../components/Plate'
+import { db } from '../../data/db'
+import { finishedSessions } from '../../data/training'
+import { setsByMuscle } from '../../domain/progress'
+import { sessionRecords, totalTonnage } from '../../domain/training'
+import { longDate } from '../../lib/dates'
+
+/** Lo que dejó una sesión terminada: cifras, marcas superadas y el detalle por ejercicio. */
+export function Summary() {
+  const { id } = useParams()
+  const data = useLiveQuery(async () => {
+    const s = (await db.sessions.get(id!)) ?? null
+    const byId = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
+    return { s, muscles: s ? setsByMuscle([s], (x) => byId.get(x)) : [], before: (await finishedSessions()).filter((x) => s && x.startedAt < s.startedAt) }
+  }, [id])
+  if (!data) return <p className="muted">Cargando…</p>
+  const { s, before, muscles } = data
+  if (!s)
+    return (
+      <p className="notice">
+        Esa sesión no existe. <Link to="/entrenar">Ir a Entrenar</Link>
+      </p>
+    )
+  const sets = s.items.flatMap((i) => i.workSets)
+  const done = sets.filter((w) => w.completedAt && w.type !== 'calentamiento')
+  const records = sessionRecords(s.items, before.flatMap((b) => b.items))
+  const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1 className="ancho">{s.name}</h1>
+          <p className="muted cap">{longDate(s.localDate)}</p>
+        </div>
+      </header>
+      <dl className="card cifras">
+        <div>
+          <dt>minutos</dt>
+          <dd className="ancho">{min ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>{done.length === 1 ? 'serie efectiva' : 'series efectivas'}</dt>
+          <dd className="ancho">{done.length}</dd>
+        </div>
+        <div>
+          <dt>kg movidos</dt>
+          <dd className="ancho">{fmt(totalTonnage(s.items))}</dd>
+        </div>
+        <div>
+          <dt>repeticiones</dt>
+          <dd className="ancho">{fmt(done.reduce((a, w) => a + (w.reps ?? 0), 0))}</dd>
+        </div>
+      </dl>
+      {records.length > 0 && (
+        <section className="sigue" aria-label="Marcas superadas">
+          <div>
+            <span>{records.length === 1 ? 'Superaste una marca' : `Superaste ${records.length} marcas`}</span>
+            {records.map((r) => (
+              <p key={r.name} style={{ marginTop: 8 }}>
+                <b>{r.name}</b>
+                Máximo estimado: {fmt(r.now)} kg, antes {fmt(r.before)} kg
+              </p>
+            ))}
+          </div>
+        </section>
+      )}
+      {muscles.length > 0 && (
+        <section className="card">
+          <h2>Músculos trabajados</h2>
+          <BodyMap sets={muscles} />
+          <MuscleList sets={muscles} />
+        </section>
+      )}
+      <section className="card">
+        <h2>Ejercicios</h2>
+        <ul className="list">
+          {s.items.map((i, n) => (
+            <li key={n} className="ing">
+              <span>
+                <Link to={`/entrenar/ejercicio/${i.exerciseId}`}>
+                  <b>{i.name}</b>
+                </Link>
+                <br />
+                <span className="muted small">
+                  {i.workSets
+                    .filter((w) => w.completedAt)
+                    .map((w) => `${w.weightKg ?? '—'} × ${w.reps ?? '—'}${w.type === 'calentamiento' ? ' cal.' : ''}`)
+                    .join(', ') || 'Sin series hechas'}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Link className="btn primary block" to="/entrenar">
+        Listo
+      </Link>
+    </>
+  )
+}

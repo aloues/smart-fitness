@@ -12,6 +12,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
+      // La tipografía también se guarda: sin ella la app cambiaría de cara sin conexión.
+      workbox: {
+        // El .wasm es el lector de códigos (1 MB): va con cada versión para que también lea sin conexión lo ya guardado.
+        globPatterns: ['**/*.{js,css,html,woff2,wasm}'],
+      },
       manifest: {
         name: 'Smart Fitness',
         short_name: 'Smart Fitness',
@@ -19,8 +24,8 @@ export default defineConfig({
         start_url: '.',
         scope: '.',
         display: 'standalone',
-        background_color: '#faf8f3',
-        theme_color: '#047857',
+        background_color: '#000000',
+        theme_color: '#000000',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
