@@ -8,17 +8,21 @@ export function Share({ card }: { card: Card }) {
   const sheet = useRef<HTMLDialogElement>(null)
   const [image, setImage] = useState<{ file: File; url: string } | null>(null)
   const [error, setError] = useState('')
+  const turn = useRef(0) // si se cierra o se abre otra vez, la imagen anterior ya no vale
+  useEffect(() => () => void turn.current++, [])
   useEffect(() => () => void (image && URL.revokeObjectURL(image.url)), [image])
   const canShare = !!image && !!navigator.canShare?.({ files: [image.file] })
 
   async function open() {
     sheet.current?.showModal()
     setError('')
+    setImage(null)
+    const mine = ++turn.current
     try {
       const file = new File([await shareCard(card)], 'entreno.png', { type: 'image/png' })
-      setImage({ file, url: URL.createObjectURL(file) })
+      if (mine === turn.current) setImage({ file, url: URL.createObjectURL(file) })
     } catch {
-      setError('No se pudo crear la imagen en este dispositivo.')
+      if (mine === turn.current) setError('No se pudo crear la imagen en este dispositivo.')
     }
   }
   async function send() {

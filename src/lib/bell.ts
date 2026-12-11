@@ -33,6 +33,13 @@ export const bellDue = (endAt: number | null, now: number, last: number) => !!en
 
 /** Avisa al acabar el descanso, en la sesión o en cualquier pestaña. */
 export function useRestBell(endAt: number | null, now: number, sound = true) {
+  const resting = !!endAt
+  // Tras recargar o volver de otra app el audio está apagado: cualquier toque durante el descanso lo enciende.
+  useEffect(() => {
+    if (!resting || !sound) return
+    document.addEventListener('click', readyBell)
+    return () => document.removeEventListener('click', readyBell)
+  }, [resting, sound])
   const due = bellDue(endAt, now, rung)
   useEffect(() => {
     if (!due || rung === endAt) return

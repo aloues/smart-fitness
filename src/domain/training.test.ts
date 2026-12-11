@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestE1rm, e1rm, estimateMin, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, nextInGroup, sessionRecords, toggleGroup, totalTonnage } from './training'
+import { bestE1rm, e1rm, estimateMin, movedKg, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, nextInGroup, sessionRecords, toggleGroup, totalTonnage } from './training'
 
 const set = (weightKg: number | null, reps: number | null, extra: Partial<WorkSet> = {}): WorkSet => ({
   type: 'efectiva',
@@ -108,5 +108,13 @@ it('duración estimada: cuenta series, descansos y lados; la superserie descansa
   expect(estimateMin([])).toBe(0)
   expect(estimateMin([it3, it3, it3])).toBe(25) // 9×40 s + 8 descansos de 2 min + 2 cambios = 24 min
   expect(estimateMin([{ ...it3, group: 'a' }, { ...it3, group: 'a' }, it3])).toBeLessThan(25)
+  // 5 series con 1 de pareja: descansa en cada una de las 5 rondas, como la sesión
+  expect(estimateMin([{ sets: 5, restSec: 180, group: 'a' }, { sets: 1, restSec: 180, group: 'a' }])).toBe(15)
   expect(estimateMin([{ ...it3, sets: 5, perSide: true }])).toBeGreaterThan(estimateMin([{ ...it3, sets: 5 }]))
+})
+
+it('sin carga anotada los kilos movidos son desconocidos, no cero', () => {
+  expect(movedKg([{ workSets: [set(null, 10)] }])).toBeNull()
+  expect(movedKg([{ workSets: [set(40, 10)], assist: true }])).toBeNull()
+  expect(movedKg([{ workSets: [set(40, 10), set(null, 8)] }])).toBe(400)
 })

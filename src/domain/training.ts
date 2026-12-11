@@ -20,6 +20,8 @@ type Work = { exerciseId: string; workSets: WorkSet[]; perSide?: boolean; assist
 /** Kilos movidos en un ejercicio: por lado cuenta los dos lados y la ayuda de una máquina no es carga. */
 export const itemTonnage = (i: Omit<Work, 'exerciseId'>) => (i.assist ? 0 : tonnage(i.workSets) * (i.perSide ? 2 : 1))
 export const totalTonnage = (items: Omit<Work, 'exerciseId'>[]) => items.reduce((a, i) => a + itemTonnage(i), 0)
+/** Para mostrar: null si ninguna serie tiene carga anotada (peso corporal, máquina asistida o peso vacío). No es lo mismo que 0 kg. */
+export const movedKg = (items: Omit<Work, 'exerciseId'>[]) => totalTonnage(items) || null
 
 /**
  * Superserie: tras la serie de `cur`, a qué ejercicio del grupo se pasa y si toca descansar.
@@ -48,12 +50,12 @@ export function toggleGroup<T extends { group?: string }>(items: T[], i: number,
 
 /**
  * Minutos que suele llevar una rutina: 40 s por serie (el doble si es un lado a la vez), los descansos y 1 min para cambiar de ejercicio.
- * En superserie se descansa una vez por ronda. shortcut: tiempo fijo por serie; usar la duración real cuando ya se hizo la rutina.
+ * En superserie se descansa una vez por ronda, como en `nextInGroup`. shortcut: tiempo fijo por serie; usar la duración real cuando ya se hizo la rutina.
  */
 export function estimateMin(items: { sets: number; restSec: number; group?: string; perSide?: boolean }[]) {
   const sec = items.reduce((a, it, i) => {
-    const alternates = !!it.group && items[i + 1]?.group === it.group
-    return a + it.sets * ((it.perSide ? 80 : 40) + (alternates ? 0 : it.restSec)) + 60
+    const later = it.group ? items.slice(i + 1).filter((x) => x.group === it.group).map((x) => x.sets) : []
+    return a + it.sets * (it.perSide ? 80 : 40) + Math.max(0, it.sets - Math.max(0, ...later)) * it.restSec + 60
   }, 0)
   const last = items.at(-1)
   return Math.round((sec - (last ? last.restSec + 60 : 0)) / 60 / 5) * 5

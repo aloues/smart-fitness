@@ -12,7 +12,7 @@ import { clock, useNow } from '../../lib/clock'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
-import { NoteField } from './NoteField'
+import { NoteField, useNote } from './NoteField'
 
 const TYPES: SetType[] = ['calentamiento', 'efectiva', 'dropset', 'fallo', 'backoff']
 const TYPE_LABEL: Record<SetType, string> = { calentamiento: 'Calentamiento (C)', efectiva: 'Efectiva', dropset: 'Drop set (D)', fallo: 'Al fallo (F)', backoff: 'Back-off (B)' }
@@ -128,7 +128,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
   const pref = useLiveQuery(() => prefs.get('prefs'), [])
   const bar = pref?.barKg?.[item.exerciseId] ?? 20
-  const note = pref?.notes?.[item.exerciseId]
+  const note = useNote(item.exerciseId)
   const setBar = (kg: number) => setPrefs((p) => ({ barKg: { ...p.barKg, [item.exerciseId]: kg } }))
   const [rirFor, setRirFor] = useState<number | null>(null)
   const menu = useRef<HTMLDialogElement>(null)
@@ -272,7 +272,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
             <X size={20} aria-hidden />
           </button>
         </div>
-        <NoteField key={note} id={item.exerciseId} note={note} />
+        <NoteField id={item.exerciseId} />
         <label className="field" style={{ marginTop: 12 }}>
           Descanso de este ejercicio
           <select value={item.restSec} onChange={(e) => void patch((it) => ({ ...it, restSec: Number(e.target.value) }))}>

@@ -5,7 +5,7 @@ import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db, type Routine, type Session } from '../../data/db'
 import { activeSession, finishedSessions, startSession } from '../../data/training'
-import { estimateMin, totalTonnage } from '../../domain/training'
+import { estimateMin, movedKg } from '../../domain/training'
 import { localDate, longDate } from '../../lib/dates'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -115,7 +115,7 @@ export function Training() {
                       <b>{s.name}</b> <span className="muted small">{longDate(s.localDate)}</span>
                       <br />
                       <span className="muted small">
-                        {min ?? '—'} min, {n} series, {fmt(totalTonnage(s.items))} kg
+                        {min ?? '—'} min, {n} series{movedKg(s.items) != null && `, ${fmt(movedKg(s.items)!)} kg`}
                       </span>
                     </span>
                     <ChevronRight size={18} aria-hidden />

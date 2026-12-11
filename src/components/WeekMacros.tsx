@@ -13,13 +13,13 @@ export function WeekMacros({ dates, items, goal }: { dates: string[]; items: Mea
     return { date, n: of.length, t: sum(of) }
   })
   const top = Math.max(goal ?? 0, ...days.map((d) => d.t.kcal.value)) * 1.08
-  if (!top) return null
+  if (!days.some((d) => d.n)) return null
   return (
     <div className="semana" style={{ '--meta': goal ? goal / top : 0 } as CSSProperties}>
       {!!goal && <span className="meta-linea" aria-hidden />}
       <ol>
         {days.map(({ date, n, t }) => {
-          const { macros, unknown } = ringParts(t, top)
+          const { macros, unknown } = ringParts(t, top || 1)
           const sinDato = n > 0 && t.kcal.missing === n
           return (
             <li key={date}>
@@ -29,7 +29,7 @@ export function WeekMacros({ dates, items, goal }: { dates: string[]; items: Mea
                   {[...macros].reverse().map((m) => m.len > 0 && <i key={m.key} style={{ '--v': m.len, '--c': MACRO_UI.find((x) => x.key === m.key)!.color } as CSSProperties} />)}
                 </span>
                 <span aria-hidden>{'LMXJVSD'[weekday(date)]}</span>
-                <small aria-hidden>{!n ? '—' : sinDato ? '?' : fmt(t.kcal.value)}</small>
+                <small aria-hidden>{!n ? '—' : sinDato ? '?' : `${t.kcal.missing ? '≥' : ''}${fmt(t.kcal.value)}`}</small>
               </Link>
             </li>
           )

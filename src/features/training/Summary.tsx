@@ -7,7 +7,7 @@ import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
 import { finishedSessions } from '../../data/training'
 import { setsByMuscle } from '../../domain/progress'
-import { sessionRecords, totalTonnage } from '../../domain/training'
+import { movedKg, sessionRecords } from '../../domain/training'
 import { longDate } from '../../lib/dates'
 import { Share } from './Share'
 
@@ -30,6 +30,8 @@ export function Summary() {
   const sets = s.items.flatMap((i) => i.workSets)
   const done = sets.filter((w) => w.completedAt && w.type !== 'calentamiento')
   const records = sessionRecords(s.items, before.flatMap((b) => b.items))
+  const moved = movedKg(s.items)
+  const kilos = moved == null ? '—' : fmt(moved)
   const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null
   return (
     <>
@@ -50,7 +52,7 @@ export function Summary() {
         </div>
         <div>
           <dt>kg movidos</dt>
-          <dd className="ancho">{fmt(totalTonnage(s.items))}</dd>
+          <dd className="ancho">{kilos}</dd>
         </div>
         <div>
           <dt>repeticiones</dt>
@@ -107,7 +109,7 @@ export function Summary() {
             stats: [
               { value: min == null ? '—' : String(min), label: 'minutos' },
               { value: String(done.length), label: done.length === 1 ? 'serie' : 'series' },
-              { value: fmt(totalTonnage(s.items)), label: 'kg movidos' },
+              { value: kilos, label: 'kg movidos' },
             ],
             record: records[0] && `${records[0].name}: nuevo máximo estimado, ${fmt(records[0].now)} kg`,
             muscles,

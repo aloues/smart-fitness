@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { db, prefs } from '../../data/db'
+import { db, notes, prefs } from '../../data/db'
 import { defaultItem, endRest, finishSet, setPrefs, shiftRest, toggleRest } from '../../data/training'
 import { SEED_EXERCISES } from '../../data/exercises'
 
@@ -194,8 +194,8 @@ it('la ficha muestra el avance y la nota, y la nota aparece al entrenar', async 
   await u.click(screen.getByRole('button', { name: 'Kilos movidos' }))
   expect(screen.getByRole('img', { name: 'Kilos movidos: 2 registros, último 325 kg' })).toBeInTheDocument()
   await u.type(screen.getByLabelText('Tu nota'), 'asiento en 4')
-  await u.tab()
-  await waitFor(async () => expect((await prefs.get('prefs'))?.notes).toEqual({ 'ex-press-banca': 'asiento en 4' }))
+  // Sin salir del campo: se guarda al escribir
+  await waitFor(async () => expect(await notes.get('nota:ex-press-banca')).toMatchObject({ text: 'asiento en 4' }))
   first.unmount()
   window.location.hash = '#/entrenar/sesion'
   render(<App />)

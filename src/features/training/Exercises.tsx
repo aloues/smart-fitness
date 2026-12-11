@@ -5,10 +5,10 @@ import { Eye } from 'lucide-react'
 import { BodyMap } from '../../components/BodyMap'
 import { TrendChart } from '../../components/Charts'
 import { ExerciseMove } from '../../components/ExerciseArt'
-import { db, prefs } from '../../data/db'
+import { db } from '../../data/db'
 import { HOWTO } from '../../data/howto'
 import { finishedSessions } from '../../data/training'
-import { bestE1rm, itemTonnage, repRecords, type WorkSet } from '../../domain/training'
+import { bestE1rm, movedKg, repRecords, type WorkSet } from '../../domain/training'
 import { longDate } from '../../lib/dates'
 import { ExerciseFinder } from './ExerciseFinder'
 import { NewExercise } from './ExercisePicker'
@@ -46,7 +46,7 @@ function Trend({ rows, assist }: { rows: Row[]; assist?: boolean }) {
   const best = assist ? Math.min : Math.max
   const value = (r: Row) => {
     const weights = r.sets.filter((w) => w.type !== 'calentamiento').flatMap((w) => w.weightKg ?? [])
-    return metric === 'kilos' ? itemTonnage({ workSets: r.sets, perSide: r.perSide }) : metric === 'max' ? bestE1rm(r.sets) : weights.length ? best(...weights) : null
+    return metric === 'kilos' ? movedKg([{ workSets: r.sets, perSide: r.perSide }]) : metric === 'max' ? bestE1rm(r.sets) : weights.length ? best(...weights) : null
   }
   // Un punto por día; las sesiones llegan de la más reciente a la más antigua.
   const byDay = new Map<string, number>()
@@ -78,13 +78,13 @@ function Trend({ rows, assist }: { rows: Row[]; assist?: boolean }) {
 export function ExerciseHistory() {
   const { id } = useParams()
   const data = useLiveQuery(async () => {
-    const [ex, sessions, pref] = await Promise.all([db.exercises.get(id!), finishedSessions(), prefs.get('prefs')])
+    const [ex, sessions] = await Promise.all([db.exercises.get(id!), finishedSessions()])
     const rows = sessions.flatMap((s) => {
       const item = s.items.find((i) => i.exerciseId === id)
       const sets = item?.workSets.filter((w) => w.completedAt) ?? []
       return sets.length ? [{ id: s.id, date: s.localDate, sets, perSide: item?.perSide }] : []
     })
-    return { ex, rows, note: pref?.notes?.[id!] }
+    return { ex, rows }
   }, [id])
 
   if (!data) return <p className="muted" data-carga>Cargando…</p>
@@ -119,7 +119,7 @@ export function ExerciseHistory() {
       )}
 
       <section className="card">
-        <NoteField key={data.note} id={ex.id} note={data.note} />
+        <NoteField id={ex.id} />
       </section>
 
       <section className="card trabaja">
@@ -178,7 +178,7 @@ export function ExerciseHistory() {
                 <li key={r.id}>
                   <Link className="ses-fila" to={`/entrenar/resumen/${r.id}`}>
                     <b className="cap">{longDate(r.date)}</b>
-                    {!ex.assist && <span className="num small muted">{kg(itemTonnage({ workSets: r.sets, perSide: r.perSide }))} movidos</span>}
+                    {!ex.assist && <span className="num small muted">{kg(movedKg([{ workSets: r.sets, perSide: r.perSide }]))} movidos</span>}
                     <span className="num">
                       {r.sets.map((w, i) => (
                         <span key={i} className={w.type === 'calentamiento' ? 'muted' : undefined}>

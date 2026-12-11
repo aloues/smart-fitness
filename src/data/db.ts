@@ -99,12 +99,16 @@ export interface Prefs {
   restSec?: number
   /** Peso de la barra por ejercicio, si no es la de 20 kg. */
   barKg?: Record<string, number>
-  /** Nota propia por ejercicio: altura del asiento, agarre, molestias… */
-  notes?: Record<string, string>
   /** Avisar con sonido al acabar el descanso. Sin dato, sí. */
   sound?: boolean
   /** Alimentos del plan que no come: se saltan las opciones que los llevan. */
   avoid?: string[]
+}
+
+/** Nota propia de un ejercicio: altura del asiento, agarre… Una fila por ejercicio: dos teléfonos no se pisan. */
+export interface Note {
+  id: `nota:${string}` // nota:<ejercicio>
+  text: string
 }
 
 /** Opción elegida para una comida de un día. Una fila por elección: dos teléfonos no se pisan. */
@@ -314,6 +318,7 @@ export function createDb() {
 
 export const db = createDb()
 export const prefs = db.table<Prefs, 'prefs'>('profile')
+export const notes = db.table<Note, string>('profile')
 export const planPicks = db.table<PlanPick, string>('profile')
 export const boughtItems = db.table<Bought, string>('profile')
 export const checkIns = db.table<CheckInLog, string>('profile')

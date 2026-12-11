@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigationType } from 'react-router'
 
@@ -22,7 +22,9 @@ export function useStage() {
   const next = useLocation()
   const push = useNavigationType() === 'PUSH'
   const [shown, setShown] = useState(next)
+  const latest = useRef(next)
   useLayoutEffect(() => {
+    latest.current = next
     if (next === shown) return
     const deeper = push && next.pathname !== shown.pathname && !TABS.includes(next.pathname)
     if (!deeper || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setShown(next)
@@ -31,6 +33,7 @@ export function useStage() {
     if (thumb) thumb.style.viewTransitionName = 'dibujo'
     const change = document.startViewTransition(async () => {
       if (thumb) thumb.style.viewTransitionName = ''
+      if (latest.current !== next) return // ya se fue a otra pantalla
       flushSync(() => setShown(next))
       await settled()
     })
