@@ -19,7 +19,7 @@ export function Nutrition() {
   const [editing, setEditing] = useState<string | null>(null)
 
   const copyFromYesterday = (items: MealItem[]) =>
-    db.mealItems.bulkAdd(items.map((i) => ({ ...i, id: crypto.randomUUID(), localDate: date, createdAt: new Date().toISOString() })))
+    db.mealItems.bulkAdd(items.map(({ plan: _plan, ...i }) => ({ ...i, id: crypto.randomUUID(), localDate: date, createdAt: new Date().toISOString() })))
   const go = (days: number) => setParams({ fecha: shiftDate(date, days) })
 
   async function remove(item: MealItem) {

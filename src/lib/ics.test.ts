@@ -84,3 +84,10 @@ it('cancelar un día sin DTSTART, límite con hora, fechas sueltas y cambios en 
   expect(r.skipped.map((x) => x.title)).toEqual(['b', 'c'])
   expect(r.noEnd).toBe(1)
 })
+
+it('un día movido al pasado también se quita de la serie, y una serie corta detecta el cambio de hora', async () => {
+  const r = await fromIcs(wrap('UID:a\nSUMMARY:a\nDTSTART:20261130T090000\nDTEND:20261130T100000\nRRULE:FREQ=WEEKLY', 'UID:a\nRECURRENCE-ID:20261214T090000\nSUMMARY:a2\nDTSTART:20261213T090000\nDTEND:20261213T100000', 'UID:b\nSUMMARY:b\nDTSTART;TZID=Australia/Lord_Howe:20270329T090000\nDTEND;TZID=Australia/Lord_Howe:20270329T100000\nRRULE:FREQ=WEEKLY;COUNT=3'), '2026-12-14')
+  expect(r.events).toHaveLength(1)
+  expect(r.events[0].overrides).toEqual({ '2026-12-14': { status: 'omitido' } })
+  expect(r.skipped.map((s) => s.title)).toEqual(['b']) // allí el horario cambia el 4 de abril de 2027
+})

@@ -33,7 +33,7 @@ export function toIcs(events: CalendarEvent[], now = new Date()) {
 // ---- Importar ----
 
 type Prop = { params: string; value: string }
-type Moment = { date: string; time: string | null }
+type Moment = { date: string; time: string | null; sec?: string }
 export type IcsImport = {
   events: CalendarEvent[]
   past: number
@@ -70,10 +70,12 @@ function zoneOf({ params, value }: Prop): string | undefined | null {
   }
 }
 
+const clocks = new Map<string, Intl.DateTimeFormat>() // crear uno por cita sería lento en calendarios grandes
 /** Instante en que un reloj de la zona `tz` marca esa fecha y hora; se corrige dos veces por los cambios de horario. */
 function zoned(y: number, m: number, d: number, h: number, mi: number, tz: string) {
   const want = Date.UTC(y, m - 1, d, h, mi)
-  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+  const f = clocks.get(tz) ?? new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+  clocks.set(tz, f)
   let t = want
   for (let i = 0; i < 2; i++) {
     const p = Object.fromEntries(f.formatToParts(t).map((x) => [x.type, Number(x.value)]))
@@ -96,9 +98,9 @@ function moment(prop: Prop): Moment | null {
   if (tz === null) return null
   if (tz) {
     const at = zoned(y, mo, d, h, mi, tz)
-    return { date: localDate(at), time: hhmm(at) }
+    return { date: localDate(at), time: hhmm(at), sec: m[6] }
   }
-  return { date, time: `${m[4]}:${m[5]}` }
+  return { date, time: `${m[4]}:${m[5]}`, sec: m[6] }
 }
 
 const minutes = (iso: string) => {
@@ -192,7 +194,7 @@ export async function fromIcs(text: string, today = localDate()): Promise<IcsImp
       if (rule.UNTIL) {
         const u = moment({ params: '', value: rule.UNTIL })
         // Un límite con hora puede caer antes de la cita de ese día.
-        until = u && (u.time && start.time && u.time < start.time ? shiftDate(u.date, -1) : u.date)
+        until = u && (u.time && start.time && u.time + u.sec < start.time + start.sec ? shiftDate(u.date, -1) : u.date)
       }
       if (rule.COUNT) {
         let left = Number(rule.COUNT) || 1
@@ -200,12 +202,13 @@ export async function fromIcs(text: string, today = localDate()): Promise<IcsImp
       }
       // Si la otra zona cambia de horario y aquí no, la cita se movería de hora a mitad de serie.
       const base = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`
-      const drifts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((n) => {
-        const day30 = shiftDate(base, n * 30)
-        if (allDay || (until && day30 > until)) return false
-        const at = moment({ params: startProp!.params, value: day30.replace(/-/g, '') + raw.slice(8) })!
-        return at.time !== start.time || (weekday(at.date) - weekday(day30) + 7) % 7 !== shift
-      })
+      let drifts = false
+      for (let n = 1; !allDay && !drifts && n <= 366; n++) {
+        const d = shiftDate(base, n)
+        const at = moment({ params: startProp!.params, value: d.replace(/-/g, '') + raw.slice(8) })!
+        if (until && at.date > until) break
+        drifts = weekdays.includes(weekday(at.date)) && (at.time !== start.time || (weekday(at.date) - weekday(d) + 7) % 7 !== shift)
+      }
       if (drifts) {
         skip('se repite en otra zona horaria y su hora cambia durante el año')
         continue
@@ -214,6 +217,8 @@ export async function fromIcs(text: string, today = localDate()): Promise<IcsImp
       weekdays = [0, 1, 2, 3, 4, 5, 6]
       until = shiftDate(start.date, days - 1)
     }
+    // Un día cambiado llega como evento aparte: en la serie ese día se omite, aunque el nuevo día ya haya pasado.
+    await omit()
     const last = weekdays.length ? until : start.date
     if (last && last < today) {
       out.past++
@@ -231,8 +236,6 @@ export async function fromIcs(text: string, today = localDate()): Promise<IcsImp
       routineId: null, mealType: null, overrides, createdAt: new Date().toISOString(),
       ...(allDay && { allDay }),
     }
-    // Un día cambiado llega como evento aparte: en la serie ese día se omite para no verlo dos veces.
-    await omit()
     if (!original) byId.set(ev.id, ev)
     if (guessed) out.noEnd++
     out.events.push(ev)

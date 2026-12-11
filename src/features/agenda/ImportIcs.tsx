@@ -31,22 +31,28 @@ export function ImportIcs() {
   async function save() {
     const list = found!.fresh
     // Se vuelve a mirar al guardar: entre la vista previa y el toque pudo cambiar la agenda.
-    const added = await db.transaction('rw', db.events, async () => {
+    const { fresh: added, omitted } = await db.transaction('rw', db.events, async () => {
       const have = new Map((await db.events.toArray()).map((ev) => [ev.id, ev]))
       const fresh = list.filter((ev) => !have.has(ev.id))
       await db.events.bulkAdd(fresh)
-      for (const { id, date } of pendingOmits(found!, have)) {
+      const omitted = pendingOmits(found!, have)
+      for (const { id, date } of omitted) {
         const ev = (await db.events.get(id))!
         await db.events.update(id, { overrides: { ...ev.overrides, [date]: { status: 'omitido' } } })
       }
-      return fresh
+      return { fresh, omitted }
     })
     setFound(null)
-    toast(added.length === 1 ? '1 evento añadido' : added.length ? `${added.length} eventos añadidos` : 'Agenda actualizada', added.length ? () =>
+    toast(added.length === 1 ? '1 evento añadido' : added.length ? `${added.length} eventos añadidos` : 'Agenda actualizada', () =>
       db.transaction('rw', db.events, async () => {
         // Lo que se editó después de importar se queda.
         for (const ev of added) if (JSON.stringify(await db.events.get(ev.id)) === JSON.stringify(ev)) await db.events.delete(ev.id)
-      }) : undefined)
+        for (const { id, date } of omitted) {
+          const ev = await db.events.get(id)
+          if (!ev || JSON.stringify(ev.overrides[date]) !== '{"status":"omitido"}') continue
+          await db.events.update(id, { overrides: Object.fromEntries(Object.entries(ev.overrides).filter(([d]) => d !== date)) })
+        }
+      }))
   }
   const repeated = found ? found.events.length - found.fresh.length : 0
 

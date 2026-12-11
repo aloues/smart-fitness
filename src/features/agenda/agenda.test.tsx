@@ -96,4 +96,6 @@ it('reimportar con un día movido omite el original en la serie que ya estaba', 
   const all = await db.events.toArray()
   expect(all).toHaveLength(2)
   expect(all.find((e) => e.title === 'Clase')!.overrides).toEqual({ '2030-01-14': { status: 'omitido' } })
+  await u.click(screen.getByRole('button', { name: 'Deshacer' }))
+  await vi.waitFor(async () => expect((await db.events.toArray()).map((e) => e.overrides)).toEqual([{}]))
 })
