@@ -37,7 +37,7 @@ it('el batido de ejemplo se guarda y luego se registra con un toque desde «+»,
 it('una favorita usa los valores corregidos, conserva lo desconocido y no se duplica por el nombre', async () => {
   await saveIdea()
   const id = (await db.foods.filter((f) => f.name === 'Leche light').first())!.id
-  await db.foods.update(id, { protein_g: 3, kcal: null })
+  await db.foods.update(id, { protein_g: 3, kcal: null, source: 'etiqueta' })
   const [fav] = await listFavorites()
   const milk = (await logFavorite(fav, new Date(2026, 11, 11, 8, 5))).find((i) => i.foodId === id)!
   expect(milk).toMatchObject({ mealType: 'desayuno', localDate: '2026-12-11', time: '08:05', kcal: null })

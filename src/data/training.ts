@@ -31,8 +31,8 @@ export const finishedSessions = () =>
 /** Series de la última sesión terminada en que se trabajó el ejercicio: si solo se calentó, no cuenta. */
 export async function lastSetsFor(exerciseId: string): Promise<WorkSet[] | null> {
   for (const s of await finishedSessions()) {
-    const sets = s.items.find((i) => i.exerciseId === exerciseId)?.workSets.filter((w) => w.completedAt)
-    if (sets?.some((w) => w.type !== 'calentamiento')) return sets
+    const item = s.items.find((i) => i.exerciseId === exerciseId && i.workSets.some((w) => w.completedAt && w.type !== 'calentamiento'))
+    if (item) return item.workSets.filter((w) => w.completedAt)
   }
   return null
 }

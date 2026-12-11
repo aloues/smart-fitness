@@ -64,7 +64,7 @@ export const saveIdea = () =>
   db.transaction('rw', db.foods, db.profile, async () => {
     const mine = await db.foods.toArray()
     const items = IDEA.items.map((i) => {
-      const own = mine.find((f) => f.id === i.foodId || (f.name === i.name && f.source === 'referencia'))
+      const own = mine.find((f) => f.id === i.foodId || f.name === i.name)
       // Id nuevo para lo que no es del catálogo: con uno fijo, otro teléfono pisaría al sincronizar los valores ya corregidos.
       return { ...i, foodId: own?.id ?? (i.foodId || crypto.randomUUID()), own }
     })

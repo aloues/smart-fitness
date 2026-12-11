@@ -25,6 +25,8 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 
 No necesita migración. La leche light del ejemplo usa valores genéricos (USDA, 1 % de grasa): hay que corregirlos con la etiqueta.
 
+Revisado por Codex en 2 rondas; los arreglos de la última no tuvieron otra revisión. Queda un caso raro, que ya existía en el plan de comidas: si un teléfono corrige la avena o el plátano del catálogo y otro los añade por primera vez sin conexión, al sincronizar pueden volver los valores genéricos. WebKit se cierra al azar en la máquina de desarrollo, también con la versión publicada; en CI pasa.
+
 **Google:** no está hecho ni el inicio de sesión con Google ni la conexión con Google Calendar. Los dos necesitan que el dueño cree un proyecto en Google Cloud. Hoy el calendario se pasa con archivos .ics. Antes de activar el inicio con Google hay que cambiar `delete_my_account()`, que exige haber entrado con contraseña en el último minuto.
 
 ### Publicado el 2026-12-11 (segunda tanda)

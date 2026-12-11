@@ -104,10 +104,11 @@ export const addProgram = (ids: string[]) =>
 
 /** Rutinas del programa que todavía no se repiten en la agenda. */
 export async function unscheduled() {
+  const today = localDate()
   const [mine, events] = await Promise.all([myProgram(), db.events.toArray()])
   return PROGRAM.flatMap((p) => {
     const r = mine.get(p.id)
-    return r && !events.some((e) => e.routineId === r.id && e.weekdays.length) ? { routine: r, weekday: p.weekday } : []
+    return r && !events.some((e) => e.routineId === r.id && e.weekdays.length && (!e.until || e.until >= today)) ? { routine: r, weekday: p.weekday } : []
   })
 }
 
