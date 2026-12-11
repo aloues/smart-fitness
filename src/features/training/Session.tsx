@@ -169,10 +169,10 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
     <>
       <section className="ejer" aria-label={item.name}>
         <div className="ejer-cab">
-          <Link to={`/entrenar/ejercicio/${item.exerciseId}`} aria-label={`Cómo se hace ${item.name}`}>
+          <Link to={`/entrenar/ejercicio/${item.exerciseId}`} aria-label={`Ver ficha de ${item.name}`}>
             <ExerciseThumb id={item.exerciseId} size={84} />
+            <h2 className="ancho">{item.name}</h2>
           </Link>
-          <h2 className="ancho">{item.name}</h2>
           <button className="icon-btn lleno" aria-label={`Opciones de ${item.name}`} aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <EllipsisVertical size={20} aria-hidden />
           </button>

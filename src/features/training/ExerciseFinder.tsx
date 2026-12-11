@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
-import { Link, useNavigationType } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Plus, Search } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
@@ -10,13 +10,13 @@ import { MUSCLES } from '../../data/exercises'
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 const EMPTY = { query: '', muscle: '', equipment: '', y: 0 }
-/** Lo buscado y la altura al abrir una ficha, para volver al mismo sitio con «atrás». */
-let left = EMPTY
+/** Lo buscado y la altura de cada visita a la biblioteca, para volver al mismo sitio con «atrás». */
+const visits = new Map<string, typeof EMPTY>()
 
 /** Buscador de ejercicios con dibujo. Con onPick elige; sin él, cada fila abre la ficha. */
 export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) => void; onCreate: (name: string) => void }) {
-  const back = useNavigationType() === 'POP' && !onPick
-  const [from] = useState(back ? left : EMPTY)
+  const { key } = useLocation()
+  const [from] = useState((!onPick && visits.get(key)) || EMPTY)
   const [query, setQuery] = useState(from.query)
   const [muscle, setMuscle] = useState(from.muscle)
   const [equipment, setEquipment] = useState(from.equipment)
@@ -27,6 +27,7 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
   }, [ready, from])
   if (!all) return <p className="muted">Cargando…</p>
 
+  const save = () => visits.set(key, { query, muscle, equipment, y: window.scrollY })
   const words = plain(query).split(/\s+/).filter(Boolean)
   const matches = all.filter((e) => {
     const text = plain(`${e.name} ${e.muscle} ${e.equipment}`)
@@ -92,7 +93,7 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
                         {row(e)}
                       </button>
                     ) : (
-                      <Link className="ej" to={`/entrenar/ejercicio/${e.id}`} onClick={() => (left = { query, muscle, equipment, y: window.scrollY })}>
+                      <Link className="ej" to={`/entrenar/ejercicio/${e.id}`} onClick={save}>
                         {row(e)}
                       </Link>
                     )}
@@ -106,7 +107,7 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
 
       <section className="card">
         <p>{matches.length ? '¿No está el que buscas?' : 'No hay ejercicios con esa búsqueda.'}</p>
-        <button className="btn" onClick={() => onCreate(query.trim())}>
+        <button className="btn" onClick={() => (save(), onCreate(query.trim()))}>
           <Plus size={18} aria-hidden /> {query.trim() && !matches.length ? `Crear «${query.trim()}»` : 'Crear ejercicio'}
         </button>
       </section>

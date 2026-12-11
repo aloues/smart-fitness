@@ -7,16 +7,19 @@ import { ExerciseFinder } from './ExerciseFinder'
 /** Buscar en la biblioteca o crear un ejercicio propio. */
 export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => void; onCancel: () => void }) {
   const [creating, setCreating] = useState<string | null>(null)
-  if (creating != null) return <NewExercise initialName={creating} onCreated={onPick} onCancel={() => setCreating(null)} />
   return (
     <>
-      <header className="page-head">
-        <h1>Elige un ejercicio</h1>
-        <button className="btn" onClick={onCancel}>
-          Volver
-        </button>
-      </header>
-      <ExerciseFinder onPick={onPick} onCreate={setCreating} />
+      {creating != null && <NewExercise initialName={creating} onCreated={onPick} onCancel={() => setCreating(null)} />}
+      {/* Sigue montado: al cancelar se vuelve a la misma búsqueda. */}
+      <div style={{ display: creating == null ? 'contents' : 'none' }}>
+        <header className="page-head">
+          <h1>Elige un ejercicio</h1>
+          <button className="btn" onClick={onCancel}>
+            Volver
+          </button>
+        </header>
+        <ExerciseFinder onPick={onPick} onCreate={setCreating} />
+      </div>
     </>
   )
 }

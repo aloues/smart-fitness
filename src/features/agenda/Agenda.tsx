@@ -149,7 +149,7 @@ function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) 
                   {todo && gym && done}
                   {todo && !ev.allDay && (
                     <button className="btn" onClick={() => postpone(o, 30)} aria-label={`Posponer ${ev.title} 30 minutos`}>
-                      30 min más tarde
+                      +30 min
                     </button>
                   )}
                   {todo && (

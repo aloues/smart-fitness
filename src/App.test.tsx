@@ -55,6 +55,6 @@ it('flujo: metas → crear alimento → registrar → Hoy muestra restante, y se
   expect(within(resumen).getByText('2,350')).toBeInTheDocument()
   expect(within(resumen).getByText('kcal te quedan')).toBeInTheDocument()
   // Carbs y grasas sin dato: se dice, no se cuenta como cero
-  expect(within(resumen).getAllByText(/sin meta/)).toHaveLength(2)
+  expect(within(resumen).getAllByText('sin dato')).toHaveLength(2)
   expect(within(resumen).getByText('1 registro no tiene carbohidratos, grasa: el total puede ser mayor.')).toBeInTheDocument()
 })

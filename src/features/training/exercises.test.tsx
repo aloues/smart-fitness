@@ -52,7 +52,26 @@ it('lo que no está se puede crear desde la búsqueda', async () => {
   render(<App />)
   await u.type(await screen.findByRole('searchbox', { name: 'Buscar ejercicio' }), 'Trineo')
   await u.click(screen.getByRole('button', { name: 'Crear «Trineo»' }))
+  await u.click(within(screen.getByRole('heading', { name: 'Nuevo ejercicio' }).closest('form')!).getByRole('button', { name: 'Volver' }))
+  expect(screen.getByRole('searchbox')).toHaveValue('Trineo') // cancelar no pierde lo buscado
+  await u.click(screen.getByRole('button', { name: 'Crear «Trineo»' }))
   await u.selectOptions(screen.getByLabelText('Músculo principal'), 'Cuádriceps')
   await u.click(screen.getByRole('button', { name: 'Guardar ejercicio' }))
   expect(await screen.findByRole('heading', { name: 'Trineo' })).toBeInTheDocument()
+  window.history.back()
+  expect(await screen.findByRole('searchbox')).toHaveValue('Trineo')
+})
+
+it('al editar una rutina, mover un ejercicio abierto no lo cierra y lo guardado no lleva datos del borrador', async () => {
+  const u = userEvent.setup()
+  const item = { sets: 3, repMin: 8, repMax: 12, restSec: 180, targetRir: 2 }
+  await db.routines.add({ id: 'r', name: 'Doble', updatedAt: '', items: [{ exerciseId: 'ex-sentadilla', ...item }, { exerciseId: 'ex-prensa', ...item }] })
+  window.location.hash = '#/entrenar/rutina/r'
+  render(<App />)
+  await u.click(await screen.findByText('Prensa de piernas'))
+  await u.click(screen.getByRole('button', { name: 'Subir Prensa de piernas' }))
+  expect(screen.getByText('Prensa de piernas').closest('details')).toHaveAttribute('open')
+  await u.click(screen.getByRole('button', { name: 'Guardar rutina' }))
+  await screen.findByRole('heading', { name: 'Entrenar' })
+  expect((await db.routines.get('r'))!.items).toEqual([{ exerciseId: 'ex-prensa', ...item }, { exerciseId: 'ex-sentadilla', ...item }])
 })

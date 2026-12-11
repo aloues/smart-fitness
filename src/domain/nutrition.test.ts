@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimateTdee, progress, recipePer100, ringParts, scale, sum } from './nutrition'
+import { estimateTdee, isUnknown, progress, recipePer100, ringParts, scale, sum } from './nutrition'
 
 const ficticio = { kcal: 100, protein_g: 10, carbs_g: 20, fat_g: null }
 
@@ -40,6 +40,12 @@ describe('motor nutricional', () => {
     const r = ringParts(sum([{ kcal: 1000, protein_g: 50, carbs_g: null, fat_g: null }]), 2000)
     expect(r.fill).toBe(0.5)
     expect(r.macros[0].len).toBeCloseTo(0.1)
+    expect(r.unknown.len).toBeCloseTo(0.4)
+    // Sin energía anotada, el aro no avanza hacia la meta aunque se conozca la proteína.
+    const sinKcal = sum([{ kcal: null, protein_g: 25, carbs_g: null, fat_g: null }])
+    expect(ringParts(sinKcal, 2000).fill).toBe(0)
+    expect(isUnknown(sinKcal.kcal)).toBe(true)
+    expect(isUnknown(sinKcal.protein_g)).toBe(false)
   })
 
   it('rechaza cantidades imposibles', () => {

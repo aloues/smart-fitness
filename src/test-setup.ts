@@ -9,6 +9,3 @@ afterEach(cleanup)
 // Las pruebas de flujo empiezan con el registro inicial omitido; onboarding.test.tsx lo limpia.
 localStorage.setItem('sf-onboarding', 'omitido')
 recordConsent(['terminos', 'privacidad'], 'prueba')
-
-// jsdom no trae matchMedia: ninguna preferencia del sistema está activa.
-window.matchMedia ??= ((query: string) => ({ matches: false, media: query })) as typeof window.matchMedia

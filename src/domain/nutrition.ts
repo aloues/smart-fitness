@@ -60,6 +60,9 @@ export function sum(items: Macros[]): Record<MacroKey, Total> {
   return out
 }
 
+/** Hay registros y ninguno trae el dato: no es cero, es desconocido. */
+export const isUnknown = (t: Total) => t.missing > 0 && t.value === 0
+
 /** Restante y exceso por separado; sin meta (null o 0) no hay progreso. */
 export function progress(target: number | null | undefined, consumed: number) {
   if (!target || target <= 0) return null
@@ -81,7 +84,8 @@ export function ringParts(t: Record<MacroKey, Total>, goalKcal?: number | null) 
   const keys = ['protein_g', 'carbs_g', 'fat_g'] as const
   const energy = keys.map((k) => t[k].value * PER_G[k])
   const sum = energy.reduce((a, e) => a + e, 0)
-  const eaten = t.kcal.value || sum
+  // Contra una meta solo cuenta la energía anotada: deducirla de los macros diría algo distinto que el número.
+  const eaten = t.kcal.value || (goalKcal ? 0 : sum)
   const all = keys.some((k) => t[k].missing) ? Math.max(sum, eaten) : sum
   const fill = eaten > 0 ? (goalKcal && goalKcal > 0 ? Math.min(1, eaten / goalKcal) : 1) : 0
   let at = 0
@@ -90,7 +94,7 @@ export function ringParts(t: Record<MacroKey, Total>, goalKcal?: number | null) 
     at += part.len
     return part
   })
-  return { fill, macros }
+  return { fill, macros, unknown: { at, len: Math.max(0, fill - at) } }
 }
 
 /**

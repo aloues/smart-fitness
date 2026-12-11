@@ -287,7 +287,8 @@ details.dia { display: block; padding-block: 10px; }
 .prog i::after { content: ''; display: block; height: 100%; background: var(--vivo); transform-origin: left; transform: scaleX(var(--v)); transition: transform .4s var(--out); }
 .prog [aria-current] i { outline: 2px solid var(--fg); outline-offset: 3px; }
 .ejer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.ejer-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.ejer-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.ejer-cab > a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; text-decoration: none; border-radius: 16px; }
 .ejer h2 { font-size: clamp(1.35rem, 6.4vw, 1.8rem); line-height: 1.04; }
 .carga { position: relative; height: 104px; display: flex; align-items: center; gap: 4px; padding-left: 82px; overflow: hidden; }
 .carga::before { content: ''; position: absolute; left: 0; right: 12%; height: 12px; background: linear-gradient(var(--acero), var(--acero2)); border-radius: 0 6px 6px 0; }
@@ -504,5 +505,8 @@ details.dia { display: block; padding-block: 10px; }
   .en-plato .paso button, .en-plato .icon-btn { width: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .mov.anda > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mov.anda .dib { grid-area: auto; }
+  .mov .icon-btn { display: none; }
   *, *::before, *::after, ::backdrop { animation: none !important; transition-duration: .01ms !important; }
 }

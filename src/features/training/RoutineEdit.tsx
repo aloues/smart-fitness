@@ -25,7 +25,8 @@ export function RoutineEdit() {
   const isNew = id === 'nueva'
   const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [items, setItems] = useState<RoutineItem[]>([])
+  // `k` solo existe en el borrador: identifica la fila aunque se mueva o el ejercicio se repita.
+  const [items, setItems] = useState<(RoutineItem & { k: string })[]>([])
   const [picking, setPicking] = useState(false)
   const [loaded, setLoaded] = useState(isNew)
   const names = useLiveQuery(() => db.exercises.toArray().then((all) => new Map(all.map((e) => [e.id, e.name]))), [])
@@ -35,7 +36,7 @@ export function RoutineEdit() {
     db.routines.get(id!).then((r) => {
       if (r) {
         setName(r.name)
-        setItems(r.items)
+        setItems(r.items.map((it) => ({ ...it, k: crypto.randomUUID() })))
       }
       setLoaded(true)
     })
@@ -48,9 +49,11 @@ export function RoutineEdit() {
   const errors = items.some((it) => it.sets < 1 || it.repMin < 1 || it.repMax < it.repMin)
   const valid = name.trim() && items.length > 0 && !errors
 
+  const plain = () => items.map(({ k: _k, ...it }) => it)
+
   async function save() {
     if (!valid) return
-    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items, updatedAt: new Date().toISOString() })
+    await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items: plain(), updatedAt: new Date().toISOString() })
     navigate('/entrenar')
   }
 
@@ -58,7 +61,7 @@ export function RoutineEdit() {
   async function duplicate() {
     if (!valid) return
     const copy = crypto.randomUUID()
-    await db.routines.put({ id: copy, name: `${name.trim()} (copia)`, items, updatedAt: new Date().toISOString() })
+    await db.routines.put({ id: copy, name: `${name.trim()} (copia)`, items: plain(), updatedAt: new Date().toISOString() })
     toast(`Creada: ${name.trim()} (copia)`)
     navigate('/entrenar')
   }
@@ -76,7 +79,7 @@ export function RoutineEdit() {
       <ExercisePicker
         onCancel={() => setPicking(false)}
         onPick={async (e) => {
-          setItems([...items, { exerciseId: e.id, ...(await defaultItem()) }])
+          setItems([...items, { exerciseId: e.id, ...(await defaultItem()), k: crypto.randomUUID() }])
           setPicking(false)
         }}
       />
@@ -100,7 +103,7 @@ export function RoutineEdit() {
         const bad = it.sets < 1 || it.repMin < 1 || it.repMax < it.repMin
         return (
           // Cerrado se lee la rutina completa de un vistazo; se abre solo lo que se quiere ajustar.
-          <details key={`${it.exerciseId}-${i}`} className={`card plegable${linked ? ' unida' : ''}`}>
+          <details key={it.k} className={`card plegable${linked ? ' unida' : ''}`}>
             <summary>
               <ExerciseThumb id={it.exerciseId} />
               <span>

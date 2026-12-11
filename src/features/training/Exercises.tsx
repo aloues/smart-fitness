@@ -18,16 +18,19 @@ const kg = (n: number | null) => (n == null ? '—' : `${(Math.round(n * 10) / 1
 export function ExerciseLibrary() {
   const navigate = useNavigate()
   const [creating, setCreating] = useState<string | null>(null)
-  if (creating != null) return <NewExercise initialName={creating} onCreated={(e) => navigate(`/entrenar/ejercicio/${e.id}`)} onCancel={() => setCreating(null)} />
   return (
     <>
-      <header className="page-head">
-        <h1>Ejercicios</h1>
-        <Link className="btn" to="/entrenar">
-          Volver
-        </Link>
-      </header>
-      <ExerciseFinder onCreate={setCreating} />
+      {creating != null && <NewExercise initialName={creating} onCreated={(e) => navigate(`/entrenar/ejercicio/${e.id}`)} onCancel={() => setCreating(null)} />}
+      {/* Sigue montado: al cancelar se vuelve a la misma búsqueda. */}
+      <div style={{ display: creating == null ? 'contents' : 'none' }}>
+        <header className="page-head">
+          <h1>Ejercicios</h1>
+          <Link className="btn" to="/entrenar">
+            Volver
+          </Link>
+        </header>
+        <ExerciseFinder onCreate={setCreating} />
+      </div>
     </>
   )
 }

@@ -1,19 +1,21 @@
 import type { CSSProperties } from 'react'
 import type { Goal } from '../data/db'
-import { progress, ringParts, type MacroKey, type Total } from '../domain/nutrition'
+import { isUnknown, progress, ringParts, type MacroKey, type Total } from '../domain/nutrition'
 import { fmt, MACRO_UI, Ring } from './Plate'
 
 /** El plato del día: el aro se llena con lo comido, repartido por macro, y el hueco es lo que queda hasta la meta. */
 export function DayPlate({ totals, goal }: { totals: Record<MacroKey, Total>; goal: Goal | undefined }) {
   const eaten = totals.kcal.value
+  const unknown = isUnknown(totals.kcal)
+  const some = totals.kcal.missing > 0 // falta alguno: lo comido es un mínimo y lo que queda, un máximo
   const kcal = progress(goal?.kcal, eaten)
   return (
     <div className="dia-plato">
       <div className="aro">
         <Ring parts={ringParts(totals, goal?.kcal)} />
         <p>
-          <b className="ancho">{fmt(kcal ? kcal.excess || kcal.remaining : eaten)}</b>
-          {kcal ? (kcal.excess ? 'kcal de más' : 'kcal te quedan') : 'kcal comidas'}
+          <b className="ancho">{unknown ? '?' : fmt(kcal ? kcal.excess || kcal.remaining : eaten)}</b>
+          {unknown ? 'kcal sin dato' : kcal ? (kcal.excess ? 'kcal de más' : some ? 'kcal como mucho' : 'kcal te quedan') : 'kcal comidas'}
         </p>
       </div>
       <div className="macros">
@@ -25,7 +27,9 @@ export function DayPlate({ totals, goal }: { totals: Record<MacroKey, Total>; go
               <p>
                 <span className="cap">{key === 'carbs_g' ? 'carbos' : name}</span>
                 <span className="small">
-                  {p?.excess ? (
+                  {isUnknown(totals[key]) ? (
+                    'sin dato'
+                  ) : p?.excess ? (
                     <b>{fmt(p.excess)} g de más</b>
                   ) : (
                     <>
@@ -41,9 +45,9 @@ export function DayPlate({ totals, goal }: { totals: Record<MacroKey, Total>; go
           )
         })}
       </div>
-      {kcal && (
+      {kcal && !unknown && (
         <p className="muted">
-          Comiste <b>{fmt(eaten)}</b> de {fmt(goal!.kcal!)} kcal
+          Comiste {some && 'al menos '}<b>{fmt(eaten)}</b> de {fmt(goal!.kcal!)} kcal
         </p>
       )}
     </div>

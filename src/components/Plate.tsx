@@ -18,9 +18,9 @@ export function Ring({ parts }: { parts: ReturnType<typeof ringParts> }) {
   return (
     <svg viewBox="0 0 100 100" aria-hidden>
       <circle cx="50" cy="50" r={R} className="fondo" />
-      {parts.fill > 0 && <circle {...arc(0, parts.fill)} className="sin-dato" />}
-      {/* Cada tramo deja ver una rendija del siguiente para que se distingan sin depender del color. */}
-      {parts.macros.map(({ key, at, len }) => len > 0 && <circle key={key} {...arc(at, Math.max(0.006, len - 0.01))} stroke={MACRO_UI.find((m) => m.key === key)!.color} />)}
+      {parts.unknown.len > 0.001 && <circle {...arc(parts.unknown.at, parts.unknown.len)} className="sin-dato" />}
+      {/* Una rendija separa los tramos para que se distingan sin depender del color. */}
+      {parts.macros.map(({ key, at, len }) => len > 0 && <circle key={key} {...arc(at, len > 0.02 ? len - 0.01 : len)} stroke={MACRO_UI.find((m) => m.key === key)!.color} />)}
     </svg>
   )
 }
