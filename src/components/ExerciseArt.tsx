@@ -28,13 +28,15 @@ export function ExerciseMove({ id, name }: { id: string; name: string }) {
         <i className="dib" style={mask(image)} />
         <i className="dib fin" style={mask(image)} />
       </div>
-      {!still && (
-        <button className="icon-btn lleno" aria-label={play ? 'Ver las dos posiciones quietas' : 'Ver el movimiento'} onClick={() => setPlay(!play)}>
-          {play ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
-        </button>
-      )}
-      <figcaption className="muted small">
-        Dibujo de Everkinetic y Bryl Lim, adaptado. <a href="licencias/ejercicios.txt">CC BY-SA 4.0</a>
+      <figcaption>
+        <span className="muted">
+          Dibujo de Everkinetic y Bryl Lim, adaptado. <a href="licencias/ejercicios.txt">CC BY-SA 4.0</a>
+        </span>
+        {!still && (
+          <button className="icon-btn lleno" aria-label={play ? 'Ver las dos posiciones quietas' : 'Ver el movimiento'} onClick={() => setPlay(!play)}>
+            {play ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
+          </button>
+        )}
       </figcaption>
     </figure>
   )

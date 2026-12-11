@@ -361,10 +361,10 @@ details.dia { display: block; padding-block: 10px; }
 .dib.fin { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
 .mini-ej { flex: none; width: var(--s); height: var(--s); padding: 3px; border-radius: 16px; background: var(--sup2); display: grid; place-items: center; overflow: hidden; }
 .mini-ej svg { color: var(--muted); }
-.mov { position: relative; background: var(--card); border-radius: var(--radius); padding: 14px; }
+.mov { background: var(--card); border-radius: var(--radius); padding: 14px; }
 .mov > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; min-height: min(78vw, 320px); }
-.mov .icon-btn { position: absolute; right: 12px; top: 12px; }
-.mov figcaption { margin-top: 8px; text-align: center; font-size: .78rem; }
+.mov figcaption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; margin-top: 6px; padding-left: 4px; font-size: .78rem; }
+.mov a { white-space: nowrap; text-decoration-thickness: 1px; }
 .mov.anda > div { grid-template-columns: min(78vw, 320px); justify-content: center; }
 .mov.anda .dib { grid-area: 1 / 1; animation: ida 2.8s var(--out) infinite alternate; }
 .mov.anda .fin { animation-name: vuelta; }
@@ -395,6 +395,7 @@ details.dia { display: block; padding-block: 10px; }
 
 /* Rutinas */
 .tira { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.tira .mini-ej { flex: 0 1 var(--s); min-width: 0; height: auto; aspect-ratio: 1; }
 .rutina > p { grid-column: 1 / -1; color: var(--muted); }
 .plegable { display: block; padding: 0; }
 .plegable > summary { padding: 10px 16px 10px 12px; gap: 14px; min-height: 78px; }
@@ -491,6 +492,11 @@ details.dia { display: block; padding-block: 10px; }
   .rir span { flex-basis: 100%; }
   .rir button { flex: 1; }
   .row-actions.wrap .btn { padding-inline: 11px; }
+  .card { padding: 14px; }
+  .ejs.plana { margin: 0 -14px -14px; }
+  .event-fila { grid-template-columns: 42px minmax(0, 1fr) auto 36px; gap: 8px; }
+  .event-fila .btn { padding-inline: 10px; }
+  .event-fila strong { overflow-wrap: break-word; font-size: .95rem; }
   .tabs a { font-size: .66rem; letter-spacing: -.02em; }
   .eje > li { grid-template-columns: 38px 60px minmax(0, 1fr); column-gap: 6px; }
   .eje > li:not(:last-child)::before { left: 73px; }
