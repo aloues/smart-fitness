@@ -3,9 +3,9 @@
  * Lo completa el dueño con datos reales; mientras falte algo, la CI no deja publicar.
  */
 export const RESPONSABLE = {
-  nombre: 'POR COMPLETAR',
-  domicilio: 'POR COMPLETAR',
-  correo: 'POR COMPLETAR',
+  nombre: 'Fabrizio Paico',
+  domicilio: 'Vargas Prada 143',
+  correo: 'smartfitness.admin.pe@gmail.com',
   /** Código del Registro Nacional de Protección de Datos Personales, cuando se inscriba. */
   bancoDeDatos: null as string | null,
 }
