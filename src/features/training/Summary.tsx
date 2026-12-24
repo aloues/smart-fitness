@@ -35,7 +35,8 @@ export function Summary() {
   const records = sessionRecords(s.items, before.flatMap((b) => b.items))
   const moved = movedKg(s.items)
   const kilos = moved == null ? '—' : fmt(moved)
-  const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null
+  // Cerrada después con la hora de su única serie, no se sabe cuánto duró.
+  const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) || null : null
   return (
     <>
       <header className="page-head">

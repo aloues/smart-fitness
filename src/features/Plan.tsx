@@ -7,6 +7,7 @@ import { setPrefs } from '../data/training'
 import { toast } from '../components/Toast'
 import { MacroLine } from '../components/Plate'
 import { AISLES, amount, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
+import { mealByHour } from '../domain/day'
 import { planMeal, shopping, totals, type PlanItem } from '../domain/plan'
 import { weekStart } from '../domain/progress'
 import { localDate, longDate, shiftDate } from '../lib/dates'
@@ -132,7 +133,7 @@ export function Plan() {
             const same = mine.length > 0 && mine.length === m.plan?.items.length && m.plan.items.every((p) => mine.some((i) => i.foodId === p.food.id))
             return (
             <section key={m.id} className="card" aria-label={m.label}>
-              <div className="list-row">
+              <div className="plan-cab">
                 <h2>{m.label}</h2>
                 {m.plan && <span className="muted num">{fmt(m.plan.t.kcal)} kcal</span>}
               </div>
@@ -140,7 +141,7 @@ export function Plan() {
                 <NoOption />
               ) : (
                 <>
-                  <ul className="list">
+                  <ul className="list densa">
                     {m.plan.items.map(({ food, grams }) => (
                       <li key={food.id} className="list-row">
                         <span>{food.name}</span>
@@ -164,7 +165,7 @@ export function Plan() {
                       </button>
                     )}
                     {!same && (
-                      <button className="btn primary" onClick={() => log(m.id, m.plan!.items)} aria-label={`${mine.length ? 'Cambiar' : 'Registrar'} ${m.label.toLowerCase()}`}>
+                      <button className={`btn${m.id === mealByHour(new Date().getHours()) ? ' primary' : ''}`} onClick={() => log(m.id, m.plan!.items)} aria-label={`${mine.length ? 'Cambiar' : 'Registrar'} ${m.label.toLowerCase()}`}>
                         {mine.length ? 'Cambiar por esta' : 'Registrar'}
                       </button>
                     )}

@@ -109,7 +109,7 @@ export function Today() {
         </section>
       )}
 
-      <DayLine date={date} line={plan.line} canStart={!plan.active && date === today} idea={item && { missing, item }} />
+      <DayLine date={date} line={plan.line} canStart={!plan.active && date === today && next?.occ.ev.type !== 'gym'} idea={item && { missing, item }} />
     </>
   )
 }

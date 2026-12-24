@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+const two = (n: number) => String(n).padStart(2, '0')
+export const clock = (sec: number) => (sec < 3600 ? `${Math.floor(sec / 60)}:${two(sec % 60)}` : `${Math.floor(sec / 3600)}:${two(Math.floor(sec / 60) % 60)}:${two(sec % 60)}`)
 
 /** Reloj solo para mostrar (los cálculos usan marcas de tiempo). 250 ms para no verse desfasado. */
 export function useNow(active: boolean, every = 250) {

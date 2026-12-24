@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Link2, Link2Off, Plus, Trash2 } from 'lucide-react'
 import { db, type RoutineItem } from '../../data/db'
 import { ExerciseThumb } from '../../components/ExerciseArt'
+import { Back } from '../../components/Back'
 import { toast } from '../../components/Toast'
 import { defaultItem } from '../../data/training'
 import { toggleGroup } from '../../domain/training'
@@ -29,6 +30,7 @@ export function RoutineEdit() {
   // `k` solo existe en el borrador: identifica la fila aunque se mueva o el ejercicio se repita.
   const [items, setItems] = useState<(RoutineItem & { k: string })[]>([])
   const [picking, setPicking] = useState(false)
+  const [saved, setSaved] = useState('["",[]]')
   const [loaded, setLoaded] = useState(isNew)
   const [program, setProgram] = useState<string>()
   const names = useLiveQuery(() => db.exercises.toArray().then((all) => new Map(all.map((e) => [e.id, e.name]))), [])
@@ -40,6 +42,7 @@ export function RoutineEdit() {
         setName(r.name)
         setProgram(r.program)
         setItems(r.items.map((it) => ({ ...it, k: crypto.randomUUID() })))
+        setSaved(JSON.stringify([r.name, r.items]))
       }
       setLoaded(true)
     })
@@ -96,6 +99,7 @@ export function RoutineEdit() {
 
   return (
     <>
+      <Back unsaved={JSON.stringify([name, plain()]) !== saved} />
       <header className="page-head">
         <h1>{isNew ? 'Nueva rutina' : 'Editar rutina'}</h1>
       </header>

@@ -138,7 +138,7 @@ export function Training() {
           Entreno libre
         </button>
         <button className="btn" onClick={() => setPast(true)} disabled={!!active}>
-          Anotar uno pasado
+          Entreno pasado
         </button>
       </div>
       {(past || params.has('anotar')) && !active && <LogPast routines={next ? [next, ...others] : []} routineId={params.get('anotar') ?? undefined} date={params.get('fecha') ?? undefined} at={params.get('hora') ?? undefined} onClose={closePast} />}
@@ -167,7 +167,7 @@ export function Training() {
             {done.slice(0, 10).map((s) => {
               const sets = s.items.flatMap((i) => i.workSets)
               const n = sets.filter((w) => w.completedAt && w.type !== 'calentamiento').length
-              const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null
+              const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) || null : null
               return (
                 <li key={s.id}>
                   <Swipe onDelete={() => removeSession(s)}>
@@ -176,7 +176,7 @@ export function Training() {
                       <b>{s.name}</b> <span className="muted small">{longDate(s.localDate)}</span>
                       <br />
                       <span className="muted small">
-                        {min ?? '—'} min, {n} series{movedKg(s.items) != null && `, ${fmt(movedKg(s.items)!)} kg`}
+                        {min && `${min} min, `}{n === 1 ? '1 serie' : `${n} series`}{movedKg(s.items) != null && `, ${fmt(movedKg(s.items)!)} kg`}
                       </span>
                     </span>
                     <ChevronRight size={18} aria-hidden />

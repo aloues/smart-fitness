@@ -14,6 +14,7 @@ import { RoutineEdit } from './features/training/RoutineEdit'
 import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
 import { Agenda } from './features/agenda/Agenda'
 import { EventForm } from './features/agenda/EventForm'
+import { Back, TABS } from './components/Back'
 import { Dock } from './components/Dock'
 import { Guard, Splash } from './components/Guard'
 import { Toast } from './components/Toast'
@@ -34,7 +35,8 @@ const AUTH_SKIP = 'sf-auth'
 
 // Pantallas de una sola tarea: ocupan todo, sin pestañas.
 const FOCUS = ['/nutricion/agregar', '/entrenar/sesion']
-const TABS = ['/', '/nutricion', '/entrenar', '/agenda', '/progreso']
+// Preguntas y formularios: traen su propia salida.
+const OWN_BACK = /^\/(bienvenida|agenda\/evento\/|entrenar\/rutina\/)/
 
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
@@ -131,6 +133,7 @@ function Screens() {
     <div className={focus ? 'shell foco' : 'shell'}>
       <main ref={page}>
         {/* Por pantalla: si una falla, las pestañas siguen sirviendo para salir. */}
+        {!focus && !TABS.includes(pathname) && !OWN_BACK.test(pathname) && <Back />}
         <Guard key={pathname}>
         <Routes>
           <Route path="/" element={<Today />} />
