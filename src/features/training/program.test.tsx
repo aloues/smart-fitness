@@ -47,7 +47,7 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
   await u.click(screen.getByRole('button', { name: 'Iniciar Pechito' }))
   expect(await screen.findByLabelText('Peso serie 1 (kg)')).toHaveValue('45')
   const s = (await db.sessions.toArray())[0]
-  expect(s.items.slice(0, 4).map((i) => [i.workSets[0].weightKg, i.workSets[0].reps])).toEqual([[45, 10], [20, 10], [12, 10], [null, null]])
+  expect(s.items.slice(0, 4).map((i) => [i.workSets[0].weightKg, i.workSets[0].reps])).toEqual([[45, 10], [20, 10], [12, 10], [null, PROGRAM[0].items[3].repMax]])
 })
 
 it('el peso inicial solo vale la primera vez', async () => {

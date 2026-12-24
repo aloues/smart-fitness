@@ -30,7 +30,18 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Saltos al tocar.** En WebKit las filas de ejercicios crecían al llegar a ellas y lo de abajo se movía bajo el dedo (la casilla de la agenda no se marcaba). `content-visibility` queda solo en la biblioteca.
 - **Revisión de Codex (1 ronda):** 10 hallazgos, 8 corregidos. No se cambió: una sesión revocada desde otro aparato muestra los datos locales hasta que Supabase responde (precio de abrir sin señal; luego se bloquea), y borrar series del mismo entreno desde dos pestañas a la vez puede quitar otra.
 
-171 pruebas unitarias y 36 en Chromium y WebKit. No necesita migración. **Sin probar:** iPhone real y la precisión de la IA con fotos reales. **Sin construir:** avisos con la app cerrada.
+- **Avisos con la app cerrada**: fin del descanso, agenda 15 min antes, comidas sin anotar y entreno olvidado. El teléfono sube los próximos 7 días; la base mira cada 10 s y la función `send-push` espera a la hora exacta. Medido con un aviso real a Chrome: entre 0,3 y 1,3 s de retraso. Sin internet no llegan; dentro de la app sigue sonando.
+- **Google Calendar**: la agenda se copia a un calendario aparte, solo de ida y al pulsar el botón. Solo para quien entra con Google.
+- **Preferencias que no se guardaban**: «Sonido al terminar el descanso», «Descanso entre series» y el descanso de cada ejercicio volvían solos al valor anterior. También pasa en la versión publicada.
+- **Codex, 1 ronda sobre avisos y calendario:** 10 hallazgos, los 10 corregidos (entre ellos: el calendario borraba citas puestas a mano). Los arreglos no tuvieron otra revisión.
+- **Primera vez con un ejercicio**: se proponen las repeticiones de la rutina; antes el ✓ no respondía hasta escribirlas.
+- **Pruebas nuevas**: `e2e/dia.spec.ts` (un día entero con reloj simulado), `scripts/rls.mjs` (76 comprobaciones sobre la base) y avisos y calendario en `scripts/nube.mjs`.
+
+La privacidad pasa a la versión 2026-12-24: la app vuelve a pedir la aceptación.
+
+**Para publicar, en este orden:** 1) `node scripts/vapid.mjs` y pegar el secreto `VAPID_KEYS`; 2) desplegar `send-push` con `verify_jwt = false`; 3) migración `20261224000000_push.sql`; 4) desplegar `analyze-meal`; 5) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created`; 6) unir a `main`.
+
+**Sin probar:** iPhone real, los avisos en la base real y en Apple, Google Calendar real y la precisión de la IA con fotos reales.
 
 ### Publicado el 2026-12-11 (PR #9)
 
@@ -201,7 +212,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-0. Publicar `s13`, desplegar `analyze-meal` y medir la IA con 5 a 10 platos pesados en balanza.
+0. Publicar `s13` con los pasos de arriba y medir la IA con 5 a 10 platos pesados en balanza.
 1. El dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
 2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase. Google Calendar queda para después.
 3. Avisos con la app cerrada, si el dueño aprueba la tabla, la función y las claves.

@@ -90,6 +90,9 @@ function Privacidad() {
           <b>Eventos de tu agenda:</b> para organizar tu día.
         </li>
         <li>
+          <b>Dirección de avisos de tu teléfono y tus próximos avisos</b> (hora y título), solo si los activas: para avisarte con la app cerrada.
+        </li>
+        <li>
           <b>Fotos o textos que mandas a la inteligencia artificial</b>, solo si das un permiso aparte: para reconocer alimentos o leer una etiqueta.
         </li>
         <li>
@@ -115,7 +118,10 @@ function Privacidad() {
           para mejorar sus productos y personas de Google pueden revisarlo. No incluyas personas, documentos, direcciones ni datos de salud.
         </li>
         <li>
-          <b>Google LLC</b>, además, si eliges entrar con Google: se entera de que usas la app.
+          <b>Google LLC</b>, además, si eliges entrar con Google: se entera de que usas la app. Y si pulsas «Enviar a Google Calendar»: recibe el título y el horario de tu agenda en un calendario aparte. La app no lee tus otros calendarios ni usa ese permiso para nada más.
+        </li>
+        <li>
+          <b>Apple, Google, Mozilla o Microsoft</b>, según tu teléfono, si activas los avisos: entregan el aviso, que va cifrado hasta tu teléfono.
         </li>
         <li>
           <b>Open Food Facts</b> (Francia) recibe el número del código de barras cuando buscas un producto.

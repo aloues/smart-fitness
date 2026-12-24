@@ -10,6 +10,7 @@ import { localDate, longDate, shiftDate, shiftMonth } from '../../lib/dates'
 import { download } from '../../lib/download'
 import { toIcs } from '../../lib/ics'
 import { ImportIcs } from './ImportIcs'
+import { GoogleCalendar } from './GoogleCalendar'
 import { EVENT_TYPES } from './types'
 
 const LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -81,6 +82,7 @@ export function Agenda() {
 
       {data && <SlotFinder key={date} date={date} list={data.day} />}
 
+      <GoogleCalendar />
       <ExportIcs />
       <ImportIcs />
     </>

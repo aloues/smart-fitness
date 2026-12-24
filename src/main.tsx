@@ -4,6 +4,8 @@ import './index.css'
 import App from './App.tsx'
 import { Guard } from './components/Guard'
 import { applyTheme } from './lib/theme'
+import { startGcal } from './data/gcal'
+import { startPush } from './data/push'
 import { deadLink, startSync } from './data/sync'
 
 // GitHub Pages no deja prohibir marcos por cabecera: dentro de otra página, la app no se muestra (evita toques engañados).
@@ -11,6 +13,8 @@ if (window.top !== window.self) throw new Error('Smart Fitness no se abre dentro
 
 applyTheme()
 startSync()
+startPush()
+startGcal()
 if (deadLink) alert(deadLink)
 
 createRoot(document.getElementById('root')!).render(

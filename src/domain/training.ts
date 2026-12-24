@@ -137,10 +137,10 @@ export function repRecords(sets: WorkSet[]) {
   return [...best].sort((a, b) => a[0] - b[0])
 }
 
-/** Marca la serie `i` como hecha; las siguientes vacías copian su peso y repeticiones (marcar = 1 toque). */
+/** Marca la serie `i` como hecha; las siguientes que aún no tienen peso copian su peso y repeticiones (marcar = 1 toque). Sin peso (dominadas), conservan sus repeticiones. */
 export const completeSet = (sets: WorkSet[], i: number, p: Partial<WorkSet>, at: string) => {
   const done = { ...sets[i], ...p, completedAt: at }
-  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && x.weightKg == null && x.reps == null ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
+  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && x.weightKg == null && (x.reps == null || done.weightKg != null) ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
 }
 
 /** Ejercicios cuyo máximo estimado superó todo lo anterior. La primera vez no cuenta: no hay con qué comparar. */

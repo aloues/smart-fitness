@@ -87,7 +87,12 @@ test('entreno completo: la imagen para compartir se crea y se guarda, y el tema 
   await page.goBack()
   await expect(page.getByPlaceholder('Buscar ejercicio')).toBeVisible()
 
+  // Las preferencias se quedan como se dejan
   await page.goto('./#/ajustes')
+  await page.getByLabel('Sonido al terminar el descanso').click()
+  await expect(page.getByLabel('Sonido al terminar el descanso')).not.toBeChecked()
+  await page.getByLabel('Descanso entre series').selectOption('90')
+  await expect(page.getByLabel('Descanso entre series')).toHaveValue('90')
   const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
   await page.getByRole('button', { name: 'Oscuro' }).click()
   await expect.poll(bg).toBe('rgb(0, 0, 0)')

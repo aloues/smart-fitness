@@ -347,7 +347,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
         <NoteField id={item.exerciseId} />
         <label className="field" style={{ marginTop: 12 }}>
           Descanso de este ejercicio
-          <select value={item.restSec} onChange={(e) => void patch((it) => ({ ...it, restSec: Number(e.target.value) }))}>
+          <select value={item.restSec} onChange={({ target: { value } }) => void patch((it) => ({ ...it, restSec: Number(value) }))}>
             {[...new Set([...REST_PRESETS, item.restSec])].sort((a, b) => a - b).map((sec) => (
               <option key={sec} value={sec}>
                 {clock(sec)} min

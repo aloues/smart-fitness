@@ -46,6 +46,8 @@ type Tbl = (typeof SYNCED)[number]
 type Row = { tbl: Tbl; id: string; data: unknown; updated_at?: string }
 
 export const OWNER = 'sf-owner'
+/** Cuenta que encendió los avisos en este teléfono (data/push). */
+export const PUSH = 'sf-push'
 const LINKED = 'sf-linked' // la primera vinculación terminó para esta cuenta
 const FULL = 'sf-full-pull' // última relectura completa
 const pullKey = (uid: string) => `sf-pull-${uid}`
@@ -338,9 +340,11 @@ export async function exportMine() {
 
 /** Borra la base local y la bandeja; la app se recarga vacía (con la biblioteca base). */
 export async function wipeLocal() {
+  // Los avisos de quien se va no deben llegar a este teléfono: sin esta dirección, el servidor la descarta solo.
+  await navigator.serviceWorker?.getRegistration().then((r) => r?.pushManager?.getSubscription()).then((s) => s?.unsubscribe()).catch(() => undefined)
   await db.delete() // el dueño se suelta solo cuando ya no quedan datos
   // Las aceptaciones son de la persona que se va: la siguiente da las suyas y empieza por la bienvenida.
-  for (const k of Object.keys(localStorage)) if ([LEGACY_OUTBOX, LINKED, FULL, OWNER, CONSENTS, 'sf-ai-consent', 'sf-auth', 'sf-onboarding'].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
+  for (const k of Object.keys(localStorage)) if ([LEGACY_OUTBOX, LINKED, FULL, OWNER, PUSH, CONSENTS, 'sf-ai-consent', 'sf-auth', 'sf-onboarding'].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
   location.reload()
 }
 

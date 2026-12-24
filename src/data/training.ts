@@ -11,7 +11,10 @@ export async function defaultItem() {
   return { ...DEFAULT_ITEM, ...(p?.restSec && { restSec: p.restSec }) }
 }
 
-/** Cambia una preferencia sin perder las demás, ni lo que otra pestaña acabe de guardar. */
+/**
+ * Cambia una preferencia sin perder las demás, ni lo que otra pestaña acabe de guardar.
+ * `fn` corre más tarde: lo que venga de una casilla o lista se lee antes, porque React ya la habrá devuelto a su valor anterior.
+ */
 export const setPrefs = (fn: (p: Partial<Prefs>) => Partial<Prefs>) =>
   db.transaction('rw', db.profile, async () => {
     const p = (await prefs.get('prefs')) ?? {}
@@ -43,7 +46,8 @@ export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exercis
   const last = (await lastSetsFor(ex.id, done))?.filter((w) => w.type !== 'calentamiento') ?? []
   const workSets: WorkSet[] = Array.from({ length: plan.sets }, (_, i) => {
     const prev = last[i] ?? last.at(-1)
-    const start = prev ?? { weightKg: startKg, reps: startKg == null ? null : plan.repMax }
+    // La primera vez se proponen las repeticiones de la rutina, para marcar con un toque; el peso no se inventa.
+    const start = prev ?? { weightKg: startKg, reps: plan.repMax }
     return { type: 'efectiva', weightKg: start.weightKg, reps: start.reps, rir: null, completedAt: null }
   })
   return { ...rest, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, perSide: ex.perSide, assist: ex.assist, workSets }
