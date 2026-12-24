@@ -1,4 +1,4 @@
--- SIN APLICAR todavía. Avisos con la app cerrada.
+-- Aplicada al proyecto smart-fitness el 2026-12-24 con el MCP de Supabase. Avisos con la app cerrada.
 -- El teléfono calcula sus próximos avisos y los deja aquí; cada 10 s la base mira si toca alguno y llama a la función send-push,
 -- que lo toma hasta 20 s antes, espera a la hora exacta y lo envía.
 create extension if not exists pg_cron;

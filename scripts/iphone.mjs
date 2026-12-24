@@ -1,0 +1,167 @@
+// Recorre la app en Safari de verdad dentro del simulador de iPhone de Apple. Solo corre en macOS (ver .github/workflows/iphone.yml).
+// Habla con safaridriver por WebDriver, sin dependencias. Las capturas son de la pantalla completa del teléfono.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+
+const [, , udid, site = 'http://localhost:4174/'] = process.argv
+const out = 'iphone-shots/'
+mkdirSync(out, { recursive: true })
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8' })
+
+let base = 'http://localhost:4444'
+async function wd(method, path, body) {
+  const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(180_000) })
+  const { value } = await r.json()
+  if (!r.ok) throw new Error(`${path}: ${value?.error} ${value?.message}`)
+  return value
+}
+const { sessionId, capabilities } = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } } })
+base += `/session/${sessionId}`
+console.log('Safari', capabilities.browserVersion, 'en iOS', capabilities['safari:platformVersion'], capabilities['safari:deviceName'])
+
+const js = (script, ...args) => wd('POST', '/execute/sync', { script, args })
+const KEY = 'element-6066-11e4-a52e-4f735466cecf'
+/** Primer elemento visible cuyo nombre accesible coincide, como lo diría un lector de pantalla. */
+const find = (name, tag = 'a,button,input,select,summary') =>
+  js(
+    `const [name, tag] = arguments, re = new RegExp(name)
+     const label = (e) => (e.getAttribute('aria-label') || (e.labels && e.labels[0] && e.labels[0].innerText) || e.innerText || e.placeholder || '').trim()
+     return [...document.querySelectorAll(tag)].find((e) => re.test(label(e)) && (e.getClientRects().length || e.type === 'checkbox')) || null`,
+    name, tag,
+  )
+async function until(what, f, ms = 12_000) {
+  for (const end = Date.now() + ms; ; await sleep(150)) {
+    const v = await f()
+    if (v) return v
+    if (Date.now() > end) {
+      shot('fallo')
+      assert.fail(`no apareció: ${what}\n${await js('return document.body.innerText.slice(0, 1500)')}`)
+    }
+  }
+}
+const tap = async (name, tag) => wd('POST', `/element/${(await until(name, () => find(name, tag)))[KEY]}/click`, {})
+const see = (text) => until(text, () => js('return document.body.innerText.includes(arguments[0])', text))
+const type = async (name, text) => {
+  const el = (await until(name, () => find(name, 'input')))[KEY]
+  await wd('POST', `/element/${el}/click`, {})
+  await wd('POST', `/element/${el}/clear`, {})
+  await wd('POST', `/element/${el}/value`, { text })
+}
+let n = 0
+function shot(name) {
+  simctl('io', udid, 'screenshot', `${out}${String(++n).padStart(2, '0')}-${name}.png`)
+}
+const warnings = []
+/** En cada parada: nada se sale por el lado, Safari no hizo zoom y los botones se pueden acertar con el dedo. */
+async function look(name) {
+  await sleep(500)
+  shot(name)
+  const r = await js(`
+    const small = [...document.querySelectorAll('main a, main button, nav a, nav button, dialog[open] button')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && !e.closest('p, li p') && !e.matches('.link, [tabindex="-1"]') && (b.height < 40 || b.width < 36) }).map((e) => (e.getAttribute('aria-label') || e.innerText).trim().slice(0, 30) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))
+    return { over: document.documentElement.scrollWidth - innerWidth, zoom: visualViewport.scale, bad: /NaN|undefined|Invalid Date/.test(document.body.innerText), small: [...new Set(small)] }`)
+  assert(r.over <= 0, `${name}: se sale ${r.over}px`)
+  assert(Math.abs(r.zoom - 1) < 0.02, `${name}: Safari hizo zoom ${r.zoom}`)
+  assert(!r.bad, `${name}: texto roto`)
+  if (r.small.length) warnings.push(`${name}: botones pequeños: ${r.small.join(' | ')}`)
+}
+const go = async (hash) => (await js('location.hash = arguments[0]', hash), await sleep(600))
+/** Arrastre real del dedo sobre un elemento. */
+async function swipe(selector, dx) {
+  const b = await js('const e = document.querySelector(arguments[0]); e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }', selector)
+  const x = Math.round(b.x + b.w * 0.8), y = Math.round(b.y + b.h / 2)
+  await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 250, x: x + dx, y }, { type: 'pointerUp', button: 0 }] }] })
+}
+
+try {
+  await wd('POST', '/url', { url: site })
+  await look('bienvenida')
+  await tap('Acepto los términos')
+  await tap('Acepto la política')
+  await tap('Aceptar y continuar')
+  await see('¿Cuál es tu objetivo?')
+  await look('objetivo')
+  await tap('.', '.choice')
+  await until('fórmula', () => js('return document.querySelectorAll(".choice").length === 2'))
+  await tap('.', '.choice')
+  for (const v of ['28', '175', '78']) {
+    const q = await until('pregunta', () => js('return document.querySelector(".ob-num h1")?.innerText'))
+    await type('.', v)
+    if (v === '28') await look('teclado')
+    await tap('Continuar')
+    await until('siguiente pregunta', () => js('return document.querySelector(".ob-num h1")?.innerText !== arguments[0]', q))
+  }
+  await see('¿Cuánto te mueves?')
+  await tap('.', '.choice')
+  await see('Tu plan inicial')
+  await look('plan-inicial')
+  await tap('^Empezar')
+  await see('kcal te quedan')
+  await look('hoy')
+
+  // La hoja de «+» se abre y se cierra
+  await tap('^Registrar$', '.mas')
+  await until('hoja', () => js('return !!document.querySelector("dialog[open]")'))
+  await look('hoja')
+  await tap('^Cerrar$', 'dialog[open] button')
+
+  // Comer lo del plan, editar tocando y borrar deslizando
+  await go('#/plan')
+  await tap('^Registrar desayuno')
+  await tap('^Quitar desayuno|^Registrar almuerzo')
+  await look('plan')
+  await go('#/nutricion')
+  if (!(await find('^Editar '))) (await go('#/plan'), await tap('^Registrar desayuno'), await go('#/nutricion'))
+  const count = () => js('return document.querySelectorAll("main .desliza").length')
+  const before = await until('alimentos', count)
+  await look('nutricion')
+  await swipe('main .desliza-fila', -260)
+  await until('borrado al deslizar', async () => (await count()) === before - 1)
+  await tap('^Deshacer')
+  await until('deshacer', async () => (await count()) === before)
+  await tap('^Editar ')
+  await until('hoja de edición', () => js('return !!document.querySelector("dialog[open]")'))
+  await look('editar')
+  await tap('^Más 10 gramos')
+  await tap('^Guardar', 'dialog[open] button')
+
+  // Entrenar
+  await go('#/entrenar/programa')
+  await tap('^Añadir las 5 rutinas')
+  await tap('Añadir a la agenda')
+  await see('entrenos por semana en tu agenda')
+  await go('#/entrenar')
+  await see('Empezar')
+  await look('entrenar')
+  await tap('^Iniciar Pechito')
+  await tap('^Marcar serie 1 como hecha')
+  await until('descanso', () => js('return !!document.querySelector("[role=timer]")'))
+  await look('descanso')
+  // Se bloquea el teléfono un rato: el descanso sigue la hora real
+  const left = () => js('return document.querySelector("[role=timer]").innerText.match(/(\\d+):(\\d\\d)/).slice(1).reduce((m, s) => m * 60 + +s, 0)')
+  const t0 = Date.now(), l0 = await left()
+  simctl('launch', udid, 'com.apple.Preferences')
+  await sleep(8000)
+  simctl('launch', udid, 'com.apple.mobilesafari')
+  await sleep(1500)
+  const off = l0 - (await left()) - (Date.now() - t0) / 1000
+  assert(Math.abs(off) < 3, `el descanso se desvió ${off}s al salir de la app`)
+  await wd('POST', '/refresh', {})
+  await until('sesión tras recargar', () => find('^Desmarcar serie 1'))
+  await look('tras-recargar')
+  await tap('^Terminar sesión')
+  await look('terminar')
+  await tap('^Terminar sin ellas')
+  await see('minutos')
+  await look('resumen')
+  for (const [hash, name] of [['#/agenda', 'agenda'], ['#/progreso', 'progreso'], ['#/ajustes', 'ajustes'], ['#/entrenar/ejercicios', 'ejercicios'], ['#/nutricion/agregar?modo=buscar', 'agregar']]) (await go(hash), await look(name))
+
+  // Modo oscuro
+  simctl('ui', udid, 'appearance', 'dark')
+  for (const [hash, name] of [['#/', 'hoy-oscuro'], ['#/entrenar', 'entrenar-oscuro'], ['#/progreso', 'progreso-oscuro']]) (await go(hash), await look(name))
+  console.log('ok: recorrido completo,', n, 'capturas')
+} finally {
+  if (warnings.length) console.log('Avisos:\n' + warnings.join('\n'))
+  await wd('DELETE', '').catch(() => {})
+}
