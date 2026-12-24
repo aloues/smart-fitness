@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, RefreshCw } from 'lucide-react'
 import { db, goalFor, logFood, MEAL_TYPES, planPicks, boughtItems, prefs, type Food, type MealType } from '../data/db'
 import { setPrefs } from '../data/training'
+import { toast } from '../components/Toast'
 import { MacroLine } from '../components/Plate'
 import { AISLES, amount, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
 import { planMeal, shopping, totals, type PlanItem } from '../domain/plan'
@@ -33,7 +34,7 @@ export function Plan() {
       objective: (await db.profile.get('me'))?.objective,
       picks: new Map((await planPicks.where('id').between(`plan:${monday}`, `plan:${shiftDate(monday, 7)}`).toArray()).map((p) => [p.id as string, p.v])),
       bought: new Map((await boughtItems.where('id').startsWith(`compra:${monday}:`).toArray()).map((b) => [b.id.slice(`compra:${monday}:`.length), b.grams])),
-      logged: new Set((await db.mealItems.where('localDate').equals(today).toArray()).filter((i) => i.plan).map((i) => i.mealType)),
+      logged: (await db.mealItems.where('localDate').equals(today).toArray()).filter((i) => i.plan),
       avoid: (await prefs.get('prefs'))?.avoid ?? [],
     }),
     [today, monday],
@@ -59,11 +60,28 @@ export function Plan() {
   // Los días que ya pasaron no se planifican ni se compran.
   const dates = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter((d) => d >= today)
 
+  const planned = (meal: MealType) =>
+    db.mealItems
+      .where('localDate')
+      .equals(today)
+      .filter((i) => !!i.plan && i.mealType === meal)
+      .toArray()
+  async function unlog(meal: MealType) {
+    const gone = await planned(meal)
+    await db.mealItems.bulkDelete(gone.map((i) => i.id))
+    toast('Comida del plan quitada', () =>
+      db.transaction('rw', db.mealItems, async () => {
+        await db.mealItems.bulkDelete((await planned(meal)).map((i) => i.id)) // por si mientras tanto se registró otra opción
+        await db.mealItems.bulkPut(gone)
+      }),
+    )
+  }
+
   async function log(meal: MealType, items: PlanItem[]) {
     const createdAt = new Date().toISOString()
     await db.transaction('rw', db.foods, db.mealItems, async () => {
-      // Se comprueba aquí dentro: dos toques seguidos no anotan la comida dos veces.
-      if (await db.mealItems.where('localDate').equals(today).filter((i) => !!i.plan && i.mealType === meal).count()) return
+      // Lo que el plan ya anotó de esta comida se reemplaza aquí dentro: ni dos toques seguidos ni cambiar de opción la duplican.
+      await db.mealItems.bulkDelete((await planned(meal)).map((i) => i.id))
       for (const { food, grams } of items) {
         // Si la persona corrigió ese alimento, manda su versión.
         const mine = await db.foods.get(food.id)
@@ -80,7 +98,10 @@ export function Plan() {
     <>
       <header className="page-head">
         <h1>Plan de comidas</h1>
-        {objective && <p className="muted">Objetivo: {{ perder: 'bajar grasa', mantener: 'mantenerte', ganar: 'ganar músculo' }[objective]}.</p>}
+        <p className="muted">
+          {objective && `Objetivo: ${{ perder: 'bajar grasa', mantener: 'mantenerte', ganar: 'ganar músculo' }[objective]}. `}
+          <Link to="/bienvenida">{objective ? 'Cambiarlo' : 'Elegir objetivo'}</Link>
+        </p>
       </header>
       <div className="segmented" role="group" aria-label="Vista del plan">
         {VIEWS.map(([id, label]) => (
@@ -106,7 +127,10 @@ export function Plan() {
             {fmt(sum.kcal)} de {fmt(goal.kcal)} kcal
           </p>
           <MacroLine m={sum} />
-          {day.map((m) => (
+          {day.map((m) => {
+            const mine = logged.filter((i) => i.mealType === m.id)
+            const same = mine.length > 0 && mine.length === m.plan?.items.length && m.plan.items.every((p) => mine.some((i) => i.foodId === p.food.id))
+            return (
             <section key={m.id} className="card" aria-label={m.label}>
               <div className="list-row">
                 <h2>{m.label}</h2>
@@ -125,24 +149,31 @@ export function Plan() {
                     ))}
                   </ul>
                   <MacroLine m={m.plan.t} long />
+                  {mine.length > 0 && (
+                    <p className="muted small ya">
+                      <Check size={16} aria-hidden /> {same ? 'Registrado hoy' : `Hoy registraste otra opción: ${mine.map((i) => i.foodName).join(', ')}`}
+                    </p>
+                  )}
                   <div className="actions">
                     <button className="btn ghost" onClick={() => another(today, m.id, m.plan!.v)} aria-label={`Otra opción de ${m.label}`}>
                       <RefreshCw size={18} aria-hidden /> Otra
                     </button>
-                    <button className="btn primary" disabled={logged.has(m.id)} onClick={() => log(m.id, m.plan!.items)} aria-label={logged.has(m.id) ? 'Registrado' : `Registrar ${m.label.toLowerCase()}`}>
-                      {logged.has(m.id) ? (
-                        <>
-                          <Check size={18} aria-hidden /> Registrado
-                        </>
-                      ) : (
-                        'Registrar'
-                      )}
-                    </button>
+                    {mine.length > 0 && (
+                      <button className="btn" onClick={() => void unlog(m.id)} aria-label={`Quitar ${m.label.toLowerCase()} del diario`}>
+                        Quitar
+                      </button>
+                    )}
+                    {!same && (
+                      <button className="btn primary" onClick={() => log(m.id, m.plan!.items)} aria-label={`${mine.length ? 'Cambiar' : 'Registrar'} ${m.label.toLowerCase()}`}>
+                        {mine.length ? 'Cambiar por esta' : 'Registrar'}
+                      </button>
+                    )}
                   </div>
                 </>
               )}
             </section>
-          ))}
+            )
+          })}
         </>
       )}
 

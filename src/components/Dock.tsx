@@ -1,11 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, CalendarPlus, Camera, Dumbbell, GlassWater, House, MessageSquareText, Plus, Scale, ScanBarcode, Search, TrendingUp, Utensils, X } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Camera, Dumbbell, GlassWater, House, Images, MessageSquareText, Plus, Scale, ScanBarcode, Search, TrendingUp, Utensils, X } from 'lucide-react'
 import { handPhoto, takePhoto } from '../data/ai'
+import { mealByHour } from '../domain/day'
+import { photoDate } from '../lib/photoDate'
 import { listFavorites, logFavorite } from '../data/favorites'
 import { activeSession } from '../data/training'
-import { restRemaining } from '../domain/training'
+import { toHHMM } from '../domain/schedule'
+import { leftOpen, restRemaining } from '../domain/training'
 import { db, prefs, type Favorite } from '../data/db'
 import { useRestBell } from '../lib/bell'
 import { clock, useNow } from '../lib/clock'
@@ -94,6 +97,25 @@ function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | n
           </i>
           Foto
         </label>
+        <label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              const d = await photoDate(f)
+              handPhoto(f)
+              close()
+              navigate(`/nutricion/agregar?modo=foto${d ? `&fecha=${localDate(d)}&comida=${mealByHour(d.getHours())}&hora=${toHHMM(d.getHours() * 60 + d.getMinutes())}` : ''}`)
+            }}
+          />
+          <i>
+            <Images aria-hidden />
+          </i>
+          Galería
+        </label>
         <Link to="/nutricion/agregar?modo=codigo" onClick={close}>
           <i>
             <ScanBarcode aria-hidden />
@@ -173,10 +195,11 @@ function MiniSession() {
       <span>
         <b>{item?.name ?? s.name}</b>
         <span className="small">
+          {leftOpen(s, now) ? 'Quedó abierto. ' : ''}
           {sets.filter((w) => w.completedAt).length} de {sets.length} series
         </span>
       </span>
-      {left ? <b className="ancho">{clock(left)}</b> : <b>Volver</b>}
+      {left ? <b className="ancho">{clock(left)}</b> : <b>{leftOpen(s, now) ? 'Cerrar' : 'Volver'}</b>}
     </Link>
   )
 }

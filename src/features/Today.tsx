@@ -10,6 +10,7 @@ import { progress, type MacroKey, type Total } from '../domain/nutrition'
 import { toMin } from '../domain/schedule'
 import { useNow } from '../lib/clock'
 import { localDate, longDate, shiftDate } from '../lib/dates'
+import { Forgot } from './Forgot'
 import { DayLine, mealLabel, useDayLine, useStart } from './DayLine'
 import { useDay } from './useDay'
 import { drinkWater } from './water'
@@ -24,6 +25,7 @@ export function Today() {
   const day = useDay(date)
   const plan = useDayLine(date, day?.items, nowMin)
   const history = useLiveQuery(() => db.mealItems.where('localDate').between(shiftDate(today, -45), today, true, true).toArray(), [today])
+  const before = useDay(shiftDate(today, -1))
   const start = useStart()
   if (!day || !plan) return <p className="muted" data-carga>Cargando…</p>
 
@@ -85,6 +87,8 @@ export function Today() {
           </button>
         </div>
       </section>
+
+      {date === today && <Forgot yesterday={shiftDate(today, -1)} meals={before?.items} />}
 
       {next && (
         <section className="sigue" aria-label="Lo siguiente">

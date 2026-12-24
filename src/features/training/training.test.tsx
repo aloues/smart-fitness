@@ -12,9 +12,6 @@ beforeEach(async () => {
   await db.exercises.bulkAdd(SEED_EXERCISES)
   window.location.hash = '#/entrenar'
   vi.spyOn(window, 'confirm').mockReturnValue(true)
-  // jsdom no trae el <dialog> modal
-  HTMLDialogElement.prototype.showModal = function () { this.open = true }
-  HTMLDialogElement.prototype.close = function () { this.open = false }
 })
 
 async function logSet(u: ReturnType<typeof userEvent.setup>, n: number, kg: string, reps: string) {

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Camera, Check, ChevronUp, MessageSquareText, Plus, ScanBarcode, Search, Trash2, X } from 'lucide-react'
+import { Camera, ChevronUp, MessageSquareText, Plus, ScanBarcode, Search, Trash2, X } from 'lucide-react'
 import { FavoriteText, SaveFavorite } from '../components/Favorite'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { toast } from '../components/Toast'
@@ -12,8 +12,9 @@ import type { Product } from '../domain/barcode'
 import { mealByHour, rankFoods } from '../domain/day'
 import { progress, scale, sum, times, type Nutrients } from '../domain/nutrition'
 import { toHHMM } from '../domain/schedule'
-import { localDate } from '../lib/dates'
+import { localDate, longDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
+import { Swipe } from '../components/Swipe'
 import { AiMeal } from './AiMeal'
 import { BarcodeScan } from './BarcodeScan'
 import { mealLabel } from './DayLine'
@@ -22,7 +23,7 @@ import { RecipeForm } from './RecipeForm'
 import { useDay } from './useDay'
 
 /** Un alimento en el plato, todavía sin guardar. */
-type Staged = { key: string; foodId: string; name: string; per100: Nutrients; grams: string; step: number; note?: string }
+type Staged = { key: string; foodId: string; name: string; per100: Nutrients; grams: string; step: number; note?: string; batch?: string }
 
 const MODES = [
   { id: 'foto', label: 'Foto', Icon: Camera },
@@ -42,7 +43,7 @@ export function AddFood() {
   const mode = MODES.find((m) => m.id === params.get('modo'))?.id ?? 'buscar'
   const setParam = (k: string, v: string) => setParams((p) => (p.set(k, v), p), { replace: true })
 
-  const [time, setTime] = useState(() => (date === localDate(now) ? toHHMM(now.getHours() * 60 + now.getMinutes()) : ''))
+  const [time, setTime] = useState(() => params.get('hora') ?? (date === localDate(now) ? toHHMM(now.getHours() * 60 + now.getMinutes()) : ''))
   const [plate, setPlate] = useState<Staged[]>([])
   const [open, setOpen] = useState(false)
   const [pendingAi, setPendingAi] = useState(0) // se cuentan: uno que termina no debe dar por terminado a otro
@@ -51,6 +52,7 @@ export function AddFood() {
   const saving = useRef(false)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState<'alimento' | 'receta' | null>(null)
+  const [scans, setScans] = useState(0) // cada producto escaneado vuelve a abrir la cámara
   const [draft, setDraft] = useState<{ product: Product; fromOff: boolean } | null>(null)
   const [fixing, setFixing] = useState<Food | null>(null)
   const day = useDay(date)
@@ -64,14 +66,21 @@ export function AddFood() {
   const shownFavs = (favs ?? []).filter((f) => `${f.name} ${f.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(q))
   const matches = data ? rankFoods(foods, data.items, mealType).filter(({ food: f }) => `${f.name} ${f.brand ?? ''}`.toLowerCase().includes(q)) : []
 
+  /** Lo que ya está en el plato suma otra porción a su fila, en vez de repetirse. */
   const add = (food: Food, grams: number) =>
-    setPlate((p) => [...p, { key: crypto.randomUUID(), foodId: food.id, name: foodLabel(food), per100: food, grams: String(grams), step: food.servingG ? Math.round(food.servingG) : 10, note: food.servingG ? `1 porción son ${Math.round(food.servingG)} g` : undefined }])
-  const addAi = (items: AiItem[]) => {
+    setPlate((p) => p.some((x) => x.foodId === food.id) ? p.map((x, i) => (i === p.findIndex((y) => y.foodId === food.id) ? { ...x, grams: String((parseNum(x.grams) || 0) + grams) } : x)) : [...p, { key: crypto.randomUUID(), foodId: food.id, name: foodLabel(food), per100: food, grams: String(grams), step: food.servingG ? Math.round(food.servingG) : 10, note: food.servingG ? `1 porción son ${Math.round(food.servingG)} g` : undefined }])
+  const drop = (key: string) => {
+    const gone = plate.find((x) => x.key === key)
+    if (!gone) return
+    setPlate((p) => p.filter((x) => x.key !== key))
+    toast(`Quitado: ${gone.name}`, () => setPlate((p) => [...p, gone]))
+  }
+  const addAi = (items: AiItem[], batch: string) => {
     setPlate((p) => [
-      ...p,
+      ...p.filter((x) => x.batch !== batch), // analizar otra vez la misma foto reemplaza su propuesta, no la duplica
       ...items.map((i) => {
         const own = matchOwnFood(i, foods)
-        return { key: crypto.randomUUID(), foodId: own?.id ?? 'ia', name: own?.name ?? i.name, per100: own ?? i, grams: String(i.grams), step: 10, note: own ? 'con tus valores' : i.confidence < 0.5 ? 'poco seguro, revísalo' : 'estimado' }
+        return { key: crypto.randomUUID(), foodId: own?.id ?? 'ia', name: own?.name ?? i.name, per100: own ?? i, grams: String(i.grams), step: 10, batch, note: [i.portion, own ? 'con tus valores' : i.confidence < 0.5 ? 'poco seguro, revísalo' : 'estimado'].filter(Boolean).join(', ') }
       }),
     ])
     setOpen(true)
@@ -86,9 +95,14 @@ export function AddFood() {
   }
   const keepIdea = async () => toast(`Favorita guardada: ${IDEA.name}`, await saveIdea())
   const closeForm = () => (setCreating(null), setDraft(null), setFixing(null))
-  const created = (f: Food) => (closeForm(), setQuery(''), add(f, Math.round(f.servingG ?? 100)), setOpen(true))
+  const created = (f: Food) => (closeForm(), setQuery(''), setScans((n) => n + 1), add(f, Math.round(f.servingG ?? 100)), setOpen(true))
   const fixed = (f: Food) => (closeForm(), setPlate((p) => p.map((s) => (s.foodId === f.id ? { ...s, per100: f, name: foodLabel(f) } : s))))
 
+  // Foto de la galería: la comida se pone en el día y la hora en que se tomó (se puede corregir).
+  const pickedAt = (d: Date) => {
+    setParams((p) => (p.set('fecha', localDate(d)), p.set('comida', mealByHour(d.getHours())), p), { replace: true })
+    setTime(toHHMM(d.getHours() * 60 + d.getMinutes()))
+  }
   const leave = () => (fresh ? navigate(`/nutricion?fecha=${date}`) : navigate(-1))
   const rows = plate.map((s) => {
     const g = parseNum(s.grams)
@@ -150,7 +164,8 @@ export function AddFood() {
               <h2>Favoritas</h2>
               <ul className="list">
                 {shownFavs.map((f) => (
-                  <li key={f.id} className="fila-fav">
+                  <li key={f.id}>
+                    <Swipe className="fila-fav" onDelete={() => dropFavorite(f)}>
                     <button className="list-row pick" onClick={() => addFavorite(f)} aria-label={`Poner ${f.name} en el plato`} aria-describedby={f.id}>
                       <FavoriteText fav={f} />
                       <span className="icon-btn lleno" aria-hidden>
@@ -160,6 +175,7 @@ export function AddFood() {
                     <button className="icon-btn" onClick={() => void dropFavorite(f)} aria-label={`Eliminar la favorita ${f.name}`}>
                       <Trash2 size={18} aria-hidden />
                     </button>
+                    </Swipe>
                   </li>
                 ))}
               </ul>
@@ -179,24 +195,31 @@ export function AddFood() {
           {data && matches.length === 0 && <p className="muted">{foods.length ? 'Ningún alimento tuyo se llama así. Puedes crearlo abajo.' : 'Todavía no tienes alimentos guardados. Crea el primero o usa una foto.'}</p>}
           <ul className="list">
             {matches.slice(0, 60).map(({ food: f, grams }) => {
-              const here = plate.filter((s) => s.foodId === f.id).length
+              const here = plate.find((s) => s.foodId === f.id)
               const m = scale(f, grams)
               return (
-                <li key={f.id}>
+                <li key={f.id} className={here && 'fila-fav'}>
                   <button className="list-row pick" onClick={() => add(f, grams)} aria-label={`Poner ${f.name}, ${fmt(grams)} g, en el plato`}>
                     <span>
                       <b>{f.name}</b>
                       {f.brand && <span className="muted"> {f.brand}</span>}
                       <br />
                       <span className="muted small">
+                        {here && <b className="puesto-txt">En tu plato: {here.grams} g. </b>}
+                        {here ? 'Toca para sumar ' : ''}
                         {fmt(grams)} g, {m.kcal == null ? 'kcal sin dato' : `${fmt(m.kcal)} kcal`}
                         {m.protein_g != null && `, ${fmt(m.protein_g)} g de proteína`}
                       </span>
                     </span>
-                    <span className="icon-btn lleno" style={here ? { background: 'var(--verde)', color: '#fff' } : undefined} aria-hidden>
-                      {here ? here > 1 ? <b>{here}</b> : <Check size={20} /> : <Plus size={20} />}
+                    <span className="icon-btn lleno" aria-hidden>
+                      <Plus size={20} />
                     </span>
                   </button>
+                  {here && (
+                    <button className="icon-btn" onClick={() => drop(here.key)} aria-label={`Sacar ${f.name} del plato`}>
+                      <Trash2 size={18} aria-hidden />
+                    </button>
+                  )}
                 </li>
               )
             })}
@@ -211,9 +234,9 @@ export function AddFood() {
           </div>
         </>
       ) : mode === 'codigo' ? (
-        <BarcodeScan key={plate.length} onFood={created} onDraft={(product, fromOff) => setDraft({ product, fromOff })} onBusy={setLooking} />
+        <BarcodeScan key={scans} onFood={created} onDraft={(product, fromOff) => setDraft({ product, fromOff })} onBusy={setLooking} />
       ) : (
-        <AiMeal key={mode} mode={mode} onItems={addAi} onBusy={setLooking} />
+        <AiMeal key={mode} mode={mode} onItems={addAi} onBusy={setLooking} onPicked={pickedAt} />
       )}
 
       {plate.length > 0 && (
@@ -239,7 +262,8 @@ export function AddFood() {
                   const set = (grams: string) => setPlate(plate.map((x) => (x.key === s.key ? { ...x, grams } : x)))
                   const bump = (d: number) => set(String(Math.max(s.step, Math.round((ok ? g! : 0) + d))))
                   return (
-                    <li key={s.key} className="ing">
+                    <li key={s.key}>
+                    <Swipe className="ing" onDelete={() => drop(s.key)}>
                       <span>
                         <b>{s.name}</b>
                         <br />
@@ -262,13 +286,19 @@ export function AddFood() {
                           +
                         </button>
                       </span>
-                      <button className="icon-btn" aria-label={`Quitar ${s.name}`} onClick={() => setPlate(plate.filter((x) => x.key !== s.key))}>
-                        <X size={18} aria-hidden />
+                      <button className="icon-btn" aria-label={`Quitar ${s.name}`} onClick={() => drop(s.key)}>
+                        <Trash2 size={18} aria-hidden />
                       </button>
+                    </Swipe>
                     </li>
                   )
                 })}
               </ul>
+              <details>
+                <summary>
+                  {mealLabel(mealType)}, {date === localDate(now) ? 'hoy' : longDate(date)}
+                  {time && `, ${time}`}
+                </summary>
               <div className="cuando">
                 <label className="field">
                   Comida
@@ -281,10 +311,15 @@ export function AddFood() {
                   </select>
                 </label>
                 <label className="field">
+                  Día
+                  <input type="date" value={date} max={localDate(now)} onChange={(e) => e.target.value && setParam('fecha', e.target.value)} />
+                </label>
+                <label className="field">
                   Hora
                   <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
                 </label>
               </div>
+              </details>
             </>
           )}
           {open && valid && <SaveFavorite where="este plato" items={rows.map(({ s, g }) => ({ foodId: s.foodId, name: s.name, grams: g!, ...times(s.per100, 1) }))} />}

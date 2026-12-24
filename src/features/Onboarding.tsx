@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { ACTIVITY } from '../domain/nutrition'
 import { goalsFor, OBJECTIVES, type Objective, type Profile } from '../domain/plan'
@@ -21,13 +22,20 @@ const TOTAL = 6
 
 /** Registro inicial: una pregunta por pantalla, con Atrás y Omitir. Propone metas; el usuario confirma. */
 export function Onboarding({ onDone }: { onDone?: () => void }) {
+  // Al rehacerlo se parte de lo que ya se respondió, con el último peso anotado.
+  const saved = useLiveQuery(async () => ({ me: await db.profile.get('me'), kg: (await db.bodyMetrics.orderBy('localDate').toArray()).findLast((m) => m.weightKg != null)?.weightKg }), [])
+  return saved ? <Questions onDone={onDone} {...saved} /> : null
+}
+
+function Questions({ onDone, me, kg }: { onDone?: () => void; me?: Profile; kg?: number | null }) {
   const nav = useNavigate()
   const [step, setStep] = useState(0)
-  const [d, setD] = useState<Draft>({ age: '', heightCm: '', weightKg: '' })
+  const [d, setD] = useState<Draft>(me ? { objective: me.objective, c: me.c, activity: me.activity, age: String(me.age), heightCm: String(me.heightCm), weightKg: String(kg ?? me.weightKg) } : { age: '', heightCm: '', weightKg: '' })
   const next = () => setStep(step + 1)
   const finish = () => (onDone?.(), nav('/'))
 
-  const skip = () => (localStorage.setItem(SKIP_KEY, 'omitido'), finish())
+  const skip = () => (me ? nav(-1) : skipFirst())
+  const skipFirst = () => (localStorage.setItem(SKIP_KEY, 'omitido'), finish())
 
   const profile =
     d.objective && d.c && d.activity
@@ -43,7 +51,9 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
     await db.transaction('rw', db.profile, db.goals, db.bodyMetrics, async () => {
       await db.profile.put({ id: 'me', ...profile, updatedAt: now } satisfies Profile)
       await db.goals.put({ validFrom: today, ...goal })
-      await db.bodyMetrics.add({ id: crypto.randomUUID(), localDate: today, weightKg: profile.weightKg, waistCm: null, recordedAt: now })
+      const last = (await db.bodyMetrics.where('localDate').equals(today).toArray()).at(-1)
+      // Rehacerlo con el mismo peso no añade otra medida.
+      if (last?.weightKg !== profile.weightKg && profile.weightKg !== kg) await db.bodyMetrics.add({ id: crypto.randomUUID(), localDate: today, weightKg: profile.weightKg, waistCm: null, recordedAt: now })
     })
     finish()
   }
@@ -107,7 +117,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
   } else {
     body = goals ? (
       <>
-        <h1>Tu plan inicial</h1>
+        <h1>{me ? 'Tu plan nuevo' : 'Tu plan inicial'}</h1>
         <div>
           <p className="ancho kcal">{goals.kcal.toLocaleString('es-PE')}</p>
           <p>
@@ -127,7 +137,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
           embarazo ni condiciones médicas.
         </p>
         <button className="btn primary block" onClick={save}>
-          Empezar
+          {me ? 'Usar este plan desde hoy' : 'Empezar'}
         </button>
       </>
     ) : (
@@ -145,7 +155,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
           <div style={{ width: `${(Math.min(step + 1, TOTAL) / TOTAL) * 100}%` }} />
         </div>
         <button className="btn ghost" onClick={skip}>
-          Omitir
+          {me ? 'Cancelar' : 'Omitir'}
         </button>
       </div>
       {body}

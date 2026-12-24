@@ -45,7 +45,7 @@ it('flujo: metas → crear alimento → registrar → Hoy muestra restante, y se
   expect(await within(almuerzo).findByText('150 g, 150 kcal')).toBeInTheDocument()
 
   await u.click(screen.getByRole('button', { name: 'Eliminar Alimento ficticio' }))
-  expect(await screen.findByText(/Eliminado: Alimento ficticio/)).toBeInTheDocument()
+  expect(await screen.findByText(/Borrado: Alimento ficticio/)).toBeInTheDocument()
   await u.click(screen.getByRole('button', { name: 'Deshacer' }))
   expect(await screen.findByText('150 g, 150 kcal')).toBeInTheDocument()
 

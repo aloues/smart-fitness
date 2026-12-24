@@ -15,6 +15,8 @@ import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
 import { Agenda } from './features/agenda/Agenda'
 import { EventForm } from './features/agenda/EventForm'
 import { Dock } from './components/Dock'
+import { Guard, Splash } from './components/Guard'
+import { Toast } from './components/Toast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { Progress } from './features/Progress'
 import { Photos } from './features/Photos'
@@ -42,7 +44,7 @@ export default function App() {
   const session = useSession()
   useConsentLog()
   const empty = useLiveQuery(async () => !(await db.profile.get('me')) && !(await db.goals.count()))
-  if (empty === undefined || session === undefined) return null
+  if (empty === undefined || session === undefined) return <Splash />
   const needsOnboarding = empty && !skipped
   // Primero la cuenta (si la nube está configurada); quien ya tiene datos aquí no la ve forzada.
   const needsAuth = !!cloud && needsOnboarding && session === null && !authSkipped
@@ -128,6 +130,8 @@ function Screens() {
   return (
     <div className={focus ? 'shell foco' : 'shell'}>
       <main ref={page}>
+        {/* Por pantalla: si una falla, las pestañas siguen sirviendo para salir. */}
+        <Guard key={pathname}>
         <Routes>
           <Route path="/" element={<Today />} />
           <Route path="/nutricion" element={<Nutrition />} />
@@ -150,8 +154,15 @@ function Screens() {
           <Route path="/plan" element={<Plan />} />
           <Route path="*" element={<p className="notice">Página no encontrada. <Link to="/">Ir a Hoy</Link></p>} />
         </Routes>
+        </Guard>
       </main>
-      {!focus && <Dock />}
+      {focus ? (
+        <div className="avisos">
+          <Toast />
+        </div>
+      ) : (
+        <Dock />
+      )}
     </div>
   )
 }

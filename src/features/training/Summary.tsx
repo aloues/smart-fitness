@@ -1,19 +1,22 @@
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { BodyMap, MuscleList } from '../../components/BodyMap'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
-import { finishedSessions } from '../../data/training'
+import { toast } from '../../components/Toast'
+import { finishedSessions, reopenSession } from '../../data/training'
 import { setsByMuscle } from '../../domain/progress'
 import { movedKg, sessionRecords } from '../../domain/training'
 import { longDate } from '../../lib/dates'
+import { removeSession } from './removeSession'
 import { Share } from './Share'
 
 /** Lo que dejó una sesión terminada: cifras, marcas superadas y el detalle por ejercicio. */
 export function Summary() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const data = useLiveQuery(async () => {
     const s = (await db.sessions.get(id!)) ?? null
     const byId = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
@@ -118,6 +121,12 @@ export function Summary() {
         <Link className="btn primary" to="/entrenar">
           Listo
         </Link>
+        <button className="btn" onClick={async () => ((await reopenSession(s.id)) ? navigate('/entrenar/sesion') : toast('Primero termina el entreno que tienes en curso.'))}>
+          <Pencil size={18} aria-hidden /> Corregir
+        </button>
+        <button className="btn danger" onClick={() => (navigate('/entrenar', { replace: true }), void removeSession(s))}>
+          <Trash2 size={18} aria-hidden /> Borrar
+        </button>
       </div>
     </>
   )

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-11
+Última actualización: 2026-12-24
 
 ## Rediseño V4 (S0–S4 y primera parte de S5, publicados el 2026-12-11)
 
@@ -15,6 +15,22 @@
 | S6 — Cierre | En curso, publicado lo primero: documentos legales, aceptaciones y endurecimiento |
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
+
+### En la rama `s13/auditoria`, sin publicar
+
+- **Pantalla en negro.** Sin señal y con el permiso de la sesión vencido (dura 1 h), la app esperaba hasta 30 s sin mostrar nada y luego pedía entrar otra vez. Ahora abre con la sesión guardada en el teléfono. Si una pantalla falla, se ve un aviso con «Recargar» en vez de quedar vacía.
+- **Escáner.** Lee solo la franja del marco y descansa entre lecturas; suelta la cámara al salir de la app y la abre al volver.
+- **Borrar y editar.** Deslizar a la izquierda borra (diario, plato, series, favoritas, historial), con botón y «Deshacer» siempre. Tocar un alimento del diario abre una hoja con cantidad, comida, día, hora y borrar. Escanear o tocar otra vez lo mismo suma a su fila.
+- **Entrenar.** Arriba va la rutina que toca (la de la agenda o la más antigua) con un botón. Al acabar un ejercicio se pasa solo al siguiente. Un entreno terminado se puede corregir o borrar.
+- **Olvidos.** Al terminar se pueden marcar juntas las series que faltaron; «Anotar uno pasado» se llena con lo de la última vez; un entreno que quedó abierto se cierra con la hora de su última serie; Hoy pregunta por lo que faltó ayer.
+- **Fotos de la galería**, con el día y la hora en que se tomaron.
+- **Plan de comidas.** Una comida ya registrada se puede cambiar o quitar, y el objetivo se cambia desde el plan con los datos ya puestos.
+- **IA.** Instrucciones nuevas para porciones (escala, medidas caseras, valores de referencia, aceite), el modelo razona antes de responder, se comprueba que las kcal cuadren con los macros, y se puede aclarar la foto y calcular otra vez. **Falta desplegar** `analyze-meal`.
+
+- **Saltos al tocar.** En WebKit las filas de ejercicios crecían al llegar a ellas y lo de abajo se movía bajo el dedo (la casilla de la agenda no se marcaba). `content-visibility` queda solo en la biblioteca.
+- **Revisión de Codex (1 ronda):** 10 hallazgos, 8 corregidos. No se cambió: una sesión revocada desde otro aparato muestra los datos locales hasta que Supabase responde (precio de abrir sin señal; luego se bloquea), y borrar series del mismo entreno desde dos pestañas a la vez puede quitar otra.
+
+171 pruebas unitarias y 36 en Chromium y WebKit. No necesita migración. **Sin probar:** iPhone real y la precisión de la IA con fotos reales. **Sin construir:** avisos con la app cerrada.
 
 ### Publicado el 2026-12-11 (PR #9)
 
@@ -185,6 +201,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
+0. Publicar `s13`, desplegar `analyze-meal` y medir la IA con 5 a 10 platos pesados en balanza.
 1. El dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
 2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase. Google Calendar queda para después.
 3. Avisos con la app cerrada, si el dueño aprueba la tabla, la función y las claves.

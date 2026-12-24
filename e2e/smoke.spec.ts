@@ -68,8 +68,8 @@ test('entreno completo: la imagen para compartir se crea y se guarda, y el tema 
   await page.getByLabel('Peso serie 1 (kg)').fill('80')
   await page.getByLabel('Repeticiones serie 1').fill('8')
   await page.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
-  page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'Terminar sesión' }).click()
+  await page.getByRole('button', { name: 'Terminar sin ellas' }).click()
   await page.getByRole('button', { name: 'Compartir' }).click()
   const image = page.getByRole('img', { name: /1 serie, 640 kg movidos/ })
   await expect(image).toBeVisible()
@@ -114,7 +114,7 @@ test('rutinas listas y favoritas: se añaden y se registran con un toque', async
   await page.goto('./#/nutricion')
   await page.getByRole('button', { name: 'Registrar', exact: true }).click()
   await page.getByRole('button', { name: /^Registrar Batido/ }).click()
-  await expect(page.getByRole('button', { name: 'Cambiar cantidad de Algarrobina' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Editar Algarrobina' })).toBeVisible()
   await noHorizontalScroll(page)
 })
 
@@ -172,6 +172,47 @@ test('código de barras: lee la foto con el lector real y llega a la revisión d
   expect(asked).toHaveLength(1) // solo el número, solo a Open Food Facts
 })
 
+test('escáner en vivo: lee el código de la cámara, y al volver a la app la cámara se abre otra vez', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'WebKit de Playwright no trae captureStream en canvas.')
+  await page.route('https://world.openfoodfacts.org/**', (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { product: { product_name: 'Crema de cacao', nutriments: { 'energy-kcal_100g': 539 } } } }))
+  await page.goto('./')
+  await accept(page)
+  await page.getByRole('button', { name: 'Omitir' }).click()
+  const png = await barcodePng(page, '3017620422003')
+  // Una cámara de mentira: primero vacía y, desde la segunda apertura, con el código delante.
+  await page.evaluate(async (b64) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${b64}`
+    await img.decode()
+    const w = window as unknown as { opened: number; tracks: MediaStreamTrack[] }
+    Object.assign(w, { opened: 0, tracks: [] })
+    navigator.mediaDevices.getUserMedia = async () => {
+      const n = ++w.opened
+      const c = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 })
+      const x = c.getContext('2d')!
+      const paint = () => {
+        x.fillStyle = '#999'
+        x.fillRect(0, 0, 1280, 720)
+        if (n > 1) x.drawImage(img, 410, 240)
+      }
+      paint()
+      setInterval(paint, 50)
+      const s = c.captureStream(20)
+      w.tracks.push(...s.getTracks())
+      return s
+    }
+  }, png)
+  await page.getByRole('button', { name: 'Registrar' }).click()
+  await page.getByRole('link', { name: 'Código' }).click()
+  await expect(page.getByText('Centra las barras en el marco')).toBeVisible()
+  const visibility = (v: string) => page.evaluate((s) => (Object.defineProperty(document, 'visibilityState', { value: s, configurable: true }), void document.dispatchEvent(new Event('visibilitychange'))), v)
+  await visibility('hidden')
+  expect(await page.evaluate(() => (window as unknown as { tracks: MediaStreamTrack[] }).tracks[0].readyState)).toBe('ended')
+  await visibility('visible')
+  await expect(page.getByRole('heading', { name: 'Revisa el producto' })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { tracks: MediaStreamTrack[] }).tracks.every((t) => t.readyState === 'ended'))).toBe(true)
+})
+
 test('fotos de progreso, rutinas a medida y vista de mes en un navegador real', async ({ page }, info) => {
   const blocked: string[] = []
   page.on('console', (m) => /Content.Security.Policy|Refused to/i.test(m.text()) && blocked.push(m.text()))
@@ -183,7 +224,10 @@ test('fotos de progreso, rutinas a medida y vista de mes en un navegador real', 
   await page.goto('./#/progreso/fotos')
   await page.getByLabel('Elegir o tomar foto').setInputFiles('public/icon-512.png')
   const photo = page.getByRole('img', { name: /^Foto: frente/ })
-  const width = () => photo.evaluate(async (i: HTMLImageElement) => (await i.decode(), i.naturalWidth))
+  const width = async () => {
+    await expect(photo).toHaveAttribute('src', /^blob:/) // la dirección llega un instante después que la imagen
+    return photo.evaluate(async (i: HTMLImageElement) => (await i.decode(), i.naturalWidth))
+  }
   await expect(photo).toBeVisible()
   expect(await width()).toBe(512)
   // Deshacer devuelve la misma imagen, y sigue ahí al recargar

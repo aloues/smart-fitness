@@ -1,6 +1,6 @@
 // Sincronización con la nube: el teléfono es la fuente principal (funciona sin internet);
 // cada cambio local se anota en una "bandeja de salida" y se sube cuando hay sesión.
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import Dexie, { liveQuery, type Table } from 'dexie'
 import { db, exportAll, LEGACY_OUTBOX, outboxVersion, pendingEntries, remoteTx, SYNCED } from './db'
 import { SEED_EXERCISES } from './exercises'
@@ -20,6 +20,17 @@ function authError(url: string) {
 export const deadLink = authError(location.hash || location.search)
 if (deadLink) history.replaceState(null, '', location.pathname)
 export const cloud: SupabaseClient | null = url && key ? createClient(url, key) : null
+
+/** La sesión guardada en este teléfono, aunque su permiso haya vencido: sirve para abrir la app, no para hablar con la nube. */
+export function storedSession(): Session | null {
+  try {
+    // Misma clave que arma supabase-js; al cerrar sesión, él mismo la borra.
+    const s = JSON.parse(localStorage.getItem(`sb-${new URL(url!).hostname.split('.')[0]}-auth-token`) ?? 'null') as Session | null
+    return s?.user?.id && s.refresh_token ? s : null
+  } catch {
+    return null
+  }
+}
 
 // Recuperar la contraseña: lo decide Supabase al validar el enlace, no el texto de la dirección. Dura hasta que se cambia, aunque se recargue.
 const RECOVERY = 'sf-recovery'

@@ -1,4 +1,4 @@
-import { completeSet, nextInGroup, type WorkSet } from '../domain/training'
+import { completeSet, endTime, nextInGroup, type WorkSet } from '../domain/training'
 import { localDate } from '../lib/dates'
 import { db, prefs, type Exercise, type Prefs, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
@@ -29,8 +29,8 @@ export const finishedSessions = () =>
     .then((s) => s.sort((a, b) => b.startedAt.localeCompare(a.startedAt)))
 
 /** Series de la última sesión terminada en que se trabajó el ejercicio: si solo se calentó, no cuenta. */
-export async function lastSetsFor(exerciseId: string): Promise<WorkSet[] | null> {
-  for (const s of await finishedSessions()) {
+export async function lastSetsFor(exerciseId: string, done?: Session[]): Promise<WorkSet[] | null> {
+  for (const s of done ?? (await finishedSessions())) {
     const item = s.items.find((i) => i.exerciseId === exerciseId && i.workSets.some((w) => w.completedAt && w.type !== 'calentamiento'))
     if (item) return item.workSets.filter((w) => w.completedAt)
   }
@@ -38,9 +38,9 @@ export async function lastSetsFor(exerciseId: string): Promise<WorkSet[] | null>
 }
 
 /** Arma un ejercicio de sesión con pesos/reps precargados de la última vez (sin marcar como hechos). */
-export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exerciseId'>): Promise<SessionItem> {
+export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exerciseId'>, done?: Session[]): Promise<SessionItem> {
   const { weightKg: startKg = null, ...rest } = plan // el peso inicial es de este ejercicio: no pasa a otro al cambiarlo
-  const last = (await lastSetsFor(ex.id))?.filter((w) => w.type !== 'calentamiento') ?? []
+  const last = (await lastSetsFor(ex.id, done))?.filter((w) => w.type !== 'calentamiento') ?? []
   const workSets: WorkSet[] = Array.from({ length: plan.sets }, (_, i) => {
     const prev = last[i] ?? last.at(-1)
     const start = prev ?? { weightKg: startKg, reps: startKg == null ? null : plan.repMax }
@@ -49,29 +49,39 @@ export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exercis
   return { ...rest, exerciseId: ex.id, name: ex.name, incrementKg: ex.incrementKg, perSide: ex.perSide, assist: ex.assist, workSets }
 }
 
-/** Solo una sesión activa: si ya hay una, se devuelve esa. */
-export async function startSession(routine: Routine | null): Promise<Session> {
-  const current = await activeSession()
-  if (current) return current
-  const items: SessionItem[] = []
-  for (const it of routine?.items ?? []) {
-    const ex = await db.exercises.get(it.exerciseId)
-    if (ex) items.push(await sessionItem(ex, it))
-  }
-  const session: Session = {
-    id: crypto.randomUUID(),
-    routineId: routine?.id ?? null,
-    name: routine?.name ?? 'Entreno libre',
-    localDate: localDate(),
-    startedAt: new Date().toISOString(),
-    endedAt: null,
-    status: 'activa',
-    items,
-    restEndAt: null,
-  }
-  await db.sessions.add(session)
-  return session
-}
+/**
+ * Solo una sesión activa: si ya hay una, se devuelve esa. Va en una transacción para que un doble toque no abra dos.
+ * Con `past` se anota un entreno ya hecho: nace con su fin y con lo de la última vez marcado como hecho, para solo corregir lo que cambió.
+ */
+export const startSession = (routine: Routine | null, past?: { start: Date; minutes: number }): Promise<Session> =>
+  db.transaction('rw', db.sessions, db.exercises, async () => {
+    const current = await activeSession()
+    if (current) return current
+    const start = past?.start ?? new Date()
+    const startedAt = start.toISOString()
+    const done = (await finishedSessions()).filter((s) => s.startedAt < startedAt) // un entreno pasado no se llena con pesos posteriores
+    const items: SessionItem[] = []
+    for (const it of routine?.items ?? []) {
+      const ex = await db.exercises.get(it.exerciseId)
+      if (ex) items.push(await sessionItem(ex, it, done))
+    }
+    const session: Session = {
+      id: crypto.randomUUID(),
+      routineId: routine?.id ?? null,
+      name: routine?.name ?? 'Entreno libre',
+      localDate: localDate(start),
+      startedAt,
+      endedAt: past ? new Date(start.getTime() + past.minutes * 60_000).toISOString() : null,
+      status: 'activa',
+      items: past ? markAll(items, startedAt) : items,
+      restEndAt: null,
+    }
+    await db.sessions.add(session)
+    return session
+  })
+
+/** Da por hechas las series que faltan y ya tienen repeticiones. Las que no, quedan sin hacer: no se inventan. */
+const markAll = (items: SessionItem[], at: string) => items.map((i) => ({ ...i, workSets: i.workSets.map((w) => (w.completedAt || !w.reps ? w : { ...w, completedAt: at })) }))
 
 export const saveItems = (id: string, items: SessionItem[], restEndAt?: number | null) =>
   db.sessions.update(id, restEndAt === undefined ? { items } : { items, restEndAt, restPausedMs: null })
@@ -93,11 +103,11 @@ export const finishSet = (id: string, locate: (items: SessionItem[]) => number, 
     const at = s ? locate(s.items) : -1
     const set = s?.items[at]?.workSets[i]
     if (s?.status !== 'activa' || !set || set.completedAt) return null
-    const items = s.items.map((x, j) => (j === at ? { ...x, workSets: completeSet(x.workSets, i, p, new Date(now).toISOString()) } : x))
+    const items = s.items.map((x, j) => (j === at ? { ...x, workSets: completeSet(x.workSets, i, p, s.endedAt ?? new Date(now).toISOString()) } : x))
     const warm = set.type === 'calentamiento'
     const hop = warm ? null : nextInGroup(items, at) // en superserie se descansa solo al cerrar la ronda
     const over = items.every((x) => x.workSets.every((w) => w.completedAt))
-    await saveItems(id, items, warm ? undefined : over || hop?.rest === false ? null : now + items[at].restSec * 1000)
+    await saveItems(id, items, warm ? undefined : over || s.endedAt || hop?.rest === false ? null : now + items[at].restSec * 1000)
     return hop && hop.to !== at ? hop.to : null
   })
 
@@ -124,5 +134,19 @@ export const endRest = (id: string, seen?: number | null) =>
     if (seen === undefined || s.restEndAt === seen) Object.assign(s, { restEndAt: null, restPausedMs: null })
   })
 
-export const endSession = (id: string, status: 'terminada' | 'cancelada') =>
-  db.sessions.update(id, { status, endedAt: new Date().toISOString(), restEndAt: null, restPausedMs: null })
+/** Cierra la sesión. Con `all`, antes marca como hechas las series que se olvidaron. */
+export const endSession = (id: string, status: 'terminada' | 'cancelada', all = false) =>
+  db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(id)
+    if (!s) return
+    const endedAt = endTime(s)
+    await db.sessions.update(id, { status, endedAt, restEndAt: null, restPausedMs: null, ...(all && { items: markAll(s.items, endedAt) }) })
+  })
+
+/** Vuelve a abrir un entreno terminado para corregirlo; conserva su fecha y su duración. false = hay otro en curso. */
+export const reopenSession = (id: string) =>
+  db.transaction('rw', db.sessions, async () => {
+    if (await activeSession()) return false
+    await db.sessions.update(id, { status: 'activa' })
+    return true
+  })

@@ -86,7 +86,7 @@ export function Progress() {
                       <td className="num">{m.weightKg ?? '—'} kg</td>
                       <td className="num">{m.waistCm ?? '—'} cm</td>
                       <td>
-                        <button className="icon-btn" onClick={() => db.bodyMetrics.delete(m.id)} aria-label={`Eliminar registro del ${short(m.localDate)}`}>
+                        <button className="icon-btn" onClick={() => void db.bodyMetrics.delete(m.id).then(() => toast('Medida borrada', () => db.bodyMetrics.put(m)))} aria-label={`Eliminar registro del ${short(m.localDate)}`}>
                           <Trash2 size={16} aria-hidden />
                         </button>
                       </td>

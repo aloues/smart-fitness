@@ -4,6 +4,10 @@ import { recordConsent } from './data/consent'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
+// jsdom no trae el <dialog> modal
+HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')) }
+
 afterEach(cleanup)
 
 // Las pruebas de flujo empiezan con el registro inicial omitido; onboarding.test.tsx lo limpia.

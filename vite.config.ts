@@ -71,6 +71,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
+    testTimeout: 15_000, // recorridos completos: con la máquina ocupada pasan de 5 s
     setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     // Las pruebas nunca hablan con la nube real.

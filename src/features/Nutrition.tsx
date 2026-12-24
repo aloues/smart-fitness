@@ -1,15 +1,16 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, ClipboardList, Plus, Trash2 } from 'lucide-react'
 import { DayPlate } from '../components/DayPlate'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { SaveFavorite } from '../components/Favorite'
+import { Swipe } from '../components/Swipe'
 import { toast } from '../components/Toast'
 import { db, MEAL_TYPES, type MealItem } from '../data/db'
 import { groupMeals } from '../domain/day'
 import { sum, sumExtras, times } from '../domain/nutrition'
 import { localDate, longDate, shiftDate } from '../lib/dates'
-import { parseNum } from '../lib/parseNum'
+import { EditItem, removeItem } from './EditItem'
 import { Missing } from './Today'
 import { useDay } from './useDay'
 
@@ -18,16 +19,14 @@ export function Nutrition() {
   const date = params.get('fecha') ?? localDate()
   const day = useDay(date)
   const yesterday = useDay(shiftDate(date, -1))
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<MealItem | null>(null)
 
-  const copyFromYesterday = (items: MealItem[]) =>
-    db.mealItems.bulkAdd(items.map(({ plan: _plan, ...i }) => ({ ...i, id: crypto.randomUUID(), localDate: date, createdAt: new Date().toISOString() })))
-  const go = (days: number) => setParams({ fecha: shiftDate(date, days) })
-
-  async function remove(item: MealItem) {
-    await db.mealItems.delete(item.id)
-    toast(`Eliminado: ${item.foodName}`, () => db.mealItems.add(item), 'alimentos eliminados')
+  async function copyFromYesterday(items: MealItem[]) {
+    const copies = items.map(({ plan: _plan, ...i }) => ({ ...i, id: crypto.randomUUID(), localDate: date, createdAt: new Date().toISOString() }))
+    await db.mealItems.bulkAdd(copies)
+    toast(copies.length === 1 ? '1 alimento copiado' : `${copies.length} alimentos copiados`, () => db.mealItems.bulkDelete(copies.map((c) => c.id)))
   }
+  const go = (days: number) => setParams({ fecha: shiftDate(date, days) })
 
   return (
     <>
@@ -76,24 +75,20 @@ export function Nutrition() {
                 ) : (
                   <ul className="list">
                     {items.map((i) => (
-                      <li key={i.id} className="ing">
-                        {editing === i.id ? (
-                          <EditGrams item={i} onDone={() => setEditing(null)} />
-                        ) : (
-                          <>
-                            <button className="link plain" onClick={() => setEditing(i.id)} aria-label={`Cambiar cantidad de ${i.foodName}`}>
+                      <li key={i.id}>
+                        <Swipe className="ing" onDelete={() => removeItem(i)}>
+                            <button className="link plain" onClick={() => setEditing(i)} aria-label={`Editar ${i.foodName}`}>
                               <b>{i.foodName}</b>
                               <br />
                               <span className="muted small">
                                 {fmt(i.grams)} g, {i.kcal == null ? 'kcal sin dato' : `${fmt(i.kcal)} kcal`}
                               </span>
                             </button>
-                            <button className="icon-btn" onClick={() => void remove(i)} aria-label={`Eliminar ${i.foodName}`}>
+                            <button className="icon-btn" onClick={() => void removeItem(i)} aria-label={`Eliminar ${i.foodName}`}>
                               <Trash2 size={18} aria-hidden />
                             </button>
                             {items.length > 1 && <MacroLine m={i} />}
-                          </>
-                        )}
+                        </Swipe>
                       </li>
                     ))}
                   </ul>
@@ -110,6 +105,7 @@ export function Nutrition() {
       <Link to="/plan" className="btn block">
         <ClipboardList size={20} aria-hidden /> Ver un plan con tus metas
       </Link>
+      {editing && <EditItem key={editing.id} item={editing} onClose={() => setEditing(null)} />}
     </>
   )
 }
@@ -145,32 +141,5 @@ function CopyYesterday({ items, onCopy }: { items: MealItem[]; onCopy: (items: M
         Repetir
       </button>
     </div>
-  )
-}
-
-/** Cambiar la cantidad reescala el snapshot (los valores son proporcionales a los gramos). */
-function EditGrams({ item, onDone }: { item: MealItem; onDone: () => void }) {
-  const [value, setValue] = useState(String(item.grams))
-  const g = parseNum(value)
-  const valid = g != null && g > 0 && g <= 5000
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    if (!valid) return
-    await db.mealItems.update(item.id, { grams: g, ...times(item, g / item.grams) })
-    onDone()
-  }
-  return (
-    <form className="inline-edit" onSubmit={save}>
-      <label className="field">
-        {item.foodName} (g)
-        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={!valid} autoFocus />
-      </label>
-      <button className="btn primary" disabled={!valid}>
-        OK
-      </button>
-      <button type="button" className="btn ghost" onClick={onDone}>
-        Cancelar
-      </button>
-    </form>
   )
 }

@@ -51,7 +51,7 @@ it('plan de comidas: según las metas, registra una comida en el diario', async 
   render(<App />)
   const almuerzo = await screen.findByRole('region', { name: 'Almuerzo' })
   await u.click(within(almuerzo).getByRole('button', { name: 'Registrar almuerzo' }))
-  expect(await within(almuerzo).findByRole('button', { name: /Registrado/ })).toBeDisabled()
+  expect(await within(almuerzo).findByText('Registrado hoy')).toBeInTheDocument()
   const items = await db.mealItems.toArray()
   expect(items.length).toBeGreaterThanOrEqual(3)
   expect(items.every((i) => i.mealType === 'almuerzo')).toBe(true)
