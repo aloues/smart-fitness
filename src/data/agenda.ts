@@ -1,5 +1,6 @@
 import { mealsDone } from '../domain/day'
 import { occursOn, toHHMM, toMin } from '../domain/schedule'
+import { estimateTdee } from '../domain/nutrition'
 import { goalOn } from '../domain/plan'
 import { weekStart } from '../domain/progress'
 import { shiftDate } from '../lib/dates'
@@ -41,11 +42,13 @@ export async function dayGoal(date: string) {
   const goal = await goalFor(date)
   if (!goal?.swing) return goal && { ...goal, shift: 0 }
   const monday = weekStart(date)
-  const [events, sessions] = await Promise.all([db.events.toArray(), db.sessions.where('status').anyOf('terminada', 'activa').toArray()])
+  const [events, sessions, me] = await Promise.all([db.events.toArray(), db.sessions.where('status').anyOf('terminada', 'activa').toArray(), db.profile.get('me')])
   const gym = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter(
     (d) => sessions.some((s) => s.localDate === d) || events.some((ev) => ev.type === 'gym' && occursOn(ev, d) && ev.overrides[d]?.status !== 'omitido'),
   )
-  return goalOn(goal, date, gym)
+  const bmr = me && estimateTdee({ kg: me.weightKg, cm: me.heightCm, age: me.age, c: me.c, activity: me.activity })?.bmr
+  // shortcut: si la agenda cambia, se reparte otra vez toda la semana, también lo ya pasado (decenas de kcal); guardar la meta de cada día si llega a molestar.
+  return goalOn(goal, date, gym, bmr ?? 1200)
 }
 
 /** Cuántos eventos tiene cada día. */

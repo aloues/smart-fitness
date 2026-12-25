@@ -4,6 +4,8 @@ import { localDate } from '../lib/dates'
 import { db, prefs, type Exercise, type Prefs, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
 export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 180, targetRir: 2 }
+/** Barra olímpica; si es otra, se elige en las opciones del ejercicio. */
+export const BAR_KG = 20
 export const REST_PRESETS = [60, 90, 120, 180, 240, 300]
 
 /** Valores de un ejercicio nuevo, con el descanso elegido en Ajustes. */
@@ -42,6 +44,9 @@ export async function lastSetsFor(exerciseId: string, done?: Session[]): Promise
   return null
 }
 
+/** El ejercicio en versión semana suave, sin bajar de lo que pesa su barra. */
+export const easeFor = (item: SessionItem, ex: Exercise, p?: Prefs) => ease(item, ex.equipment === 'Barra' ? (p?.barKg?.[ex.id] ?? BAR_KG) : 0)
+
 /** Arma un ejercicio de sesión con pesos/reps precargados de la última vez (sin marcar como hechos). */
 export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exerciseId'>, done?: Session[]): Promise<SessionItem> {
   const { weightKg: startKg = null, ...rest } = plan // el peso inicial es de este ejercicio: no pasa a otro al cambiarlo
@@ -66,14 +71,15 @@ export const startSession = (routine: Routine | null, past?: { start: Date; minu
     const start = past?.start ?? new Date()
     const startedAt = start.toISOString()
     const done = (await finishedSessions()).filter((s) => s.startedAt < startedAt) // un entreno pasado no se llena con pesos posteriores
-    const week = (await prefs.get('prefs'))?.easyWeek
+    const p = await prefs.get('prefs')
+    const week = p?.easyWeek
     const easy = !!week?.on && week.monday === weekStart(localDate(start))
     const items: SessionItem[] = []
     for (const it of routine?.items ?? []) {
       const ex = await db.exercises.get(it.exerciseId)
       if (!ex) continue
       const item = await sessionItem(ex, it, done)
-      items.push(easy ? ease(item) : item)
+      items.push(easy ? easeFor(item, ex, p) : item)
     }
     const session: Session = {
       id: crypto.randomUUID(),

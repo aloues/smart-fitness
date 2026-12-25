@@ -7,8 +7,8 @@ import { db, prefs, type Exercise, type Session, type SessionItem } from '../../
 import { Sheet } from '../../components/Sheet'
 import { Swipe } from '../../components/Swipe'
 import { toast } from '../../components/Toast'
-import { activeSession, defaultItem, endRest, endSession, finishSet, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
-import { ease, isWarm, lastActivity, leftOpen, platesPerSide, restRemaining, setName, suggestNext, toggleGroup, warmups, type SetType, type WorkSet } from '../../domain/training'
+import { activeSession, BAR_KG, defaultItem, easeFor, endRest, endSession, finishSet, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
+import { isWarm, lastActivity, leftOpen, platesPerSide, restRemaining, setName, suggestNext, toggleGroup, warmups, type SetType, type WorkSet } from '../../domain/training'
 import { useAwake } from '../../lib/awake'
 import { readyBell, useRestBell } from '../../lib/bell'
 import { clock, useNow } from '../../lib/clock'
@@ -54,7 +54,10 @@ export function SessionScreen() {
       <ExercisePicker
         onCancel={() => setPicking(null)}
         onPick={async (e: Exercise) => {
-          const make = async (plan: Parameters<typeof sessionItem>[1]) => ((x) => (s.easy ? ease(x) : x))(await sessionItem(e, plan))
+          const make = async (plan: Parameters<typeof sessionItem>[1]) => {
+            const x = await sessionItem(e, plan)
+            return s.easy ? easeFor(x, e, await prefs.get('prefs')) : x
+          }
           if (picking === 'cambio' && item) {
             const next = await make(s.easy ? { ...item, sets: item.sets * 2 } : item) // las suyas ya estaban a la mitad
             await patchItems(s.id, (items) => items.map((x, j) => (j === indexOf(items, cur, item.exerciseId) ? next : x)))
@@ -175,7 +178,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const prev = useLiveQuery(() => lastSetsFor(item.exerciseId).then((x) => x ?? []), [item.exerciseId])
   const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
   const pref = useLiveQuery(() => prefs.get('prefs'), [])
-  const bar = pref?.barKg?.[item.exerciseId] ?? 20
+  const bar = pref?.barKg?.[item.exerciseId] ?? BAR_KG
   const note = useNote(item.exerciseId)
   const setBar = (kg: number) => setPrefs((p) => ({ barKg: { ...p.barKg, [item.exerciseId]: kg } }))
   const [rirFor, setRirFor] = useState<number | null>(null)

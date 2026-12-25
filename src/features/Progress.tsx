@@ -9,10 +9,12 @@ import { occurrencesOn } from '../data/agenda'
 import { finishedSessions } from '../data/training'
 import { checkIn, realSpend, SPEND_DAYS, type CheckIn, type Spend } from '../domain/checkin'
 import { estimateTdee } from '../domain/nutrition'
+import type { Objective } from '../domain/plan'
 import { attendance, dailyAverage, movingAvg, planVsDone, recovery, setsByMuscle, weekly, weekStart } from '../domain/progress'
 import { EVENT_TYPES } from './agenda/types'
 import { WeekMacros } from '../components/WeekMacros'
 import { toast } from '../components/Toast'
+import { useNow } from '../lib/clock'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 
@@ -22,6 +24,7 @@ const short = (date: string) => `${+date.slice(8)}/${+date.slice(5, 7)}`
 export function Progress() {
   const today = localDate()
   const last7 = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6))
+  const half = Math.floor(useNow(true, 60_000) / 1_800_000) // la recuperación avanza aunque no se registre nada
   const data = useLiveQuery(async () => {
     const [metrics, sessions, items, exercises, goal] = await Promise.all([
       db.bodyMetrics.orderBy('localDate').toArray(),
@@ -42,7 +45,7 @@ export function Progress() {
       nutrition: dailyAverage(items, last7),
       goal,
     }
-  })
+  }, [today, half])
   const [table, setTable] = useState(false)
   const [days, setDays] = useState<7 | 28 | 'recuperacion'>(7)
 
@@ -178,7 +181,7 @@ export function Progress() {
             7 días
           </button>
           <button aria-pressed={days === 28} onClick={() => setDays(28)}>
-            4 semanas
+            28 días
           </button>
           <button aria-pressed={days === 'recuperacion'} onClick={() => setDays('recuperacion')}>
             Recuperación
@@ -187,7 +190,7 @@ export function Progress() {
         {days === 'recuperacion' ? (
           <>
             <RecoveryMap list={data.tired} />
-            <div className="escala small" aria-hidden>
+            <div className="escala cansado small" aria-hidden>
               {['Listo', '75 % o más', '50–74 %', '25–49 %', 'Menos'].map((t, n) => (
                 <span key={t}>
                   <i className={`n${n}`} /> {t}
@@ -195,7 +198,7 @@ export function Progress() {
               ))}
             </div>
             {data.tired.length === 0 ? (
-              <p>Todo listo para entrenar.</p>
+              <p>No hay músculos por recuperar en lo que registraste.</p>
             ) : (
               <ul className="list">
                 {data.tired.map((m) => (
@@ -259,7 +262,7 @@ function WeeklyReview({ today }: { today: string }) {
     }
     const result = checkIn({ ...known, profile, goalFrom: goal?.validFrom })
     const formula = estimateTdee({ kg: known.weights.at(-1)?.kg ?? profile.weightKg, cm: profile.heightCm, age: profile.age, c: profile.c, activity: profile.activity })
-    return { goal, answer, result, formula: formula?.tdee, spend: realSpend({ ...known, bmr: formula?.bmr }) }
+    return { goal, answer, result, objective: profile.objective, formula: formula?.tdee, spend: realSpend({ ...known, bmr: formula?.bmr }) }
   }, [today, id])
 
   async function decide(r: Extract<CheckIn, { kind: 'ajuste' }>, goal: Goal, accepted: boolean) {
@@ -313,14 +316,16 @@ function WeeklyReview({ today }: { today: string }) {
         </>
       )}
     </section>
-    <SpendCard spend={data.spend} formula={data.formula} />
+    <SpendCard spend={data.spend} formula={data.formula} goal={goal?.kcal} objective={data.objective} />
     </>
   )
 }
 
 /** Cuánto gasta de verdad, según su peso y lo que anotó. Informa; quien propone cambiar la meta es la revisión semanal. */
-function SpendCard({ spend: s, formula }: { spend: Spend; formula?: number }) {
+function SpendCard({ spend: s, formula, goal, objective }: { spend: Spend; formula?: number; goal?: number | null; objective: Objective }) {
   const week = s.kind === 'gasto' ? Math.abs(s.perWeek) : 0
+  // Solo se avisa si la meta queda al otro lado de todo el margen: dentro de él no se sabe.
+  const against = s.kind !== 'gasto' || !goal ? null : objective === 'perder' && goal >= s.kcal + s.margin ? 'bajes' : objective === 'ganar' && goal <= s.kcal - s.margin ? 'subas' : null
   return (
     <section className="card" aria-label="Tu gasto real">
       <h2>Tu gasto real</h2>
@@ -341,8 +346,13 @@ function SpendCard({ spend: s, formula }: { spend: Spend; formula?: number }) {
           <p>
             Comes unas {r(s.eaten)} kcal y tu peso {week < 0.1 ? 'se mantiene' : `${s.perWeek < 0 ? 'baja' : 'sube'} ${week.toLocaleString('es-PE')} kg por semana`}.
           </p>
+          {against && (
+            <p>
+              <b>Tu meta de {r(goal!)} kcal está por {against === 'bajes' ? 'encima' : 'debajo'} de tu gasto:</b> con ella es difícil que {against}. La revisión semanal la mueve poco a poco; si quieres, <Link to="/ajustes">cámbiala tú</Link>.
+            </p>
+          )}
           <p className="muted small">
-            Sale de tus últimas 4 semanas, no de una fórmula{formula ? ` (la del cuestionario da ${r(Math.round(formula / 50) * 50)})` : ''}. Incluye lo que se te olvida anotar, por eso sirve para decidir cuánto comer.
+            Sale de tus últimas 4 semanas, no de una fórmula{formula ? ` (la del cuestionario da ${r(Math.round(formula / 50) * 50)})` : ''}. Si se te olvida anotar comidas, sale más bajo de lo real.
           </p>
         </>
       )}
@@ -376,7 +386,7 @@ function PlanReport({ today }: { today: string }) {
       </div>
       {rows.length === 0 ? (
         <p className="muted">
-          No había entrenos ni comidas en tu agenda. <Link to="/agenda">Ir a la agenda</Link>
+          Todavía no hay entrenos ni comidas de tu agenda que contar. <Link to="/agenda">Ir a la agenda</Link>
         </p>
       ) : (
         <ul className="list">
@@ -387,7 +397,7 @@ function PlanReport({ today }: { today: string }) {
                 <b>
                   {o.done} de {o.planned}
                 </b>
-                {o.minutes > 0 && o.type !== 'comida' && <span className="muted small"> {hm(o.minutes)}</span>}
+                {o.minutes > 0 && o.type !== 'comida' && <span className="muted small">, {hm(o.minutes)} en total</span>}
               </span>
             </li>
           ))}

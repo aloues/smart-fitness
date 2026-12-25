@@ -158,13 +158,14 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 /**
  * Calentamiento hasta `kg`: la barra sola y luego cerca del 50, 70 y 85 %, con menos repeticiones cada vez. Es una regla habitual de gimnasio, no una prescripción.
  * Redondea hacia abajo a lo que se puede cargar: con barra, el par de discos más chico (2,5 kg); si no, el salto del ejercicio.
+ * Se salta el paso que apenas cambia respecto del anterior (menos del 10 % del peso de trabajo).
  */
 export function warmups(kg: number, step: number, barKg?: number): WorkSet[] {
   const [base, jump] = barKg != null ? [barKg, 2.5] : [0, step > 0 ? step : 2.5]
   const out: WorkSet[] = []
   for (const [share, reps] of [[0, 10], [0.5, 8], [0.7, 5], [0.85, 3]]) {
     const w = r2(base + Math.max(0, Math.floor((kg * share - base) / jump + 1e-9)) * jump)
-    if (w > (out.at(-1)?.weightKg ?? 0) && w < kg) out.push({ type: 'calentamiento', weightKg: w, reps, rir: null, completedAt: null })
+    if (w > 0 && w < kg && (!out.length || w - out.at(-1)!.weightKg! >= kg * 0.1)) out.push({ type: 'calentamiento', weightKg: w, reps, rir: null, completedAt: null })
   }
   return out
 }
@@ -173,10 +174,10 @@ export function warmups(kg: number, step: number, barKg?: number): WorkSet[] {
 export const setName = (sets: WorkSet[], i: number) => `${isWarm(sets[i]) ? 'calentamiento' : 'serie'} ${sets.slice(0, i + 1).filter((w) => isWarm(w) === isWarm(sets[i])).length}`
 
 type Load = { sets: number; incrementKg: number; assist?: boolean; workSets: WorkSet[] }
-/** Semana suave: la mitad de las series (hacia arriba) y cerca de 10 % menos de peso. La ayuda de una máquina no se toca: bajarla sería más difícil. */
-export function ease<T extends Load>(item: T): T {
+/** Semana suave: la mitad de las series (hacia arriba) y cerca de 10 % menos de peso. La ayuda de una máquina no se toca: bajarla sería más difícil. `minKg`: lo que pesa la barra sola. */
+export function ease<T extends Load>(item: T, minKg = 0): T {
   const sets = Math.ceil(item.sets / 2)
   const step = item.incrementKg || 2.5
-  const lighter = (kg: number) => Math.max(Math.min(kg, step), r2(Math.floor((kg * 0.9) / step + 1e-9) * step))
+  const lighter = (kg: number) => Math.max(Math.min(kg, Math.max(step, minKg)), r2(Math.floor((kg * 0.9) / step + 1e-9) * step))
   return { ...item, sets, workSets: item.workSets.slice(0, sets).map((w) => (item.assist || !w.weightKg ? w : { ...w, weightKg: lighter(w.weightKg) })) }
 }

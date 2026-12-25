@@ -172,7 +172,7 @@ input[type='number']::-webkit-inner-spin-button { display: none; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .scroll { max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; }
 .segmented { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; border-radius: 16px; background: var(--sup2); justify-self: start; }
-.segmented button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; font-weight: 600; cursor: pointer; }
+.segmented button { min-height: 44px; padding: 0 16px; white-space: nowrap; border: 0; border-radius: 12px; background: none; font-weight: 600; cursor: pointer; }
 .segmented button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
 .paso { display: flex; align-items: center; justify-content: space-between; background: var(--sup2); border-radius: 14px; }
 .paso button { flex: none; width: 44px; height: 48px; padding: 0; border: 0; background: none; font-size: 1.4rem; cursor: pointer; }
@@ -344,6 +344,8 @@ details.dia { display: block; padding-block: 10px; }
 .n1 { --n: 32%; } .n2 { --n: 55%; } .n3 { --n: 78%; } .n4 { --n: 100%; }
 .cuerpo :is(.n1, .n2, .n3, .n4) { fill: color-mix(in srgb, var(--vivo) var(--n), var(--card)); }
 .escala :is(.n1, .n2, .n3, .n4) { background: color-mix(in srgb, var(--vivo) var(--n), var(--card)); }
+/* En recuperación el color dice cansancio: ámbar, no el verde de lo hecho. */
+.cansado { --vivo: var(--ama); }
 .casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
 .consent { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
 .consent > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }

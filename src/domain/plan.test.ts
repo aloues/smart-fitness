@@ -83,6 +83,10 @@ it('metas por día de entreno: sube y baja con los carbohidratos y la semana sum
   }
   // Sin días de entreno, con los 7, sin la opción o sin meta de carbohidratos, no cambia nada
   for (const g of [goalOn(goal, week[0], []), goalOn(goal, week[0], week), goalOn({ ...goal, swing: undefined }, week[0], [week[0]]), goalOn({ ...goal, carbs_g: null }, week[0], [week[0]])]) expect(g).toMatchObject({ kcal: 2500, shift: 0 })
+  // El descanso no baja del metabolismo en reposo; si la meta ya está ahí, no se reparte
+  const low = { kcal: 1500, protein_g: 110, carbs_g: 180, fat_g: 40, swing: 400 }
+  expect(goalOn(low, week[6], week.slice(0, 6), 1400).kcal).toBe(1400)
+  expect(goalOn(low, week[6], week.slice(0, 6), 1500)).toMatchObject({ kcal: 1500, shift: 0 })
   // Con pocos carbohidratos, el descanso conserva la mitad
   expect(goalOn({ ...goal, carbs_g: 60, swing: 400 }, week[6], week.slice(0, 6)).carbs_g).toBeGreaterThanOrEqual(30)
 })

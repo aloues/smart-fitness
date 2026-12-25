@@ -37,13 +37,14 @@ export function goalsFor(p: Omit<Profile, 'id' | 'updatedAt'>) {
 type Swinging = { kcal: number | null; carbs_g: number | null; swing?: number }
 /**
  * Meta de un día: más carbohidratos si se entrena y menos si se descansa. `swing` es la diferencia de kcal entre un día y otro;
- * se reparte para que la semana sume lo mismo. `gym` son los días de entreno de esa semana. Un día de descanso conserva al menos la mitad de sus carbohidratos.
+ * se reparte para que la semana sume lo mismo. `gym` son los días de entreno de esa semana. Un día de descanso conserva al menos la mitad de sus carbohidratos
+ * y no baja de `floor` (lo que gasta el cuerpo en reposo).
  */
-export function goalOn<T extends Swinging>(goal: T, date: string, gym: string[]): T & { shift: number } {
+export function goalOn<T extends Swinging>(goal: T, date: string, gym: string[], floor = 0): T & { shift: number } {
   const t = gym.length
   if (!goal.swing || !goal.kcal || !goal.carbs_g || !t || t >= 7) return { ...goal, shift: 0 }
-  const swing = Math.min(goal.swing, (goal.carbs_g * 2 * 7) / t)
-  const shift = r10((swing * (gym.includes(date) ? 7 - t : -t)) / 7)
+  const swing = Math.max(0, Math.min(goal.swing, (goal.carbs_g * 2 * 7) / t, ((goal.kcal - floor) * 7) / t))
+  const shift = r10((swing * (gym.includes(date) ? 7 - t : -t)) / 7) || 0 // sin el cero negativo
   return { ...goal, kcal: goal.kcal + shift, carbs_g: Math.round(goal.carbs_g + shift / 4), shift }
 }
 

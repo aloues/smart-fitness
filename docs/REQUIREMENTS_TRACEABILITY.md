@@ -7,9 +7,9 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | Área | no iniciado | existente por verificar | en desarrollo | verificado local | verificado integrado | bloqueado | futuro nativo aprobado | Total |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
 | Nutrición | 2 | 0 | 17 | 0 | 0 | 0 | 0 | 19 |
-| Progreso | 1 | 0 | 6 | 2 | 0 | 0 | 0 | 9 |
-| Coach | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 5 |
-| Entrenar | 5 | 0 | 25 | 1 | 0 | 0 | 0 | 31 |
+| Progreso | 0 | 0 | 7 | 2 | 0 | 0 | 0 | 9 |
+| Coach | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 5 |
+| Entrenar | 3 | 0 | 27 | 1 | 0 | 0 | 0 | 31 |
 | Agenda | 2 | 0 | 7 | 3 | 0 | 2 | 0 | 14 |
 | Avisos | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 3 |
 | QA | 3 | 4 | 14 | 10 | 0 | 1 | 0 | 32 |
@@ -19,14 +19,14 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | Seguridad | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 4 |
 | Diseño | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
 | Legal | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 4 |
-| **Total** | 17 | 5 | 88 | 19 | 0 | 5 | 0 | 134 |
+| **Total** | 13 | 5 | 92 | 19 | 0 | 5 | 0 | 134 |
 
 ## Nutrición
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
 | V2-N-01 | Diario con comidas personalizadas, hora real/planificada, notas, CRUD, copiar ayer, repetir favoritos y porciones editables. | en desarrollo | src/features/Nutrition.tsx, src/features/DayLine.tsx, src/domain/day.ts, src/data/favorites.ts, src/components/Favorite.tsx | App.test.tsx, nutrition.test.tsx, day.test.ts, favorites.test.tsx | hora planificada, notas | — | V3-N1 |
-| V2-N-02 | Metas kcal/P/C/G en gramos, porcentajes o manual; barras de progreso y valores restantes; distintas metas días de descanso/entreno, snapshots diarios. | en desarrollo | src/features/Settings.tsx, src/domain/plan.ts | plan.test.ts, onboarding.test.tsx | metas en %, metas distintas en día de entreno y de descanso | — | V3-N4 |
+| V2-N-02 | Metas kcal/P/C/G en gramos, porcentajes o manual; barras de progreso y valores restantes; distintas metas días de descanso/entreno, snapshots diarios. | en desarrollo | src/features/Settings.tsx, src/domain/plan.ts, src/data/agenda.ts | plan.test.ts, onboarding.test.tsx, src/features/premium.test.tsx | metas en %; guardar la meta de cada día (si cambia la agenda, se reparte otra vez la semana) | — | V3-N4 |
 | V2-N-03 | Búsqueda de alimentos, catálogo propio, por 100g, porción, unidades, crudo/cocido, fuente y fecha. Alimento personalizado con etiqueta manual. | en desarrollo | src/features/AddFood.tsx, src/features/FoodForm.tsx | nutrition.test.ts, barcode.test.tsx | catálogo oficial, marca crudo/cocido, filtro por fuente | — | V3-N2 |
 | V2-N-04 | Agua en ml con botones rápidos, vaso personalizado, historial, meta manual y recordatorios ajustables. | en desarrollo | src/features/Today.tsx | App.test.tsx | vaso personalizado, historial, recordatorios | — | V3-7 |
 | V2-N-06 | Foto cámara/galería, múltiples imágenes opcionales, compresión, previsualización y análisis multimodal con revisión humana. No asumir peso real de una foto. | en desarrollo | src/features/AiMeal.tsx, supabase/functions/analyze-meal | aiMeal.test.ts, aiMeal.test.tsx | revisar con fotos reales la precisión; varias imágenes | — | V3-N1 |
@@ -52,9 +52,9 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-N-05 | Peso, medidas y objetivos editables; gráfico histórico y tendencia con datos suficientes. | verificado local | src/features/Progress.tsx | progress.test.tsx | más medidas que peso y cintura | — | V4-PROG-1 |
 | V2-N-17 | Informes día/semana/mes: promedio kcal/macros, consistencia y días incompletos, tendencias y exportación CSV/JSON. | en desarrollo | src/domain/progress.ts, src/components/WeekMacros.tsx | progress.test.ts, progress.test.tsx | vista de mes, consistencia, CSV | — | V4-PROG-1 |
 | V2-G-12 | Heatmap de calendario con selector: asistencia, duración, volumen normalizado, esfuerzo medio, session-RPE load. Leyenda y opción accesible tabla. | en desarrollo | src/features/Progress.tsx | progress.test.ts | selector de métrica: duración, volumen, esfuerzo, carga de sesión | — | V3-G6 |
-| V2-G-17 | Reportes: frecuencia, duración, sets efectivos, tonelaje por ejercicio, e1RM, consistencia, distribución, mesociclo y cumplimiento. | en desarrollo | src/features/Progress.tsx | progress.test.ts | cumplimiento, mesociclo, reporte exportable | — | V3-G7 |
+| V2-G-17 | Reportes: frecuencia, duración, sets efectivos, tonelaje por ejercicio, e1RM, consistencia, distribución, mesociclo y cumplimiento. | en desarrollo | src/features/Progress.tsx | progress.test.ts | mesociclo, reporte exportable | — | V3-G7 |
 | V2-G-19 | Fotos privadas de progreso, medidas, ejercicios personalizados con video, widgets nativos/watch solo vía futura app nativa. | en desarrollo | src/features/Photos.tsx | photos.test.tsx, smoke.spec.ts | probar en iPhone; widgets y reloj solo con app nativa (no aprobada) | — | V4-PROG-3 |
-| V2-A-09 | Reporte de rutina diaria/semana, cumplido vs plan, tiempo por categoría, hábitos, sugerencias de organización. | no iniciado | — | — | reporte de cumplido contra plan | — | — |
+| V2-A-09 | Reporte de rutina diaria/semana, cumplido vs plan, tiempo por categoría, hábitos, sugerencias de organización. | en desarrollo | src/domain/progress.ts, src/features/Progress.tsx | progress.test.ts, src/features/premium.test.tsx | hábitos y sugerencias de organización | — | — |
 | V4-ENT-8 | Mapas de calor separados por métrica | en desarrollo | src/features/Progress.tsx | progress.test.ts | duración, esfuerzo y volumen por separado | — | V2-G-12 |
 | V4-PROG-1 | Analítica clara y tendencias | en desarrollo | src/features/Progress.tsx | progress.test.tsx | ventanas de tiempo, fuerza | — | V2-N-05, V2-N-17 |
 | V4-PROG-3 | Fotos de progreso opcionales | verificado local | src/features/Photos.tsx | photos.test.tsx, smoke.spec.ts | probar en iPhone | — | V2-G-19 |
@@ -65,7 +65,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 |---|---|---|---|---|---|---|---|
 | V2-N-15 | Coach nutricional: sugerencias para completar macros, porciones y recetas alternativas; si no alcanza objetivo, sugerir opciones sin forzar restricción. | en desarrollo | src/features/Plan.tsx, src/domain/day.ts | plan.test.ts, day.test.ts | hoy sugiere proteína según lo que resta y el historial; faltan los demás macros y recetas | — | V3-9 |
 | V2-N-16 | Check-in semanal con tendencia de peso, registro energético, objetivo, energía/hambre voluntarias. Proponer ajuste conservador de metas, no cambiar automáticamente. | en desarrollo | src/features/Progress.tsx, src/domain/checkin.ts | checkin.test.ts | preguntas voluntarias de energía y hambre | — | V3-N4 |
-| V3-N4 | Coach adaptativo con propuestas explicadas | no iniciado | — | — | ajuste por tendencia de varias semanas | — | V2-N-16 |
+| V3-N4 | Coach adaptativo con propuestas explicadas | en desarrollo | src/domain/checkin.ts, src/features/Progress.tsx | checkin.test.ts, src/features/premium.test.tsx | que la revisión semanal use el gasto real para el tamaño del ajuste; probar con datos reales | — | V2-N-16 |
 | V3-9 | Smart Coach transversal | no iniciado | — | — | motor de reglas con aceptar, editar, ignorar y por qué | — | V4-PROG-2 |
 | V4-PROG-2 | Sugerencias explicables y editables | en desarrollo | src/features/Progress.tsx, src/domain/checkin.ts | checkin.test.ts | sugerencias de entrenamiento y de agenda explicadas igual | — | V3-9 |
 
@@ -81,13 +81,13 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-G-06 | Temporizador de descanso por ejercicio/serie, pausa y añadir tiempo; timestamp persistente y aviso foreground. | en desarrollo | src/features/training/Session.tsx, src/domain/training.ts, src/lib/bell.ts | domain/training.test.ts, lib/lib.test.ts | probar el aviso con la app cerrada en un iPhone físico | Secreto VAPID_KEYS + iPhone físico | V3-G5 |
 | V2-G-07 | Historial por ejercicio/máquina y fecha: último peso, mejor peso, mejores reps, volumen, notas; gráficas semanales. | en desarrollo | src/features/training/Exercises.tsx | domain/training.test.ts, training.test.tsx | historial por máquina | — | V3-G7 |
 | V2-G-08 | Calendario de sesiones realizadas y planificadas, duración, series y asistencia; días de descanso visibles. | en desarrollo | src/features/Progress.tsx, src/features/agenda/Agenda.tsx | progress.test.ts | calendario con planificado y descanso juntos | — | V4-ENT-9 |
-| V2-G-09 | Récords personales por repeticiones/carga/volumen, e1RM estimado, calculadora de discos y calentamiento por incrementos de máquina. | en desarrollo | src/domain/training.ts | domain/training.test.ts | calentamiento por incrementos, récord de volumen | — | V3-G7 |
+| V2-G-09 | Récords personales por repeticiones/carga/volumen, e1RM estimado, calculadora de discos y calentamiento por incrementos de máquina. | en desarrollo | src/domain/training.ts | domain/training.test.ts, src/features/premium.test.tsx | récord de volumen | — | V3-G7 |
 | V2-G-10 | Superseries/circuitos, ejercicio unilateral, peso corporal, asistencia, carga extra y cardio con semántica propia. | en desarrollo | src/domain/training.ts, src/data/training.ts, src/features/training/Session.tsx | domain/training.test.ts, training.test.tsx | cardio con tiempo y distancia; sumar el peso corporal | — | V3-G2 |
 | V2-G-11 | Mapa muscular SVG frontal/posterior, series efectivas y distribución por grupo; rangos semana/mes. Licencia de anatomía verificada o dibujo original. | en desarrollo | src/components/BodyMap.tsx, src/domain/progress.ts | progress.test.ts | objetivo de series por músculo | — | V3-G6 |
 | V2-G-13 | Sobrecarga progresiva por ejercicio: doble progresión, lineal, total de reps; sugerencias explicables con incrementos físicos, RIR y historial. | en desarrollo | src/domain/training.ts | domain/training.test.ts | progresión lineal y por total de reps | — | V3-G7 |
 | V2-G-14 | Generador de rutina: full body, upper/lower, push/pull/legs y personalizada; experiencia, días, duración, equipamiento, objetivos y restricciones; edición manual. | en desarrollo | src/data/programs.ts, src/features/training/Program.tsx, src/domain/generator.ts, src/features/training/Generate.tsx | program.test.tsx, generator.test.ts, generate.test.tsx | restricciones (evitar un ejercicio o una zona) y reparto elegido a mano | — | V3-G2 |
-| V2-G-15 | Mesociclos, microciclos, semanas de descarga manuales/propuestas; versionar rutinas, objetivos de volumen y check-in. | no iniciado | — | — | mesociclos y descarga | — | V3-G2 |
-| V2-G-16 | Recuperación orientativa por grupo: último estímulo, series, RPE/RIR, sueño y dolor muscular voluntarios. No indicar recuperación fisiológica exacta ni riesgo médico. | no iniciado | — | — | recuperación orientativa | — | V3-G6 |
+| V2-G-15 | Mesociclos, microciclos, semanas de descarga manuales/propuestas; versionar rutinas, objetivos de volumen y check-in. | en desarrollo | src/domain/progress.ts, src/domain/training.ts, src/features/training/Training.tsx | progress.test.ts, training.test.ts, src/features/premium.test.tsx | mesociclos y versiones de rutina; la semana suave ya se propone | — | V3-G2 |
+| V2-G-16 | Recuperación orientativa por grupo: último estímulo, series, RPE/RIR, sueño y dolor muscular voluntarios. No indicar recuperación fisiológica exacta ni riesgo médico. | en desarrollo | src/domain/progress.ts, src/features/Progress.tsx, src/features/training/Training.tsx | progress.test.ts, src/features/premium.test.tsx | sueño y dolor muscular voluntarios, y usar la reserva (RIR) | — | V3-G6 |
 | V2-G-18 | Importar CSV de Hevy/Strong/otros cuando el usuario exporte sus datos legalmente; mapeo asistido, dry-run, dedup, backup. Exportar CSV/JSON. | en desarrollo | src/domain/workoutCsv.ts, src/data/importWorkouts.ts, src/features/training/ImportWorkouts.tsx | workoutCsv.test.ts, generate.test.tsx | probar con un archivo real de cada app; ejercicios de tiempo o distancia; exportar CSV | — | V3-G7 |
 | V3-G1 | Biblioteca ampliada y perfiles de gimnasio | en desarrollo | src/data/exercises.ts | training.test.tsx | gimnasios y máquinas | — | V2-G-01, V2-G-02 |
 | V3-G2 | Rutinas y programas | en desarrollo | src/data/exercises.ts | training.test.tsx | programas por semanas, circuitos, instantánea del plan | — | V2-G-03, V2-G-10, V2-G-14, V2-G-15 |
@@ -128,8 +128,8 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
-| V2-A-05 | Notificaciones Web Push opt-in; agua, merienda, comida, gym, pesaje y check-in semanal, configurables individualmente. | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs | agua, pesaje y revisión semanal; probar en iPhone físico | Secreto VAPID_KEYS + iPhone físico | V3-7 |
-| V3-7 | Centro de avisos, hidratación y hábitos | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs | agua y hábitos; registro de entregas | Secreto VAPID_KEYS + iPhone físico | V2-A-05 |
+| V2-A-05 | Notificaciones Web Push opt-in; agua, merienda, comida, gym, pesaje y check-in semanal, configurables individualmente. | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs | aviso de revisión semanal; probar en iPhone físico | Secreto VAPID_KEYS + iPhone físico | V3-7 |
+| V3-7 | Centro de avisos, hidratación y hábitos | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs | hábitos; registro de entregas; probar en iPhone físico | Secreto VAPID_KEYS + iPhone físico | V2-A-05 |
 | V4-AGE-4 | Notificaciones con horas de silencio y posponer | no iniciado | — | — | todo | VAPID + iPhone | V3-7 |
 
 ## QA
@@ -148,7 +148,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-G4 | RIR vacío no genera recomendación falsa; regla doble progresión solo si satisface condiciones. | verificado local | src/domain/training.ts | domain/training.test.ts | — | — | V2-G-13 |
 | V2-G5 | Temporizador al suspender y volver calcula tiempo restante desde timestamp; sin prometer sonido en background. | verificado local | src/domain/training.ts | domain/training.test.ts | — | — | V2-G-06 |
 | V2-A1 | Evento externo 18:00–19:00, gym 60 min propuesto a 18:30 ⇒ conflicto; alternativa válida con buffer y confirmación. | en desarrollo | src/domain/schedule.ts | schedule.test.ts | eventos externos | — | V2-A-07 |
-| V2-A2 | Merienda completada antes de hora ⇒ recordatorio pendiente cancelado; snooze único; quiet hours respetadas. | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts | posponer y horas de silencio | — | V2-A-05 |
+| V2-A2 | Merienda completada antes de hora ⇒ recordatorio pendiente cancelado; snooze único; quiet hours respetadas. | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts | posponer un aviso | — | V2-A-05 |
 | V2-A3 | OAuth revocado y calendario caído ⇒ agenda local sigue funcionando y UI informa. | no iniciado | — | — | Google | Proyecto de Google Cloud | V2-A-06 |
 | V2-A4 | ICS import twice ⇒ no duplicados; timezone, all-day y recurrencias correctas. | verificado local | src/lib/ics.ts, src/features/agenda/ImportIcs.tsx | ics.test.ts | — | — | V2-A-04 |
 | V2-S1 | Usuarios A/B y anon: no pueden leer/escribir datos privados ajenos ni archivos; no FK cruzada. | existente por verificar | supabase/migrations | — | probar con cuentas A y B | Permiso del dueño y entorno de prueba | V4-CTA-3 |

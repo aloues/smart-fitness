@@ -34,12 +34,12 @@ export const BodyMap = ({ sets, weeks = 1 }: { sets: MuscleSets[]; weeks?: numbe
 
 /** El mismo cuerpo, más rojo cuanto más cansado. */
 export const RecoveryMap = ({ list }: { list: Recovery[] }) => (
-  <Body level={(m) => tiredLevel(list.find((x) => x.muscle === m)?.pct ?? 100)} label={`Recuperación: ${list.map((x) => `${x.muscle.toLowerCase()} ${x.pct} %`).join(', ') || 'todo listo'}`} />
+  <Body tired level={(m) => tiredLevel(list.find((x) => x.muscle === m)?.pct ?? 100)} label={`Recuperación: ${list.map((x) => `${x.muscle.toLowerCase()} ${x.pct} %`).join(', ') || 'ninguno por recuperar'}`} />
 )
 
-function Body({ level, label }: { level: (m: string) => number; label: string }) {
+function Body({ level, label, tired }: { level: (m: string) => number; label: string; tired?: boolean }) {
   return (
-    <div className="cuerpo" role="img" aria-label={label}>
+    <div className={tired ? 'cuerpo cansado' : 'cuerpo'} role="img" aria-label={label}>
       <Figure parts={FRONT} level={level} title="Frente" />
       <Figure parts={BACK} level={level} title="Espalda" />
     </div>

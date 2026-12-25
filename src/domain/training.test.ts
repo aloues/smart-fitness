@@ -127,6 +127,7 @@ it('calentamiento: barra sola y luego 50, 70 y 85 %, con pesos que se pueden car
   expect(w(100, 2.5, 20)).toEqual([[20, 10], [50, 8], [70, 5], [85, 3]])
   expect(w(62.5, 2.5, 20)).toEqual([[20, 10], [30, 8], [42.5, 5], [52.5, 3]])
   expect(w(30, 2.5, 20)).toEqual([[20, 10], [25, 3]]) // el 50 y el 70 % caen en la barra
+  expect(w(35, 2.5, 20)).toEqual([[20, 10], [27.5, 3]]) // de 20 a 22,5 no vale la pena parar
   expect(w(20, 2.5, 20)).toEqual([]) // ya es la barra sola
   expect(w(22, 2)).toEqual([[10, 8], [14, 5], [18, 3]])
   expect(w(2, 2)).toEqual([])
@@ -144,6 +145,7 @@ it('semana suave: mitad de series y 10 % menos, sin bajar de un salto ni tocar l
   expect(ease(it4)).toMatchObject({ sets: 2, workSets: [{ weightKg: 90 }, { weightKg: 90 }] })
   expect(ease({ ...it4, sets: 3 }).workSets).toHaveLength(2)
   expect(ease({ ...it4, workSets: [set(2, 8)] }).workSets[0].weightKg).toBe(2)
+  expect(ease({ ...it4, workSets: [set(20, 8), set(22.5, 8)] }, 20).workSets.map((s) => s.weightKg)).toEqual([20, 20]) // la barra sola ya pesa 20
   expect(ease({ ...it4, assist: true }).workSets[0].weightKg).toBe(100)
   expect(ease({ ...it4, workSets: [set(null, 8)] }).workSets[0].weightKg).toBeNull()
 })

@@ -11,6 +11,7 @@ import { occurrencesOn } from '../../data/agenda'
 import { activeSession, endSession, finishedSessions, setPrefs, startSession } from '../../data/training'
 import { EASY_AFTER, hardWeeks, recovery, TIRED, weekStart } from '../../domain/progress'
 import { estimateMin, leftOpen, movedKg } from '../../domain/training'
+import { useNow } from '../../lib/clock'
 import { localDate, longDate } from '../../lib/dates'
 import { LogPast } from './LogPast'
 import { removeSession } from './removeSession'
@@ -31,11 +32,12 @@ export function Training() {
   const [params, setParams] = useSearchParams()
   const [past, setPast] = useState(false)
   const today = localDate()
+  const half = Math.floor(useNow(true, 60_000) / 1_800_000) // la recuperación avanza aunque no se registre nada
   const data = useLiveQuery(async () => {
     const [active, routines, done, exercises, day, p] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray(), occurrencesOn(today), prefs.get('prefs')])
     const byId = new Map(exercises.map((e) => [e.id, e]))
     return { active, routines, done, day, byId, week: p?.easyWeek, tired: recovery(done, (id) => byId.get(id)).filter((m) => m.pct < TIRED) }
-  }, [today])
+  }, [today, half])
   if (!data) return <p className="muted" data-carga>Cargando…</p>
   const { active, done, byId } = data
   const monday = weekStart(today)

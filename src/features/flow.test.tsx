@@ -147,5 +147,5 @@ it('anotar uno pasado: no usa pesos de después, fecha las series en su día y n
   window.location.hash = `#/entrenar?anotar=&fecha=${today}&hora=23:59`
   render(<App />)
   expect(await screen.findByLabelText('Rutina')).toHaveValue('')
-  expect(screen.getByRole('button', { name: 'Revisar las series' })).toBeDisabled()
+  expect(await screen.findByRole('button', { name: 'Revisar las series' })).toBeDisabled() // la hoja se abre justo después de dibujarse
 })
