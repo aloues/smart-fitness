@@ -27,6 +27,7 @@ jobs:
           sudo safaridriver --enable
       - name: Recorrer la app
         run: |
+          echo '<!doctype html><meta name=viewport content="width=device-width"><input type=checkbox aria-label=control style="width:60px;height:60px;margin:200px 100px">' > dist/control.html
           npx vite preview --port 4174 --strictPort &
           safaridriver -p 4444 --diagnose &
           for u in 4174/ 4444/status; do curl -s -o /dev/null --retry 60 --retry-delay 2 --retry-all-errors "http://localhost:$u"; done

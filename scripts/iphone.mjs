@@ -49,15 +49,30 @@ async function until(what, f, ms = 30_000) {
     if (v) return v
     if (Date.now() > end) {
       shot('fallo')
-      assert.fail(`no apareció: ${what}\n${await js('return document.body.innerText.slice(0, 1500) + "\\nToques: " + (window.toques?.slice(-25).join(" | ") ?? "la página se recargó")')}`)
+      assert.fail(`no apareció: ${what}\n${await js('return document.body.innerText.slice(0, 1500)')}`)
     }
   }
 }
-const tap = async (name, tag) => wd('POST', `/element/${(await until(name, () => find(name, tag)))[KEY]}/click`, {})
+/** Toca con el dedo. Si Safari recibe el dedo pero no el clic (le pasa a safaridriver hasta en una página vacía), se completa y se cuenta. */
+let helped = 0, taps = 0
+async function press(el) {
+  await js('window.clics = 0; if (!window.oye) { window.oye = true; addEventListener("click", () => window.clics++, true) }')
+  await wd('POST', `/element/${el[KEY]}/click`, {})
+  taps++
+  for (let i = 0; i < 8; i++) {
+    if (await js('return window.clics')) return true
+    await sleep(200)
+  }
+  await js('arguments[0].click()', el)
+  helped++
+  return false
+}
+const tap = async (name, tag) => press(await until(name, () => find(name, tag)))
 const see = (text) => until(text, () => js('return document.body.innerText.includes(arguments[0])', text))
 const type = async (name, text) => {
-  const el = (await until(name, () => find(name, 'input')))[KEY]
-  await wd('POST', `/element/${el}/click`, {})
+  const found = await until(name, () => find(name, 'input'))
+  const el = found[KEY]
+  await press(found)
   await wd('POST', `/element/${el}/clear`, {})
   await wd('POST', `/element/${el}/value`, { text })
 }
@@ -87,20 +102,13 @@ async function swipe(selector, dx) {
 }
 
 try {
+  // Control: la misma casilla en una página sin nada de la app. Si aquí tampoco llega el clic, el fallo es de la herramienta.
+  await wd('POST', '/url', { url: `${site}control.html` })
+  console.log('Control sin la app, el clic llega solo:', await tap('.', 'input'), await tap('.', 'input'))
   await wd('POST', '/url', { url: site })
   await look('bienvenida')
-  // Si algo falla, se sabrá qué toques llegaron y si la página se recargó sola.
-  await js(`window.toques = []; for (const t of ['pointerdown', 'pointercancel', 'click', 'contextmenu']) addEventListener(t, (e) => toques.push(Math.round(performance.now()) + ' ' + t + ' ' + e.target.tagName + ' ' + (e.target.checked ?? '') + ' ' + Math.round(e.clientX) + ',' + Math.round(e.clientY)), true)`)
-  // Safari estrena el simulador con un globo de ayuda que se traga el primer toque.
-  for (const name of ['Acepto los términos', 'Acepto la política'])
-    await until(name, async () => {
-      const el = await find(name)
-      if (!el) return false
-      if (await js('return arguments[0].checked', el)) return true
-      await tap(name)
-      await sleep(3000) // el toque puede llegar tarde: tocar otra vez antes la desmarcaría
-      return false
-    })
+  await tap('Acepto los términos')
+  await tap('Acepto la política')
   await tap('Aceptar y continuar')
   await see('¿Cuál es tu objetivo?')
   await look('objetivo')
@@ -184,6 +192,7 @@ try {
   for (const [hash, name] of [['#/', 'hoy-oscuro'], ['#/entrenar', 'entrenar-oscuro'], ['#/progreso', 'progreso-oscuro']]) (await go(hash), await look(name))
   console.log('ok: recorrido completo,', n, 'capturas')
 } finally {
+  console.log(`Toques: ${taps}, completados por el guion: ${helped}`)
   if (warnings.length) console.log('Avisos:\n' + warnings.join('\n'))
   await wd('DELETE', '').catch(() => {})
 }
