@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../data/db'
+import { db, goalFor } from '../data/db'
 import { ACTIVITY } from '../domain/nutrition'
 import { goalsFor, OBJECTIVES, type Objective, type Profile } from '../domain/plan'
 import { localDate } from '../lib/dates'
@@ -50,7 +50,8 @@ function Questions({ onDone, me, kg }: { onDone?: () => void; me?: Profile; kg?:
     const { tdee: _tdee, ...goal } = goals
     await db.transaction('rw', db.profile, db.goals, db.bodyMetrics, async () => {
       await db.profile.put({ id: 'me', ...profile, updatedAt: now } satisfies Profile)
-      await db.goals.put({ validFrom: today, ...goal })
+      const swing = (await goalFor(today))?.swing
+      await db.goals.put({ validFrom: today, ...goal, ...(swing && { swing }) })
       const last = (await db.bodyMetrics.where('localDate').equals(today).toArray()).at(-1)
       // Rehacerlo con el mismo peso no añade otra medida.
       if (last?.weightKg !== profile.weightKg && profile.weightKg !== kg) await db.bodyMetrics.add({ id: crypto.randomUUID(), localDate: today, weightKg: profile.weightKg, waistCm: null, recordedAt: now })

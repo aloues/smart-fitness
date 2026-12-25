@@ -1,4 +1,4 @@
-import { muscleLevel, type MuscleSets } from '../domain/progress'
+import { muscleLevel, tiredLevel, type MuscleSets, type Recovery } from '../domain/progress'
 import { BACK, BODY, FRONT } from './body'
 
 function Figure({ parts, level, title }: { parts: [string, string][]; level: (m: string) => number; title: string }) {
@@ -22,13 +22,24 @@ function Figure({ parts, level, title }: { parts: [string, string][]; level: (m:
 }
 
 /** Cuerpo de frente y de espalda con los músculos trabajados. La lista de al lado dice lo mismo con números. */
-export function BodyMap({ sets, weeks = 1 }: { sets: MuscleSets[]; weeks?: number }) {
-  const level = (m: string) => {
-    const s = sets.find((x) => x.muscle === m)
-    return s ? muscleLevel(s, weeks) : 0
-  }
+export const BodyMap = ({ sets, weeks = 1 }: { sets: MuscleSets[]; weeks?: number }) => (
+  <Body
+    level={(m) => {
+      const s = sets.find((x) => x.muscle === m)
+      return s ? muscleLevel(s, weeks) : 0
+    }}
+    label={`Músculos trabajados: ${sets.map((s) => s.muscle.toLowerCase()).join(', ') || 'ninguno'}`}
+  />
+)
+
+/** El mismo cuerpo, más rojo cuanto más cansado. */
+export const RecoveryMap = ({ list }: { list: Recovery[] }) => (
+  <Body level={(m) => tiredLevel(list.find((x) => x.muscle === m)?.pct ?? 100)} label={`Recuperación: ${list.map((x) => `${x.muscle.toLowerCase()} ${x.pct} %`).join(', ') || 'todo listo'}`} />
+)
+
+function Body({ level, label }: { level: (m: string) => number; label: string }) {
   return (
-    <div className="cuerpo" role="img" aria-label={`Músculos trabajados: ${sets.map((s) => s.muscle.toLowerCase()).join(', ') || 'ninguno'}`}>
+    <div className="cuerpo" role="img" aria-label={label}>
       <Figure parts={FRONT} level={level} title="Frente" />
       <Figure parts={BACK} level={level} title="Espalda" />
     </div>

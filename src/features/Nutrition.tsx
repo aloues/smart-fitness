@@ -11,7 +11,7 @@ import { groupMeals } from '../domain/day'
 import { sum, sumExtras, times } from '../domain/nutrition'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { EditItem, removeItem } from './EditItem'
-import { Missing } from './Today'
+import { Missing, Shift } from './Today'
 import { useDay } from './useDay'
 
 export function Nutrition() {
@@ -50,6 +50,7 @@ export function Nutrition() {
           <section className="card" aria-label="Total del día">
             <DayPlate totals={day.totals} goal={day.goal} count={day.items.length} />
             <Missing totals={day.totals} />
+            <Shift goal={day.goal} />
             {day.items.length > 0 && <Extras items={day.items} />}
           </section>
 

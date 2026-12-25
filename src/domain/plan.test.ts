@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { goalsFor, MEAL_SHARE, planMeal, shopping, solveMeal, totals } from './plan'
+import { goalsFor, MEAL_SHARE, goalOn, planMeal, shopping, solveMeal, totals } from './plan'
 import { AISLES, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
 import type { MealType } from '../data/db'
 
@@ -69,4 +69,20 @@ describe('semana y compras', () => {
     expect(list[0].grams).toBe(meal(0)!.items[0].grams * 2)
     expect(Object.values(AISLES).flat().sort()).toEqual(CATALOG.map((f) => f.id).sort())
   })
+})
+
+it('metas por día de entreno: sube y baja con los carbohidratos y la semana suma lo mismo', () => {
+  const goal = { kcal: 2500, protein_g: 140, carbs_g: 320, fat_g: 75, swing: 300 }
+  const week = Array.from({ length: 7 }, (_, i) => `2026-12-2${i + 1}`)
+  for (let t = 1; t < 7; t++) {
+    const days = week.map((d) => goalOn(goal, d, week.slice(0, t)))
+    expect(Math.abs(days.reduce((a, d) => a + d.shift, 0))).toBeLessThanOrEqual(35) // solo el redondeo a 10
+    expect(days[0].shift).toBeGreaterThan(0)
+    expect(days[6].shift).toBeLessThan(0)
+    expect(days.every((d) => d.protein_g === 140 && d.fat_g === 75 && Math.abs(d.kcal! - 2500 - (d.carbs_g! - 320) * 4) <= 2)).toBe(true)
+  }
+  // Sin días de entreno, con los 7, sin la opción o sin meta de carbohidratos, no cambia nada
+  for (const g of [goalOn(goal, week[0], []), goalOn(goal, week[0], week), goalOn({ ...goal, swing: undefined }, week[0], [week[0]]), goalOn({ ...goal, carbs_g: null }, week[0], [week[0]])]) expect(g).toMatchObject({ kcal: 2500, shift: 0 })
+  // Con pocos carbohidratos, el descanso conserva la mitad
+  expect(goalOn({ ...goal, carbs_g: 60, swing: 400 }, week[6], week.slice(0, 6)).carbs_g).toBeGreaterThanOrEqual(30)
 })

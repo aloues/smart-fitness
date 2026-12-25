@@ -6,9 +6,10 @@ import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { Swipe } from '../../components/Swipe'
 import { toast } from '../../components/Toast'
-import { db, type Routine, type Session } from '../../data/db'
+import { db, prefs, type Routine, type Session } from '../../data/db'
 import { occurrencesOn } from '../../data/agenda'
-import { activeSession, endSession, finishedSessions, startSession } from '../../data/training'
+import { activeSession, endSession, finishedSessions, setPrefs, startSession } from '../../data/training'
+import { EASY_AFTER, hardWeeks, recovery, TIRED, weekStart } from '../../domain/progress'
 import { estimateMin, leftOpen, movedKg } from '../../domain/training'
 import { localDate, longDate } from '../../lib/dates'
 import { LogPast } from './LogPast'
@@ -31,11 +32,20 @@ export function Training() {
   const [past, setPast] = useState(false)
   const today = localDate()
   const data = useLiveQuery(async () => {
-    const [active, routines, done, exercises, day] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray(), occurrencesOn(today)])
-    return { active, routines, done, day, names: new Map(exercises.map((e) => [e.id, e.name])) }
+    const [active, routines, done, exercises, day, p] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray(), occurrencesOn(today), prefs.get('prefs')])
+    const byId = new Map(exercises.map((e) => [e.id, e]))
+    return { active, routines, done, day, byId, week: p?.easyWeek, tired: recovery(done, (id) => byId.get(id)).filter((m) => m.pct < TIRED) }
   }, [today])
   if (!data) return <p className="muted" data-carga>Cargando…</p>
-  const { active, done, names } = data
+  const { active, done, byId } = data
+  const monday = weekStart(today)
+  const answered = data.week?.monday === monday ? data.week : undefined
+  const hard = answered ? 0 : hardWeeks(done, today)
+  const setEasy = (on: boolean) => {
+    const before = data.week
+    void setPrefs(() => ({ easyWeek: { monday, on } }))
+    toast(on ? 'Semana suave hasta el domingo' : 'Sigues con tus pesos de siempre', () => setPrefs(() => ({ easyWeek: before })))
+  }
   const last = (id: string) => done.find((s) => s.routineId === id)
   // Primero la que la agenda tiene para hoy; si no hay, la que lleva más tiempo sin hacerse.
   const planned = data.day.find((o) => o.ev.type === 'gym' && o.status === 'planificado' && data.routines.some((r) => r.id === o.ev.routineId))?.ev.routineId
@@ -43,6 +53,8 @@ export function Training() {
     (a, b) => Number(b.id === planned) - Number(a.id === planned) || (last(a.id)?.startedAt ?? '').localeCompare(last(b.id)?.startedAt ?? '') || a.updatedAt.localeCompare(b.updatedAt),
   )
   const trained = done.some((s) => s.localDate === today)
+  // Solo los músculos principales de la rutina: los de apoyo casi siempre están algo cansados.
+  const tired = next ? data.tired.filter((m) => next.items.some((i) => byId.get(i.exerciseId)?.muscle === m.muscle)) : []
   const closePast = () => (setPast(false), params.has('anotar') && setParams({}, { replace: true }))
 
   const start = async (routineId: string | null) => {
@@ -104,11 +116,42 @@ export function Training() {
             ))}
             {next.items.length > 5 && <b>+{next.items.length - 4}</b>}
           </div>
-          <p className="small dos">{next.items.map((i) => names.get(i.exerciseId)).filter(Boolean).join(', ')}</p>
+          <p className="small dos">{next.items.map((i) => byId.get(i.exerciseId)?.name).filter(Boolean).join(', ')}</p>
+          {tired.length > 0 && (
+            <p className="small">
+              <b>Aún en recuperación:</b> {tired.map((m) => `${m.muscle.toLowerCase()} ${m.pct} %`).join(', ')}. Es una estimación: si te sientes bien, entrena.
+            </p>
+          )}
           <button className="btn primary block" onClick={() => void start(next.id)} aria-label={`Iniciar ${next.name}`}>
             <Play size={20} fill="currentColor" aria-hidden /> Empezar
           </button>
         </section>
+      )}
+
+      {answered?.on ? (
+        <p className="notice">
+          <b>Semana suave hasta el domingo.</b> Cada entreno sale con la mitad de series y cerca de 10 % menos de peso.{' '}
+          <button className="link" onClick={() => setEasy(false)}>
+            Quitarla
+          </button>
+        </p>
+      ) : (
+        hard >= EASY_AFTER && (
+          <section className="card" aria-label="Semana suave">
+            <h2>Te vendría bien una semana suave</h2>
+            <p>
+              Llevas {hard === 12 ? '12 o más' : hard} semanas fuertes seguidas. Bajar una semana ayuda a recuperarte y a seguir subiendo. Tus rutinas no cambian: solo hasta el domingo salen con la mitad de series y cerca de 10 % menos de peso.
+            </p>
+            <div className="actions">
+              <button className="btn ghost" onClick={() => setEasy(false)}>
+                Ahora no
+              </button>
+              <button className="btn" onClick={() => setEasy(true)}>
+                Hacer semana suave
+              </button>
+            </div>
+          </section>
+        )
       )}
 
       {(active ? data.routines : others).length > 0 && (

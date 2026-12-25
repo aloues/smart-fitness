@@ -59,3 +59,39 @@ export function checkIn({ today, weights, kcalByDay, goalKcal, goalFrom, profile
   if (!delta) return { kind: 'en-rumbo', pct, why: `Tu peso va a ${pctText(pct)}. Tu meta ya está en el mínimo prudente: no conviene bajarla más. Si te preocupa, consulta a un nutricionista.` }
   return { kind: 'ajuste', pct, delta, kcal: goalKcal + delta, why: `Tu peso va a ${pctText(pct)} y comes cerca de tu meta. Para ${{ perder: 'bajar', mantener: 'mantenerte', ganar: 'subir' }[profile.objective]} a un ritmo prudente, prueba ${Math.abs(delta)} kcal ${delta > 0 ? 'más' : 'menos'} al día.` }
 }
+
+/** Energía aproximada de 1 kg de peso corporal. Valor de uso común; en la práctica varía. */
+const KCAL_KG = 7700
+export type Spend =
+  | { kind: 'faltan-datos'; weighed: number; logged: number; need: string }
+  | { kind: 'no-cuadra' }
+  | { kind: 'gasto'; kcal: number; margin: number; eaten: number; perWeek: number }
+export const SPEND_DAYS = 28
+
+/**
+ * Gasto real: lo que se comió menos lo que el cuerpo guardó o soltó, según la tendencia del peso en 4 semanas.
+ * No usa fórmulas de edad o talla. Supone que los días sin anotar se comió parecido, y por eso pide la mayoría de los días.
+ */
+export function realSpend({ today, weights, kcalByDay, goalKcal, bmr }: Pick<Input, 'today' | 'weights' | 'kcalByDay' | 'goalKcal'> & { bmr?: number }): Spend {
+  const inside = (date: string, from: number) => age(date, today) >= from && age(date, today) < SPEND_DAYS + from
+  const days = [...new Set(weights.map((w) => w.date))].filter((d) => inside(d, 0)).sort()
+  const pts = days.map((d) => ({ x: -age(d, today), y: mean(weights.filter((w) => w.date === d).map((w) => w.kg)) }))
+  const span = pts.length ? pts.at(-1)!.x - pts[0].x : 0
+  // Solo cuenta lo comido entre el primer y el último pesaje, y los días anotados enteros.
+  const food = kcalByDay.filter((d) => inside(d.date, 0) && d.date >= days[0] && d.date < days[days.length - 1] && d.kcal >= (goalKcal ? goalKcal / 2 : 800))
+  const lack = (need: string): Spend => ({ kind: 'faltan-datos', weighed: pts.length, logged: food.length, need })
+  if (pts.length < 8 || span < 14) return lack('Hacen falta 8 días con pesaje repartidos en 2 semanas o más.')
+  if (food.length < Math.max(10, span * 0.6)) return lack('Hacen falta más días con toda la comida anotada: al menos 6 de cada 10.')
+  const [mx, my] = [mean(pts.map((p) => p.x)), mean(pts.map((p) => p.y))]
+  const sxx = pts.reduce((a, p) => a + (p.x - mx) ** 2, 0)
+  const slope = pts.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / sxx
+  const noise = pts.reduce((a, p) => a + (p.y - my - slope * (p.x - mx)) ** 2, 0) / (pts.length - 2) / sxx
+  const eaten = mean(food.map((d) => d.kcal))
+  const foodNoise = food.reduce((a, d) => a + (d.kcal - eaten) ** 2, 0) / (food.length - 1) / food.length
+  // 2 errores estándar: cubre cerca del 95 % de la variación por agua y por días distintos, no los errores al anotar.
+  const margin = Math.max(100, Math.ceil((2 * Math.sqrt(noise * KCAL_KG ** 2 + foodNoise)) / 50) * 50)
+  if (margin > 500) return lack('Tu peso sube y baja mucho de un día a otro. Pésate siempre a la misma hora, en ayunas.')
+  const kcal = Math.round((eaten - slope * KCAL_KG) / 50) * 50
+  if (kcal > 6000 || kcal < (bmr ?? 1000)) return { kind: 'no-cuadra' }
+  return { kind: 'gasto', kcal, margin, eaten: r10(eaten), perWeek: Math.round(slope * 70) / 10 }
+}

@@ -1,6 +1,9 @@
 import { mealsDone } from '../domain/day'
 import { occursOn, toHHMM, toMin } from '../domain/schedule'
-import { db, type CalendarEvent, type EventOverride } from './db'
+import { goalOn } from '../domain/plan'
+import { weekStart } from '../domain/progress'
+import { shiftDate } from '../lib/dates'
+import { db, goalFor, type CalendarEvent, type EventOverride } from './db'
 
 export type Status = 'planificado' | 'hecho' | 'omitido'
 export interface Occurrence {
@@ -31,6 +34,18 @@ export async function occurrencesOn(date: string): Promise<Occurrence[]> {
       return { ev, date, start: o.start ?? ev.start, end: o.end ?? ev.end, status: auto ? 'hecho' : (o.status ?? 'planificado'), auto } as Occurrence
     })
     .sort((a, b) => a.start.localeCompare(b.start))
+}
+
+/** Meta de un día, con los carbohidratos repartidos según los días de entreno de su semana: los de la agenda que no se omitieron y los que se entrenó. */
+export async function dayGoal(date: string) {
+  const goal = await goalFor(date)
+  if (!goal?.swing) return goal && { ...goal, shift: 0 }
+  const monday = weekStart(date)
+  const [events, sessions] = await Promise.all([db.events.toArray(), db.sessions.where('status').anyOf('terminada', 'activa').toArray()])
+  const gym = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter(
+    (d) => sessions.some((s) => s.localDate === d) || events.some((ev) => ev.type === 'gym' && occursOn(ev, d) && ev.overrides[d]?.status !== 'omitido'),
+  )
+  return goalOn(goal, date, gym)
 }
 
 /** Cuántos eventos tiene cada día. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestE1rm, e1rm, estimateMin, movedKg, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, nextInGroup, sessionRecords, toggleGroup, totalTonnage } from './training'
+import { bestE1rm, e1rm, ease, estimateMin, movedKg, platesPerSide, repRecords, restRemaining, suggestNext, tonnage, type WorkSet, completeSet, nextInGroup, sessionRecords, setName, toggleGroup, totalTonnage, warmups } from './training'
 
 const set = (weightKg: number | null, reps: number | null, extra: Partial<WorkSet> = {}): WorkSet => ({
   type: 'efectiva',
@@ -120,4 +120,30 @@ it('sin carga anotada los kilos movidos son desconocidos, no cero', () => {
   expect(movedKg([{ workSets: [set(40, 10)], assist: true }])).toBeNull()
   expect(movedKg([{ workSets: [set(0, 10)] }])).toBe(0)
   expect(movedKg([{ workSets: [set(40, 10), set(null, 8)] }])).toBe(400)
+})
+
+it('calentamiento: barra sola y luego 50, 70 y 85 %, con pesos que se pueden cargar y siempre por debajo del de trabajo', () => {
+  const w = (...a: Parameters<typeof warmups>) => warmups(...a).map((s) => [s.weightKg, s.reps])
+  expect(w(100, 2.5, 20)).toEqual([[20, 10], [50, 8], [70, 5], [85, 3]])
+  expect(w(62.5, 2.5, 20)).toEqual([[20, 10], [30, 8], [42.5, 5], [52.5, 3]])
+  expect(w(30, 2.5, 20)).toEqual([[20, 10], [25, 3]]) // el 50 y el 70 % caen en la barra
+  expect(w(20, 2.5, 20)).toEqual([]) // ya es la barra sola
+  expect(w(22, 2)).toEqual([[10, 8], [14, 5], [18, 3]])
+  expect(w(2, 2)).toEqual([])
+  expect(w(40, 0)).toEqual([[20, 8], [27.5, 5], [32.5, 3]]) // sin salto conocido, 2,5 kg
+  for (let kg = 1; kg < 200; kg += 0.5) for (const bar of [undefined, 20]) expect(warmups(kg, 2.5, bar).every((s, i, a) => s.weightKg! < kg && s.weightKg! > (a[i - 1]?.weightKg ?? 0))).toBe(true)
+})
+it('las series de calentamiento se numeran aparte y su peso no pasa a las efectivas', () => {
+  const sets = [set(20, 10, { type: 'calentamiento', completedAt: null }), set(null, null, { completedAt: null }), set(null, null, { completedAt: null })]
+  expect(sets.map((_, i) => setName(sets, i))).toEqual(['calentamiento 1', 'serie 1', 'serie 2'])
+  expect(completeSet(sets, 0, {}, 'x').map((s) => s.weightKg)).toEqual([20, null, null])
+  expect(completeSet(sets, 1, { weightKg: 50, reps: 8 }, 'x').map((s) => s.weightKg)).toEqual([20, 50, 50])
+})
+it('semana suave: mitad de series y 10 % menos, sin bajar de un salto ni tocar la ayuda', () => {
+  const it4 = { sets: 4, incrementKg: 2.5, workSets: [set(100, 8), set(100, 8), set(100, 8), set(100, 8)] }
+  expect(ease(it4)).toMatchObject({ sets: 2, workSets: [{ weightKg: 90 }, { weightKg: 90 }] })
+  expect(ease({ ...it4, sets: 3 }).workSets).toHaveLength(2)
+  expect(ease({ ...it4, workSets: [set(2, 8)] }).workSets[0].weightKg).toBe(2)
+  expect(ease({ ...it4, assist: true }).workSets[0].weightKg).toBe(100)
+  expect(ease({ ...it4, workSets: [set(null, 8)] }).workSets[0].weightKg).toBeNull()
 })
