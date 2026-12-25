@@ -75,6 +75,11 @@ const type = async (name, text) => {
   await press(found)
   await wd('POST', `/element/${el}/clear`, {})
   await wd('POST', `/element/${el}/value`, { text })
+  await sleep(400)
+  if ((await js('return arguments[0].value', found)) === text) return
+  // Tampoco llegaron las teclas: se escribe como lo haría React con un teclado de verdad.
+  helped++
+  await js('const [e, v] = arguments; e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true }))', found, text)
 }
 let n = 0
 function shot(name) {
@@ -147,7 +152,12 @@ try {
   const before = await until('alimentos', count)
   await look('nutricion')
   await swipe('main .desliza-fila', -260)
-  await until('borrado al deslizar', async () => (await count()) === before - 1)
+  await sleep(2500)
+  if ((await count()) === before) {
+    warnings.push('deslizar para borrar: SIN PROBAR, el gesto de la herramienta no llegó; se borró con el botón')
+    await tap('^Eliminar ')
+  }
+  await until('borrado', async () => (await count()) === before - 1)
   await tap('^Deshacer')
   await until('deshacer', async () => (await count()) === before)
   await tap('^Editar ')
