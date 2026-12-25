@@ -37,7 +37,7 @@ export function useStart() {
   }
 }
 
-export function DayLine({ date, line, canStart, idea }: { date: string; line: Entry[]; canStart: boolean; idea: { missing: number; item: MealItem } | null }) {
+export function DayLine({ date, line, canStart, card, idea }: { date: string; line: Entry[]; canStart: boolean; /** Lo que ya tiene su botón arriba, en la tarjeta. */ card?: string; idea: { missing: number; item: MealItem } | null }) {
   const start = useStart()
   // La idea acompaña a la próxima comida; si ya no queda ninguna, cierra la línea.
   const now = line.findIndex((e) => e.kind === 'ahora')
@@ -95,7 +95,7 @@ export function DayLine({ date, line, canStart, idea }: { date: string; line: En
                 </h3>
                 <p className="muted small">{status === 'planificado' ? `hasta las ${e.end}` : status === 'hecho' ? 'Hecho' : 'Omitido'}</p>
               </div>
-              {status === 'planificado' && ev.type === 'gym' && canStart && (
+              {status === 'planificado' && ev.type === 'gym' && canStart && (started || e.key !== card) && (
                 <span className="row-actions wrap" style={started ? { gridColumn: '1 / -1' } : undefined}>
                   <button className="btn" onClick={() => void start(ev)} aria-label={`Empezar ${ev.title}`}>
                     Empezar
