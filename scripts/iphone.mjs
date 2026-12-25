@@ -31,7 +31,7 @@ const find = (name, tag = 'a,button,input,select,summary') =>
      return [...document.querySelectorAll(tag)].find((e) => re.test(label(e)) && (e.getClientRects().length || e.type === 'checkbox')) || null`,
     name, tag,
   )
-async function until(what, f, ms = 12_000) {
+async function until(what, f, ms = 30_000) {
   for (const end = Date.now() + ms; ; await sleep(150)) {
     const v = await f()
     if (v) return v
@@ -77,8 +77,15 @@ async function swipe(selector, dx) {
 try {
   await wd('POST', '/url', { url: site })
   await look('bienvenida')
-  await tap('Acepto los términos')
-  await tap('Acepto la política')
+  // Safari estrena el simulador con un globo de ayuda que se traga el primer toque.
+  for (const name of ['Acepto los términos', 'Acepto la política'])
+    await until(name, async () => {
+      const el = await find(name)
+      if (!el) return false
+      if (!(await js('return arguments[0].checked', el))) await tap(name)
+      await sleep(400)
+      return js('return arguments[0].checked', el)
+    })
   await tap('Aceptar y continuar')
   await see('¿Cuál es tu objetivo?')
   await look('objetivo')
