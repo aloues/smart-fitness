@@ -50,7 +50,7 @@ b, strong { font-weight: 700; }
 h2 { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
 a { color: inherit; text-decoration-color: var(--rojo); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 button, a, label, summary { touch-action: manipulation; }
-button, .btn, .tabs a, .segmented { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button, summary, .casilla, .consent a, .btn, .tabs a, .segmented { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button { font: inherit; color: inherit; }
 input, textarea, select { font: inherit; font-size: 1rem; color: inherit; }
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }

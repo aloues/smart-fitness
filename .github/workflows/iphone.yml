@@ -10,8 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   safari:
-    # Intel: los de chip Apple se quedan sin sitio (2026-12-24).
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
