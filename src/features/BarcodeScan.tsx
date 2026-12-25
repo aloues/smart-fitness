@@ -47,16 +47,32 @@ export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
     }
   }
 
+  // Al salir de la app el teléfono corta la cámara y el video queda en negro: se suelta al irse y se abre otra vez al volver.
+  const [visit, setVisit] = useState(0)
+  useEffect(() => {
+    const back = () => document.visibilityState === 'visible' && (setCamera('abriendo'), setVisit((n) => n + 1))
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
+
   useEffect(() => {
     if (code) return
     let stream: MediaStream | undefined
     let timer = 0
     let off = false
-    const stop = () => stream?.getTracks().forEach((t) => t.stop())
+    const canvas = document.createElement('canvas')
+    const stop = () => {
+      off = true
+      clearTimeout(timer)
+      stream?.getTracks().forEach((t) => t.stop())
+      canvas.width = canvas.height = 0 // Safari no suelta solo la memoria del lienzo
+    }
+    const hide = () => document.visibilityState === 'hidden' && stop()
     const run = async () => {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } })
       const v = video.current
       if (off || !v) return stop()
+      document.addEventListener('visibilitychange', hide) // después del permiso: la pregunta del sistema también oculta la página
       v.srcObject = stream
       await v.play()
       if (off) return
@@ -65,35 +81,38 @@ export function BarcodeScan({ onFood, onDraft, onBusy }: Props) {
       })
       if (off) return
       setCamera('lista')
-      const canvas = document.createElement('canvas')
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!
       let last: string | null = null
       const tick = async () => {
+        const began = performance.now()
         if (v.videoWidth) {
-          canvas.width = v.videoWidth
-          canvas.height = v.videoHeight
-          ctx.drawImage(v, 0, 0)
+          // Solo la franja del marco y a 800 px: leer el cuadro entero ocho veces por segundo trababa la pantalla.
+          const [sw, sh] = [v.videoWidth * 0.9, v.videoHeight * 0.6]
+          const k = Math.min(1, 800 / sw)
+          canvas.width = Math.round(sw * k)
+          canvas.height = Math.round(sh * k)
+          ctx.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height)
           const seen = await readBarcode(ctx.getImageData(0, 0, canvas.width, canvas.height)).catch(() => null)
           if (off) return
           // Dos lecturas iguales seguidas: un código a medias puede parecer otro válido.
-          if (seen && seen === last && !photo.current) return void search(seen)
+          if (seen && seen === last && !photo.current) return void (navigator.vibrate?.(60), search(seen))
           last = seen
         }
-        timer = window.setTimeout(tick, 120)
+        // Descansa al menos el doble de lo que tardó: en un teléfono lento, la pantalla sigue respondiendo.
+        timer = window.setTimeout(tick, Math.max(120, 2 * (performance.now() - began)))
       }
       void tick()
     }
     run().catch((e: unknown) => {
-      stop()
       if (!off) setCamera(e instanceof Error && e.message === 'lector' ? 'sin lector' : e instanceof Error && e.name === 'NotAllowedError' ? 'sin permiso' : 'no hay')
+      stop()
     })
     return () => {
-      off = true
-      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', hide)
       stop()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- la cámara depende solo de si ya hay un código
-  }, [code])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la cámara depende solo de si ya hay un código y de volver a la app
+  }, [code, visit])
 
   async function fromPhoto(f: File) {
     const me = ++attempt.current

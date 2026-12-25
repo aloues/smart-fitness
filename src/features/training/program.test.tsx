@@ -39,13 +39,15 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
   expect((await db.events.toArray()).every((e) => e.weekdays[0] === weekday(e.startDate))).toBe(true)
 
   await u.click(await screen.findByRole('link', { name: 'Ir a entrenar' }))
-  // Sin historial van en el orden de la semana.
+  // Va primero la que toca hoy; el resto, en el orden de la semana.
   const start = await screen.findAllByRole('button', { name: /^Iniciar / })
-  expect(start.map((b) => b.getAttribute('aria-label'))).toEqual(PROGRAM.map((p) => `Iniciar ${p.name}`))
-  await u.click(start[0])
+  expect(start.map((b) => b.getAttribute('aria-label')).sort()).toEqual(PROGRAM.map((p) => `Iniciar ${p.name}`).sort())
+  const now = PROGRAM.find((p) => p.weekday === weekday(new Date().toLocaleDateString('en-CA')))
+  if (now) expect(start[0]).toHaveAttribute('aria-label', `Iniciar ${now.name}`)
+  await u.click(screen.getByRole('button', { name: 'Iniciar Pechito' }))
   expect(await screen.findByLabelText('Peso serie 1 (kg)')).toHaveValue('45')
   const s = (await db.sessions.toArray())[0]
-  expect(s.items.slice(0, 4).map((i) => [i.workSets[0].weightKg, i.workSets[0].reps])).toEqual([[45, 10], [20, 10], [12, 10], [null, null]])
+  expect(s.items.slice(0, 4).map((i) => [i.workSets[0].weightKg, i.workSets[0].reps])).toEqual([[45, 10], [20, 10], [12, 10], [null, PROGRAM[0].items[3].repMax]])
 })
 
 it('el peso inicial solo vale la primera vez', async () => {

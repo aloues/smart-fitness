@@ -31,7 +31,7 @@ it('receta en porciones (N6), editar cantidad y copiar de ayer', async () => {
   const porciones = screen.getByLabelText('Porciones')
   await u.clear(porciones)
   await u.type(porciones, '4')
-  expect(screen.getByRole('status')).toHaveTextContent('Por porción (200 g): 200 kcal · Proteína 30 g')
+  expect(screen.getAllByRole('status').map((x) => x.textContent)).toContainEqual(expect.stringContaining('Por porción (200 g): 200 kcal · Proteína 30 g'))
   await u.click(screen.getByRole('button', { name: 'Guardar receta' }))
 
   // Entra al plato con una porción, y − / + se mueven de porción en porción
@@ -47,11 +47,11 @@ it('receta en porciones (N6), editar cantidad y copiar de ayer', async () => {
   expect(await screen.findByText('200 g, 200 kcal')).toBeInTheDocument()
 
   // Editar cantidad: 200 g → 300 g reescala a 300 kcal
-  await u.click(screen.getByRole('button', { name: 'Cambiar cantidad de Arroz con pollo' }))
+  await u.click(screen.getByRole('button', { name: 'Editar Arroz con pollo' }))
   const g = screen.getByLabelText('Arroz con pollo (g)')
   await u.clear(g)
   await u.type(g, '300')
-  await u.click(screen.getByRole('button', { name: 'OK' }))
+  await u.click(screen.getByRole('button', { name: 'Guardar' }))
   expect(await screen.findByText('300 g, 300 kcal')).toBeInTheDocument()
 
   // Copiar el desayuno de ayer

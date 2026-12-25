@@ -10,6 +10,7 @@ import { startSession } from '../data/training'
 import { dayLine, type Entry } from '../domain/day'
 import { sum } from '../domain/nutrition'
 import { toHHMM, toMin } from '../domain/schedule'
+import { EditItem } from './EditItem'
 import { movedKg } from '../domain/training'
 
 export const mealLabel = (m: MealType) => (m === 'snack' ? 'Snack' : MEAL_TYPES.find((x) => x.id === m)!.label)
@@ -36,7 +37,7 @@ export function useStart() {
   }
 }
 
-export function DayLine({ date, line, canStart, idea }: { date: string; line: Entry[]; canStart: boolean; idea: { missing: number; item: MealItem } | null }) {
+export function DayLine({ date, line, canStart, card, idea }: { date: string; line: Entry[]; canStart: boolean; /** Lo que ya tiene su botón arriba, en la tarjeta. */ card?: string; idea: { missing: number; item: MealItem } | null }) {
   const start = useStart()
   // La idea acompaña a la próxima comida; si ya no queda ninguna, cierra la línea.
   const now = line.findIndex((e) => e.kind === 'ahora')
@@ -84,6 +85,7 @@ export function DayLine({ date, line, canStart, idea }: { date: string; line: En
         }
         const { ev, status } = e.occ
         const Icon = ICON[ev.type]
+        const started = line.indexOf(e) < now
         return (
           <Row key={e.key} time={e.time} min={toMin(e.end) - toMin(e.time)} icon={<Icon size={19} aria-hidden />} look={status === 'hecho' ? 'hecho' : status === 'omitido' ? 'vacio' : ev.type === 'gym' ? 'gym' : ''} cls={status} extra={e === next && tip}>
             <div className="fila">
@@ -93,10 +95,17 @@ export function DayLine({ date, line, canStart, idea }: { date: string; line: En
                 </h3>
                 <p className="muted small">{status === 'planificado' ? `hasta las ${e.end}` : status === 'hecho' ? 'Hecho' : 'Omitido'}</p>
               </div>
-              {status === 'planificado' && ev.type === 'gym' && canStart && (
-                <button className="btn" onClick={() => void start(ev)} aria-label={`Empezar ${ev.title}`}>
-                  Empezar
-                </button>
+              {status === 'planificado' && ev.type === 'gym' && canStart && (started || e.key !== card) && (
+                <span className="row-actions wrap" style={started ? { gridColumn: '1 / -1' } : undefined}>
+                  <button className="btn" onClick={() => void start(ev)} aria-label={`Empezar ${ev.title}`}>
+                    Empezar
+                  </button>
+                  {started && (
+                    <Link className="btn ghost" to={`/entrenar?anotar=${ev.routineId ?? ''}&fecha=${date}&hora=${e.time}`} aria-label={`Anotar ${ev.title}, ya lo hice`}>
+                      Ya lo hice
+                    </Link>
+                  )}
+                </span>
               )}
               {status === 'planificado' && ev.mealType && (
                 <Link className="icon-btn lleno" to={addTo(ev.mealType, date)} aria-label={`Añadir a ${mealLabel(ev.mealType)}`}>
@@ -130,6 +139,7 @@ function Row({ time, min = 0, icon, look, cls, extra, children }: { time?: strin
 
 function Meal({ e, date }: { e: Extract<Entry, { kind: 'comida' }>; date: string }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<MealItem | null>(null)
   const t = sum(e.items)
   return (
     <li>
@@ -150,11 +160,13 @@ function Meal({ e, date }: { e: Extract<Entry, { kind: 'comida' }>; date: string
           <>
             <ul className="list small">
               {e.items.map((i) => (
-                <li key={i.id} className="ing">
-                  <span>
-                    {i.foodName} <span className="muted">{fmt(i.grams)} g</span>
-                  </span>
-                  <span>{i.kcal == null ? 'sin dato' : `${fmt(i.kcal)} kcal`}</span>
+                <li key={i.id}>
+                  <button className="list-row pick" onClick={() => setEditing(i)} aria-label={`Editar ${i.foodName}`}>
+                    <span>
+                      {i.foodName} <span className="muted">{fmt(i.grams)} g</span>
+                    </span>
+                    <span>{i.kcal == null ? 'sin dato' : `${fmt(i.kcal)} kcal`}</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -163,11 +175,12 @@ function Meal({ e, date }: { e: Extract<Entry, { kind: 'comida' }>; date: string
                 Añadir
               </Link>
               <Link className="btn ghost" to={`/nutricion?fecha=${date}`}>
-                Editar
+                Ver el día
               </Link>
             </div>
           </>
         )}
+        {editing && <EditItem item={editing} onClose={() => setEditing(null)} />}
       </div>
     </li>
   )

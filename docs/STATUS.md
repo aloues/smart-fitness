@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-11
+Última actualización: 2026-12-25
 
 ## Rediseño V4 (S0–S4 y primera parte de S5, publicados el 2026-12-11)
 
@@ -16,10 +16,42 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### En la rama `s12/google`, sin publicar
+### Publicado el 2026-12-25 (PR #11 y función `analyze-meal` versión 5)
+
+- **Pantalla en negro.** Sin señal y con el permiso de la sesión vencido (dura 1 h), la app esperaba hasta 30 s sin mostrar nada y luego pedía entrar otra vez. Ahora abre con la sesión guardada en el teléfono. Si una pantalla falla, se ve un aviso con «Recargar» en vez de quedar vacía.
+- **Escáner.** Lee solo la franja del marco y descansa entre lecturas; suelta la cámara al salir de la app y la abre al volver.
+- **Borrar y editar.** Deslizar a la izquierda borra (diario, plato, series, favoritas, historial), con botón y «Deshacer» siempre. Tocar un alimento del diario abre una hoja con cantidad, comida, día, hora y borrar. Escanear o tocar otra vez lo mismo suma a su fila.
+- **Entrenar.** Arriba va la rutina que toca (la de la agenda o la más antigua) con un botón. Al acabar un ejercicio se pasa solo al siguiente. Un entreno terminado se puede corregir o borrar.
+- **Olvidos.** Al terminar se pueden marcar juntas las series que faltaron; «Anotar uno pasado» se llena con lo de la última vez; un entreno que quedó abierto se cierra con la hora de su última serie; Hoy pregunta por lo que faltó ayer.
+- **Fotos de la galería**, con el día y la hora en que se tomaron.
+- **Plan de comidas.** Una comida ya registrada se puede cambiar o quitar, y el objetivo se cambia desde el plan con los datos ya puestos.
+- **IA.** Instrucciones nuevas para porciones (escala, medidas caseras, valores de referencia, aceite), el modelo razona antes de responder, se comprueba que las kcal cuadren con los macros, y se puede aclarar la foto y calcular otra vez.
+
+- **Saltos al tocar.** En WebKit las filas de ejercicios crecían al llegar a ellas y lo de abajo se movía bajo el dedo (la casilla de la agenda no se marcaba). `content-visibility` queda solo en la biblioteca.
+- **Revisión de Codex (1 ronda):** 10 hallazgos, 8 corregidos. No se cambió: una sesión revocada desde otro aparato muestra los datos locales hasta que Supabase responde (precio de abrir sin señal; luego se bloquea), y borrar series del mismo entreno desde dos pestañas a la vez puede quitar otra.
+
+- **Avisos con la app cerrada**: fin del descanso, agenda 15 min antes, comidas sin anotar y entreno olvidado. El teléfono sube los próximos 7 días; la base mira cada 10 s y la función `send-push` espera a la hora exacta. Medido con un aviso real a Chrome: entre 0,3 y 1,3 s de retraso. Sin internet no llegan; dentro de la app sigue sonando.
+- **Google Calendar**: la agenda se copia a un calendario aparte, solo de ida y al pulsar el botón. Solo para quien entra con Google.
+- **Preferencias que no se guardaban**: «Sonido al terminar el descanso», «Descanso entre series» y el descanso de cada ejercicio volvían solos al valor anterior. También pasa en la versión publicada.
+- **Codex, 1 ronda sobre avisos y calendario:** 10 hallazgos, los 10 corregidos (entre ellos: el calendario borraba citas puestas a mano). Los arreglos no tuvieron otra revisión.
+- **Primera vez con un ejercicio**: se proponen las repeticiones de la rutina; antes el ✓ no respondía hasta escribirlas.
+- **Interfaz**: botón «Volver» en los detalles (en la app instalada no hay barra de Safari; en una rutina pregunta antes de perder cambios), plan de comidas más compacto con un solo botón rojo (la comida de esta hora), calendarios externos plegados en la agenda, lista del resumen sin tocar los bordes, y cronómetro en horas pasados los 60 min.
+- **Desayunos con huevo del plan**: toda la proteína salía del huevo (hasta 8, con un 51 % de kcal de más). Ahora son 3 como mucho y el resto lo pone el yogur sin grasa; medido en 108 perfiles, las kcal quedan entre −7 % y +10 %.
+- **Safari en el simulador de iPhone**: recorrido completo pasado el 2026-12-25 (iPhone 17, iOS 26.2, 22 capturas, claro y oscuro). `scripts/iphone.mjs` y el trabajo «iPhone» en GitHub. La herramienta de Apple no levanta el dedo (le pasa igual en una página vacía), así que el guion completa los toques y ahí quedan sin probar deslizar para borrar y salir a otra app.
+- **Pruebas nuevas**: `e2e/dia.spec.ts` (un día entero con reloj simulado), `scripts/rls.mjs` (76 comprobaciones sobre la base) y avisos y calendario en `scripts/nube.mjs`.
+
+La privacidad pasa a la versión 2026-12-24: la app vuelve a pedir la aceptación.
+
+**Ya instalado en Supabase (2026-12-24):** la función `send-push` (versión 1) y la migración `20261224000000_push.sql`. Comprobado allí: el reloj corre cada 10 s, un visitante no lee ninguna tabla ni ejecuta ninguna función, y sin el secreto la función responde que no está configurada.
+
+**Falta, lo hace el dueño:** 1) `node scripts/vapid.mjs` y pegar el secreto `VAPID_KEYS` (sin él no hay avisos); 2) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created` (sin él, enviar la agenda da error).
+
+**Sin probar:** iPhone real, un aviso enviado desde la base real y a Apple, Google Calendar real y la precisión de la IA con fotos reales.
+
+### Publicado el 2026-12-11 (PR #9)
 
 - «Continuar con Google» al crear cuenta o entrar. Las casillas se aceptan al volver.
-- Quien entra con Google borra su cuenta sin contraseña: confirma con Google y borra antes de 5 min. **Falta aplicar** `20261212000000_delete_google.sql`.
+- Quien entra con Google borra su cuenta sin contraseña: confirma con Google y borra antes de 5 min. Migración `20261212000000_delete_google.sql` aplicada por el dueño.
 - La política de privacidad nombra a Google (versión 2026-12-12: la app vuelve a pedir la aceptación).
 
 **Sin probar:** el acceso con Google real (solo simulado en Chromium), en iPhone y con la app instalada, y el borrado en la base real. Sin revisión de Codex.
@@ -185,7 +217,8 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-1. Publicar `s12` y aplicar su migración. Antes, el dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
+0. Publicar `s13` con los pasos de arriba y medir la IA con 5 a 10 platos pesados en balanza.
+1. El dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
 2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase. Google Calendar queda para después.
 3. Avisos con la app cerrada, si el dueño aprueba la tabla, la función y las claves.
 4. Probar en iPhone, en dos dispositivos y con un archivo real de Hevy o Strong.

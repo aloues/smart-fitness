@@ -63,8 +63,9 @@ describe('récords y discos', () => {
 
 it('marcar una serie rellena las siguientes vacías, sin tocar las que ya tienen dato', () => {
   const w = (p: Partial<WorkSet> = {}): WorkSet => ({ type: 'efectiva', weightKg: null, reps: null, rir: null, completedAt: null, ...p })
-  const out = completeSet([w(), w(), w({ weightKg: 40, reps: 12 })], 0, { weightKg: 50, reps: 10 }, 't')
-  expect(out.map((x) => [x.weightKg, x.reps, x.completedAt])).toEqual([[50, 10, 't'], [50, 10, null], [40, 12, null]])
+  const out = completeSet([w(), w(), w({ weightKg: 40, reps: 12 }), w({ reps: 12 })], 0, { weightKg: 50, reps: 10 }, 't')
+  expect(out.map((x) => [x.weightKg, x.reps, x.completedAt])).toEqual([[50, 10, 't'], [50, 10, null], [40, 12, null], [50, 10, null]])
+  expect(completeSet([w({ reps: 12 }), w({ reps: 9 })], 0, { reps: 11 }, 't')[1].reps).toBe(9)
 })
 
 it('una marca exige haber hecho antes el ejercicio y superar el máximo estimado', () => {

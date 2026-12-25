@@ -24,13 +24,15 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm test
+      # Ataca las reglas de la base como otra cuenta y como visitante.
+      - run: node scripts/rls.mjs
       - run: npm run build
         env:
           # Públicas por diseño (URL + clave publicable); la seguridad la ponen las reglas RLS de la base.
           VITE_SUPABASE_URL: https://kyiusdsmmjcsfmlgkdoq.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_2LRg0PEeDZwbeSOXAw2SYg_F8UvVwyn
       # La política de contenido debe dejar hablar con la nube y nada más.
-      - run: grep -q "https://kyiusdsmmjcsfmlgkdoq.supabase.co https://world.openfoodfacts.org;" dist/index.html
+      - run: grep -q "https://kyiusdsmmjcsfmlgkdoq.supabase.co https://world.openfoodfacts.org https://www.googleapis.com;" dist/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with: { path: dist }

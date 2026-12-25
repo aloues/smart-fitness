@@ -1,19 +1,22 @@
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { BodyMap, MuscleList } from '../../components/BodyMap'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { db } from '../../data/db'
-import { finishedSessions } from '../../data/training'
+import { toast } from '../../components/Toast'
+import { finishedSessions, reopenSession } from '../../data/training'
 import { setsByMuscle } from '../../domain/progress'
 import { movedKg, sessionRecords } from '../../domain/training'
 import { longDate } from '../../lib/dates'
+import { removeSession } from './removeSession'
 import { Share } from './Share'
 
 /** Lo que dejó una sesión terminada: cifras, marcas superadas y el detalle por ejercicio. */
 export function Summary() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const data = useLiveQuery(async () => {
     const s = (await db.sessions.get(id!)) ?? null
     const byId = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
@@ -32,7 +35,8 @@ export function Summary() {
   const records = sessionRecords(s.items, before.flatMap((b) => b.items))
   const moved = movedKg(s.items)
   const kilos = moved == null ? '—' : fmt(moved)
-  const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null
+  // Cerrada después con la hora de su única serie, no se sabe cuánto duró.
+  const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) || null : null
   return (
     <>
       <header className="page-head">
@@ -118,6 +122,12 @@ export function Summary() {
         <Link className="btn primary" to="/entrenar">
           Listo
         </Link>
+        <button className="btn" onClick={async () => ((await reopenSession(s.id)) ? navigate('/entrenar/sesion') : toast('Primero termina el entreno que tienes en curso.'))}>
+          <Pencil size={18} aria-hidden /> Corregir
+        </button>
+        <button className="btn danger" onClick={() => (navigate('/entrenar', { replace: true }), void removeSession(s))}>
+          <Trash2 size={18} aria-hidden /> Borrar
+        </button>
       </div>
     </>
   )

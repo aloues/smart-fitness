@@ -37,8 +37,8 @@ export function goalsFor(p: Omit<Profile, 'id' | 'updatedAt'>) {
 // ---- Plan de comidas ----
 
 export type PlanFood = Macros & { id: string; name: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number }
-/** Rol en la comida: P/C/F se ajustan para cubrir proteína, carbohidratos y grasa; 'fijo' usa g. */
-export type Slot = { food: string; role: 'P' | 'C' | 'F' | 'fijo'; g?: number }
+/** Rol en la comida: P/C/F se ajustan para cubrir proteína, carbohidratos y grasa; 'fijo' usa g. `max`: tope en gramos. `extra`: completa lo que falta y se omite si la persona no lo come. */
+export type Slot = { food: string; role: 'P' | 'C' | 'F' | 'fijo'; g?: number; max?: number; extra?: boolean }
 export type PlanItem = { food: PlanFood; grams: number }
 
 export const MEAL_SHARE = { desayuno: 0.25, almuerzo: 0.35, cena: 0.25, snack: 0.15 } as const
@@ -53,7 +53,7 @@ export function solveMeal(slots: Slot[], catalog: Record<string, PlanFood>, targ
       if (s.role === 'fijo') return
       const k = KEY[s.role]
       const others = slots.reduce((a, o, j) => (j === i ? a : a + (catalog[o.food][k] * g[j]) / 100), 0)
-      g[i] = Math.min(600, Math.max(0, ((target[k] - others) * 100) / catalog[s.food][k]))
+      g[i] = Math.min(s.max ?? 600, Math.max(0, ((target[k] - others) * 100) / catalog[s.food][k]))
     })
   }
   return slots.map((s, i) => ({ food: catalog[s.food], grams: Math.round(g[i] / 5) * 5 })).filter((x) => x.grams >= 5)
@@ -76,10 +76,10 @@ const dayIndex = (date: string) => Math.floor(Date.parse(date) / 86_400_000)
 export function planMeal(meal: MealId, date: string, goal: Goal3, templates: Record<MealId, Slot[][]>, catalog: Record<string, PlanFood>, pick?: number, avoid: string[] = []) {
   const options = templates[meal]
   const from = pick ?? dayIndex(date)
-  const v = options.map((_, i) => (from + i) % options.length).find((i) => !options[i].some((s) => avoid.includes(s.food)))
+  const v = options.map((_, i) => (from + i) % options.length).find((i) => !options[i].some((s) => !s.extra && avoid.includes(s.food)))
   if (v === undefined) return null
   const share = MEAL_SHARE[meal]
-  const items = solveMeal(options[v], catalog, { protein_g: goal.protein_g * share, carbs_g: goal.carbs_g * share, fat_g: goal.fat_g * share })
+  const items = solveMeal(options[v].filter((s) => !avoid.includes(s.food)), catalog, { protein_g: goal.protein_g * share, carbs_g: goal.carbs_g * share, fat_g: goal.fat_g * share })
   return { v, items, t: totals(items) }
 }
 

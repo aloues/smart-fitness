@@ -103,6 +103,14 @@ export function suggestNext(lastSessionSets: WorkSet[], rule: ProgressionRule) {
     : { weightKg: w, reason: `Mantén ${w} kg hasta completar ${rule.repMax} reps en todas las series.` }
 }
 
+type Timed = { startedAt: string; endedAt: string | null; items: { workSets: WorkSet[] }[] }
+/** Cuándo se hizo lo último: la serie más reciente o, si no hay ninguna, el inicio. */
+export const lastActivity = (s: Timed) => s.items.flatMap((i) => i.workSets).reduce((a, w) => (w.completedAt && w.completedAt > a ? w.completedAt : a), s.startedAt)
+/** Nadie descansa 2 horas: el entreno se terminó y se olvidó cerrarlo. Los que ya tienen fin se están anotando o corrigiendo. */
+export const leftOpen = (s: Timed, now = Date.now()) => !s.endedAt && now - Date.parse(lastActivity(s)) > 2 * 3_600_000
+/** Hora de fin: la que ya tenía, la de la última serie si se quedó abierto, o ahora. Así un olvido no cuenta como 20 horas de gimnasio. */
+export const endTime = (s: Timed, now = Date.now()) => s.endedAt ?? (leftOpen(s, now) ? lastActivity(s) : new Date(now).toISOString())
+
 /** Temporizador por marca de tiempo: sigue siendo correcto aunque la app se suspenda. */
 export const restRemaining = (endAt: number, now = Date.now()) => Math.max(0, Math.ceil((endAt - now) / 1000))
 
@@ -129,10 +137,10 @@ export function repRecords(sets: WorkSet[]) {
   return [...best].sort((a, b) => a[0] - b[0])
 }
 
-/** Marca la serie `i` como hecha; las siguientes vacías copian su peso y repeticiones (marcar = 1 toque). */
+/** Marca la serie `i` como hecha; las siguientes que aún no tienen peso copian su peso y repeticiones (marcar = 1 toque). Sin peso (dominadas), conservan sus repeticiones. */
 export const completeSet = (sets: WorkSet[], i: number, p: Partial<WorkSet>, at: string) => {
   const done = { ...sets[i], ...p, completedAt: at }
-  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && x.weightKg == null && x.reps == null ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
+  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && x.weightKg == null && (x.reps == null || done.weightKg != null) ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
 }
 
 /** Ejercicios cuyo máximo estimado superó todo lo anterior. La primera vez no cuenta: no hay con qué comparar. */

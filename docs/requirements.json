@@ -271,8 +271,8 @@
     "relacionado": "V3-G5",
     "codigo": "src/features/training/Session.tsx, src/domain/training.ts, src/lib/bell.ts",
     "prueba": "domain/training.test.ts, lib/lib.test.ts",
-    "falta": "aviso con la app cerrada",
-    "dependencia": "Web Push + iPhone físico"
+    "falta": "probar el aviso con la app cerrada en un iPhone físico",
+    "dependencia": "Secreto VAPID_KEYS + iPhone físico"
   },
   {
     "id": "V2-G-07",
@@ -465,23 +465,23 @@
     "id": "V2-A-05",
     "dominio": "Avisos",
     "texto": "Notificaciones Web Push opt-in; agua, merienda, comida, gym, pesaje y check-in semanal, configurables individualmente.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-7",
-    "codigo": "",
-    "prueba": "",
-    "falta": "todo el sistema de avisos propios; mientras tanto, el .ics puede llevar un aviso que da el calendario del teléfono",
-    "dependencia": "Claves VAPID en Supabase + iPhone físico"
+    "codigo": "src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push",
+    "prueba": "reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs",
+    "falta": "agua, pesaje y revisión semanal; probar en iPhone físico",
+    "dependencia": "Secreto VAPID_KEYS + iPhone físico"
   },
   {
     "id": "V2-A-06",
     "dominio": "Agenda",
     "texto": "Google Calendar OAuth, comenzar read-only free/busy, luego importar metadata mínima y calendario dedicado opcional para escritura explícita.",
-    "estado": "bloqueado",
+    "estado": "en desarrollo",
     "relacionado": "V3-A1, V3-A2, V3-A3",
-    "codigo": "",
-    "prueba": "",
-    "falta": "conexión con Google Calendar",
-    "dependencia": "El dueño crea el proyecto de Google Cloud"
+    "codigo": "src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx",
+    "prueba": "gcal.test.ts, scripts/nube.mjs",
+    "falta": "leer disponibilidad; hoy solo envía la agenda a un calendario aparte",
+    "dependencia": "El dueño habilita Google Calendar API y el permiso calendar.app.created"
   },
   {
     "id": "V2-A-07",
@@ -663,11 +663,11 @@
     "id": "V2-A2",
     "dominio": "QA",
     "texto": "Merienda completada antes de hora ⇒ recordatorio pendiente cancelado; snooze único; quiet hours respetadas.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V2-A-05",
-    "codigo": "",
-    "prueba": "",
-    "falta": "avisos",
+    "codigo": "src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push",
+    "prueba": "reminders.test.ts",
+    "falta": "posponer y horas de silencio",
     "dependencia": ""
   },
   {
@@ -766,8 +766,8 @@
     "relacionado": "V2-A-05",
     "codigo": "",
     "prueba": "",
-    "falta": "Web Push",
-    "dependencia": "iPhone físico del dueño"
+    "falta": "probarlo; el envío ya está instalado",
+    "dependencia": "Secreto VAPID_KEYS + iPhone físico del dueño"
   },
   {
     "id": "V2-C1",
@@ -898,8 +898,8 @@
     "relacionado": "V2-G-06",
     "codigo": "src/domain/training.ts, src/lib/bell.ts",
     "prueba": "domain/training.test.ts, lib/lib.test.ts",
-    "falta": "aviso con la app cerrada",
-    "dependencia": "Web Push para la app cerrada"
+    "falta": "probar el aviso con la app cerrada en un iPhone físico",
+    "dependencia": "Secreto VAPID_KEYS + iPhone físico"
   },
   {
     "id": "V3-G6",
@@ -938,12 +938,12 @@
     "id": "V3-A2",
     "dominio": "Agenda",
     "texto": "Google Calendar con permisos mínimos",
-    "estado": "bloqueado",
+    "estado": "en desarrollo",
     "relacionado": "V2-A-06",
-    "codigo": "",
-    "prueba": "",
-    "falta": "disponibilidad y calendario propio",
-    "dependencia": "Proyecto de Google Cloud del dueño"
+    "codigo": "src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx",
+    "prueba": "gcal.test.ts, scripts/nube.mjs",
+    "falta": "leer disponibilidad; probar con Google real",
+    "dependencia": "El dueño habilita Google Calendar API y el permiso calendar.app.created"
   },
   {
     "id": "V3-A3",
@@ -971,12 +971,12 @@
     "id": "V3-7",
     "dominio": "Avisos",
     "texto": "Centro de avisos, hidratación y hábitos",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V2-A-05",
-    "codigo": "",
-    "prueba": "",
-    "falta": "reglas, cola, suscripciones, registro de entregas",
-    "dependencia": "Claves VAPID + iPhone físico"
+    "codigo": "src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push",
+    "prueba": "reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs",
+    "falta": "agua y hábitos; registro de entregas",
+    "dependencia": "Secreto VAPID_KEYS + iPhone físico"
   },
   {
     "id": "V3-8",
@@ -1048,12 +1048,12 @@
     "id": "V3-QA5",
     "dominio": "QA",
     "texto": "Google Calendar de punta a punta",
-    "estado": "bloqueado",
+    "estado": "en desarrollo",
     "relacionado": "V3-A2",
-    "codigo": "",
-    "prueba": "",
-    "falta": "todo",
-    "dependencia": "Proyecto de Google Cloud del dueño"
+    "codigo": "src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx",
+    "prueba": "scripts/nube.mjs (Google simulado)",
+    "falta": "probar con Google real",
+    "dependencia": "El dueño habilita Google Calendar API y el permiso calendar.app.created"
   },
   {
     "id": "V3-QA6",

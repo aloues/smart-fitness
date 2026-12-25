@@ -86,7 +86,7 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
           group.length > 0 && (
             <section key={m} className="grupo" aria-label={m}>
               <h2>{m}</h2>
-              <ul className="ejs">
+              <ul className="ejs larga">
                 {group.map((e) => (
                   <li key={e.id}>
                     {onPick ? (

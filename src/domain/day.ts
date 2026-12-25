@@ -79,6 +79,14 @@ export function dayLine(o: { meals: MealItem[]; sessions: Session[]; occurrences
   return out.sort((a, b) => a.at - b.at)
 }
 
+/** Qué quedó sin anotar en un día ya pasado. Las comidas solo se preguntan si ese día se registró alguna: si no, es que no se quiso llevar la cuenta. */
+export function forgotten(line: Entry[]) {
+  const gym = line.find((e): e is Extract<Entry, { kind: 'evento' }> => e.kind === 'evento' && e.occ.ev.type === 'gym' && e.occ.status === 'planificado')?.occ
+  const some = line.some((e) => e.kind === 'comida')
+  const meals = line.flatMap((e) => (!some ? [] : e.kind === 'falta' ? [e.mealType] : e.kind === 'evento' && e.occ.status === 'planificado' && e.occ.ev.mealType ? [e.occ.ev.mealType] : []))
+  return { gym, meals: [...new Set(meals)] }
+}
+
 /** Lo siguiente con acción propia (entrenar o comer) que aún no termina. */
 export const nextUp = (line: Entry[], nowMin: number) =>
   line.find((e): e is Extract<Entry, { kind: 'evento' }> => e.kind === 'evento' && e.occ.status === 'planificado' && (e.occ.ev.type === 'gym' || !!e.occ.ev.mealType) && toMin(e.end) >= nowMin)

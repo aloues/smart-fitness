@@ -36,7 +36,9 @@ it('trae el producto, se revisa antes de guardar y la segunda vez no pregunta a 
   expect(saved.fiber_g).toBeUndefined()
 
   await search(u)
-  expect(await screen.findByText('2 alimentos')).toBeInTheDocument()
+  // El mismo producto suma otra porción a su fila, y la cámara queda lista para otro
+  await vi.waitFor(() => expect(screen.getByLabelText('Gramos de Crema de cacao (Marca)')).toHaveValue('30'))
+  expect(screen.getByLabelText('O escribe los números')).toBeInTheDocument()
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 

@@ -10,12 +10,15 @@ import { localDate, longDate, shiftDate, shiftMonth } from '../../lib/dates'
 import { download } from '../../lib/download'
 import { toIcs } from '../../lib/ics'
 import { ImportIcs } from './ImportIcs'
+import { GoogleCalendar } from './GoogleCalendar'
+import { gcalPending } from '../../data/gcal'
 import { EVENT_TYPES } from './types'
 
 const LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const STATUS_LABEL = { hecho: 'Hecho', omitido: 'Omitido' }
 
 export function Agenda() {
+  const [pending] = useState(gcalPending) // se vuelve de Google: el resultado tiene que verse
   const [params, setParams] = useSearchParams()
   const date = params.get('fecha') ?? localDate()
   const month = params.get('vista') === 'mes'
@@ -81,8 +84,12 @@ export function Agenda() {
 
       {data && <SlotFinder key={date} date={date} list={data.day} />}
 
-      <ExportIcs />
-      <ImportIcs />
+      <details className="card dia" open={!!pending}>
+        <summary>Google Calendar y otros calendarios</summary>
+        <GoogleCalendar />
+        <ExportIcs />
+        <ImportIcs />
+      </details>
     </>
   )
 }

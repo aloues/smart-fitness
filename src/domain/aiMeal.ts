@@ -1,10 +1,24 @@
-import type { ExtraKey, MacroKey, Macros } from './nutrition'
+import { energyMismatch, type ExtraKey, type MacroKey, type Macros } from './nutrition'
 
 /** Lo que devuelve la IA por alimento: gramos de la porción y valores estimados por 100 g (null = no sabe). */
 export interface AiItem extends Macros {
   name: string
   grams: number
   confidence: number
+  /** La porción en palabras («1 taza»), para comprobar de un vistazo si acertó. */
+  portion?: string
+}
+
+/**
+ * Los cuatro números tienen que contar lo mismo. Menos kcal de las que suman sus macros es imposible: manda la suma.
+ * Más kcal puede ser alcohol: se deja, pero se marca para revisar. Más de 100 g de macros en 100 g también es un error.
+ */
+export function checkAiItem(i: AiItem): AiItem {
+  const heavy = (i.protein_g ?? 0) + (i.carbs_g ?? 0) + (i.fat_g ?? 0) > 105
+  const est = energyMismatch(i)
+  if (!heavy && est == null) return i
+  const doubt = { ...i, confidence: Math.min(i.confidence, 0.4) }
+  return !heavy && est != null && est > i.kcal! ? { ...doubt, kcal: Math.min(900, Math.round(est)) } : doubt
 }
 
 const num = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : null)
@@ -19,7 +33,8 @@ export function sanitizeAiItems(raw: unknown): AiItem[] {
     const name = typeof i.name === 'string' ? i.name.trim().slice(0, 80) : ''
     const grams = num(i.grams, 2000)
     if (!name || !grams) continue
-    out.push({
+    const portion = typeof i.portion === 'string' ? i.portion.trim().slice(0, 40) : ''
+    out.push(checkAiItem({
       name,
       grams: Math.round(grams),
       kcal: num(i.kcal, 900),
@@ -27,7 +42,8 @@ export function sanitizeAiItems(raw: unknown): AiItem[] {
       carbs_g: num(i.carbs_g, 100),
       fat_g: num(i.fat_g, 100),
       confidence: num(i.confidence, 1) ?? 0,
-    })
+      ...(portion && { portion }),
+    }))
   }
   return out
 }

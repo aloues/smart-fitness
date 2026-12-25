@@ -50,10 +50,13 @@ export const CATALOG_BY_ID = Object.fromEntries(CATALOG.map((x) => [x.id, x]))
 const s = (food: string, role: Slot['role'], g?: number): Slot => ({ food: `cat-${food}`, role, g })
 
 /** 3 opciones por comida; el plan del día rota entre ellas. */
+/** Hasta 3 huevos; si falta proteína la pone el yogur sin grasa. Solo con huevo salían 8 y un 50 % más de kcal. */
+const HUEVOS: Slot[] = [{ ...s('huevo', 'P'), max: 150 }, { ...s('yogur', 'P'), extra: true }]
+
 export const TEMPLATES: Record<MealType, Slot[][]> = {
   desayuno: [
-    [s('huevo', 'P'), s('avena', 'C'), s('platano', 'fijo', 100)],
-    [s('huevo', 'P'), s('pan', 'C'), s('palta', 'F')],
+    [...HUEVOS, s('avena', 'C'), s('platano', 'fijo', 100), { ...s('mani', 'F'), extra: true }],
+    [...HUEVOS, s('pan', 'C'), s('palta', 'F')],
     [s('yogur', 'P'), s('avena', 'C'), s('manzana', 'fijo', 120), s('mani', 'F')],
   ],
   almuerzo: [

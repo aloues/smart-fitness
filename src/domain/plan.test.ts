@@ -38,6 +38,21 @@ describe('plan de comidas', () => {
   })
 })
 
+describe('desayunos con huevo', () => {
+  const g = goalsFor({ ...base, weightKg: 110, activity: 1.375, objective: 'perder' })!
+  const eat = (v: number, avoid?: string[]) => planMeal('desayuno', '2026-12-25', g, TEMPLATES, CATALOG_BY_ID, v, avoid)!
+  it('como mucho 3 huevos, sin pasarse de kcal, y sin yogur si no se come', () => {
+    for (const v of [0, 1]) {
+      const p = eat(v)
+      expect(p.items.find((i) => i.food.id === 'cat-huevo')!.grams).toBeLessThanOrEqual(150)
+      expect(p.t.kcal / (g.kcal * MEAL_SHARE.desayuno)).toBeLessThan(1.15)
+      expect(p.t.protein_g / (g.protein_g * MEAL_SHARE.desayuno)).toBeGreaterThan(0.9)
+      const no = eat(v, ['cat-yogur'])
+      expect([no.v, no.items.some((i) => i.food.id === 'cat-yogur')]).toEqual([v, false])
+    }
+  })
+})
+
 describe('semana y compras', () => {
   const g = goalsFor({ ...base, objective: 'mantener' })!
   const meal = (pick?: number, avoid?: string[]) => planMeal('almuerzo', '2026-12-11', g, TEMPLATES, CATALOG_BY_ID, pick, avoid)

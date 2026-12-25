@@ -10,6 +10,7 @@ import { getTheme, setTheme } from '../lib/theme'
 import { download } from '../lib/download'
 import { consentLog } from '../data/consent'
 import { AccountCard, PrivacyCard } from './Account'
+import { PushCard } from './PushCard'
 
 const FIELDS = [
   ['kcal', 'Energía (kcal)'],
@@ -71,6 +72,8 @@ export function Settings() {
 
       <AccountCard />
 
+      <PushCard />
+
       <section className="card">
         <h2>Tu perfil y objetivo</h2>
         <p className="muted small">Responde de nuevo las preguntas (peso, talla, objetivo…) para recalcular tus metas desde hoy.</p>
@@ -124,7 +127,7 @@ export function Settings() {
         <h2>Entrenamiento</h2>
         <label className="field">
           Descanso entre series
-          <select value={restSec ?? ''} onChange={(e) => setPrefs(() => ({ restSec: Number(e.target.value) }))}>
+          <select value={restSec ?? ''} onChange={({ target: { value } }) => void setPrefs(() => ({ restSec: Number(value) }))}>
             {REST_PRESETS.map((s) => (
               <option key={s} value={s}>
                 {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')} min
@@ -134,7 +137,7 @@ export function Settings() {
         </label>
         <p className="muted small">Se usa al añadir ejercicios nuevos. Tus rutinas conservan el descanso que ya tienen.</p>
         <label className="casilla">
-          <input type="checkbox" checked={sound ?? true} onChange={(e) => void setPrefs(() => ({ sound: e.target.checked }))} /> Sonido al terminar el descanso
+          <input type="checkbox" checked={sound ?? true} onChange={({ target: { checked } }) => void setPrefs(() => ({ sound: checked }))} /> Sonido al terminar el descanso
         </label>
         <p className="muted small">Suena con la app abierta, sin cortar tu música.</p>
       </section>

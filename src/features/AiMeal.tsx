@@ -1,15 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Camera } from 'lucide-react'
+import { Camera, Images } from 'lucide-react'
 import { analyzeMeal, setAiConsent, takePhoto } from '../data/ai'
 import { hasConsent, useConsentLog } from '../data/consent'
 import { cloud } from '../data/sync'
 import type { AiItem } from '../domain/aiMeal'
 import { compressPhoto } from '../lib/image'
+import { photoDate } from '../lib/photoDate'
 import { useSession } from './useSession'
 
 /** Reconocer una comida con foto o texto: la IA propone alimentos para el plato y la persona corrige antes de guardar. */
-export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onItems: (items: AiItem[]) => void; onBusy: (b: boolean) => void }) {
+export function AiMeal({ mode, onItems, onBusy, onPicked }: { mode: 'foto' | 'texto'; onItems: (items: AiItem[], batch: string) => void; onBusy: (b: boolean) => void; onPicked?: (when: Date) => void }) {
   const session = useSession()
   useConsentLog()
   const consent = hasConsent('ia', session?.user.id)
@@ -18,21 +19,27 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
   const [busy, setBusy] = useState(false)
   const [found, setFound] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [last, setLast] = useState<File | null>(null)
+  const [last, setLast] = useState<{ photo: File; batch: string } | null>(null)
+  const [hint, setHint] = useState('')
 
-  async function analyze(photo: File | null) {
+  /** Con `again`, la misma foto y lo que la persona aclaró: la propuesta nueva reemplaza a la anterior. */
+  async function analyze(photo: File | null, again?: string) {
+    const batch = again ?? crypto.randomUUID()
     setBusy(true)
     onBusy(true)
     setError(null)
     setFound(0)
-    setLast(photo)
-    if (photo) setPreview(URL.createObjectURL(photo))
+    setLast(photo && { photo, batch })
+    if (photo && !again) {
+      setHint('')
+      setPreview(URL.createObjectURL(photo))
+    }
     try {
-      const items = await analyzeMeal(photo ? { image: await compressPhoto(photo) } : { text: text.trim() })
+      const items = await analyzeMeal(photo ? { image: await compressPhoto(photo), text: again && hint.trim() } : { text: text.trim() })
       if (!items.length) return setError(photo ? 'No reconocí alimentos en la foto. Prueba otra o descríbelo con palabras.' : 'No reconocí alimentos. Escríbelo con más detalle.')
       setFound(items.length)
       setText('')
-      onItems(items)
+      onItems(items, batch)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo analizar.')
     } finally {
@@ -73,7 +80,7 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
     <div className="notice" role="alert">
       <p className="error">{error}</p>
       {last && (
-        <button className="link" onClick={() => void analyze(last)}>
+        <button className="link" onClick={() => void analyze(last.photo, last.batch)}>
           Reintentar con la misma foto
         </button>
       )}
@@ -122,6 +129,35 @@ export function AiMeal({ mode, onItems, onBusy }: { mode: 'foto' | 'texto'; onIt
             Tomar foto del plato
           </span>
         )}
+      </label>
+      {last && found > 0 && !busy && (
+        <form className="card" onSubmit={(e) => (e.preventDefault(), void analyze(last.photo, last.batch))}>
+          <label className="field">
+            ¿Algo no cuadra? Dile qué ves tú
+            <input value={hint} maxLength={300} onChange={(e) => setHint(e.target.value)} placeholder="Ej.: plato hondo, frito, doble porción de arroz" enterKeyHint="send" />
+          </label>
+          <p className="muted small">El aceite, las salsas y el tamaño real casi no se ven en una foto: decirlo es lo que más mejora el cálculo.</p>
+          <button className="btn" disabled={!hint.trim()}>
+            Calcular otra vez
+          </button>
+        </form>
+      )}
+      {/* Sin capture: abre la galería. La fecha del archivo sirve para registrar una comida pasada. */}
+      <label className="btn block" style={{ cursor: 'pointer' }}>
+        <Images size={18} aria-hidden /> Elegir de la galería
+        <input
+          className="sr-only"
+          type="file"
+          accept="image/*"
+          disabled={busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            void photoDate(f).then((d) => d && onPicked?.(d))
+            void analyze(f)
+          }}
+        />
       </label>
       {problem}
     </>

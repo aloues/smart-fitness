@@ -107,6 +107,12 @@ export interface Prefs {
   barKg?: Record<string, number>
   /** Avisar con sonido al acabar el descanso. Sin dato, sí. */
   sound?: boolean
+  /** Avisos con la app cerrada. Sin dato, sí. */
+  pushRest?: boolean
+  pushAgenda?: boolean
+  pushMeals?: boolean
+  /** Calendario que la app creó en Google Calendar. */
+  gcalId?: string
   /** Alimentos del plan que no come: se saltan las opciones que los llevan. */
   avoid?: string[]
 }

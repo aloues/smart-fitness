@@ -1,6 +1,6 @@
 // Sincronización con la nube: el teléfono es la fuente principal (funciona sin internet);
 // cada cambio local se anota en una "bandeja de salida" y se sube cuando hay sesión.
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import Dexie, { liveQuery, type Table } from 'dexie'
 import { db, exportAll, LEGACY_OUTBOX, outboxVersion, pendingEntries, remoteTx, SYNCED } from './db'
 import { SEED_EXERCISES } from './exercises'
@@ -21,6 +21,17 @@ export const deadLink = authError(location.hash || location.search)
 if (deadLink) history.replaceState(null, '', location.pathname)
 export const cloud: SupabaseClient | null = url && key ? createClient(url, key) : null
 
+/** La sesión guardada en este teléfono, aunque su permiso haya vencido: sirve para abrir la app, no para hablar con la nube. */
+export function storedSession(): Session | null {
+  try {
+    // Misma clave que arma supabase-js; al cerrar sesión, él mismo la borra.
+    const s = JSON.parse(localStorage.getItem(`sb-${new URL(url!).hostname.split('.')[0]}-auth-token`) ?? 'null') as Session | null
+    return s?.user?.id && s.refresh_token ? s : null
+  } catch {
+    return null
+  }
+}
+
 // Recuperar la contraseña: lo decide Supabase al validar el enlace, no el texto de la dirección. Dura hasta que se cambia, aunque se recargue.
 const RECOVERY = 'sf-recovery'
 const recoverySubs = new Set<() => void>()
@@ -35,6 +46,8 @@ type Tbl = (typeof SYNCED)[number]
 type Row = { tbl: Tbl; id: string; data: unknown; updated_at?: string }
 
 export const OWNER = 'sf-owner'
+/** Cuenta que encendió los avisos en este teléfono (data/push). */
+export const PUSH = 'sf-push'
 const LINKED = 'sf-linked' // la primera vinculación terminó para esta cuenta
 const FULL = 'sf-full-pull' // última relectura completa
 const pullKey = (uid: string) => `sf-pull-${uid}`
@@ -327,9 +340,11 @@ export async function exportMine() {
 
 /** Borra la base local y la bandeja; la app se recarga vacía (con la biblioteca base). */
 export async function wipeLocal() {
+  // Los avisos de quien se va no deben llegar a este teléfono: sin esta dirección, el servidor la descarta solo.
+  await navigator.serviceWorker?.getRegistration().then((r) => r?.pushManager?.getSubscription()).then((s) => s?.unsubscribe()).catch(() => undefined)
   await db.delete() // el dueño se suelta solo cuando ya no quedan datos
   // Las aceptaciones son de la persona que se va: la siguiente da las suyas y empieza por la bienvenida.
-  for (const k of Object.keys(localStorage)) if ([LEGACY_OUTBOX, LINKED, FULL, OWNER, CONSENTS, 'sf-ai-consent', 'sf-auth', 'sf-onboarding'].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
+  for (const k of Object.keys(localStorage)) if ([LEGACY_OUTBOX, LINKED, FULL, OWNER, PUSH, CONSENTS, 'sf-ai-consent', 'sf-auth', 'sf-onboarding'].includes(k) || k.startsWith('sf-pull-')) localStorage.removeItem(k)
   location.reload()
 }
 

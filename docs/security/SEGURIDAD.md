@@ -12,6 +12,7 @@ Este documento cubre lo que pide el art. 47 del reglamento de la Ley 29733 (DS 0
 | Edad, talla, peso, cintura, objetivo | **Sí** | Teléfono y tabla `records` | La persona; el administrador | Al borrar la cuenta |
 | Comidas, agua y entrenamientos | **Sí** | Teléfono y tabla `records` | La persona; el administrador | Al borrar la cuenta |
 | Agenda | Puede serlo | Teléfono y tabla `records` | La persona; el administrador | Al borrar la cuenta |
+| Avisos: dirección del teléfono, hora y título (solo si se activan) | Puede serlo | Tablas `push_subs` y `push_jobs`; el aviso viaja cifrado por Apple, Google, Mozilla o Microsoft | La persona; el administrador | Al apagar los avisos o borrar la cuenta |
 | Aceptaciones | No | Teléfono y tabla `consents` | La persona; el administrador | Al borrar la cuenta |
 | Uso diario de la IA (un número) | No | Tabla `ai_usage` | Solo la función del servidor; el administrador | Al borrar la cuenta |
 | Foto o texto para la IA | Puede serlo | Pasa por Supabase hacia Google; la app no lo guarda | Google, según su plan gratuito | Según Google |
@@ -28,7 +29,9 @@ Estado: ✅ funciona y se comprobó · 🟡 a medias · ❌ falta.
 
 | Control | ISO 27001:2022 | SOC 2 | Estado | Evidencia o lo que falta |
 |---|---|---|---|---|
-| Cada cuenta lee y escribe solo lo suyo | A.5.15, A.8.3 | CC6.1 | 🟡 | RLS en todas las tablas (`supabase/migrations/`). Falta probarlo con dos cuentas reales |
+| Cada cuenta lee y escribe solo lo suyo | A.5.15, A.8.3 | CC6.1 | ✅ | RLS en todas las tablas. `scripts/rls.mjs` aplica las migraciones en una base de prueba y ataca como otra cuenta y como visitante, en cada cambio (CI). 2026-12-24, base real: con la identidad de una cuenta se leen sus filas y 0 ajenas, y el visitante no tiene permisos en ninguna tabla |
+| Avisos: a dónde puede llamar el servidor | A.8.23, A.8.26 | CC6.6 | 🟡 | La base solo admite direcciones de Apple, Google, Mozilla y Microsoft, 100 avisos por cuenta y enlaces internos. La función exige una clave que nace en Vault. Falta aplicarla en la base real |
+| Google Calendar con el permiso mínimo | A.5.15 | CC6.1 | 🟡 | `calendar.app.created`: solo calendarios creados por la app. El permiso dura 1 h y no llega a nuestra base. Falta habilitarlo en Google Cloud |
 | Contraseña de 10 caracteres o más y recuperación por correo | A.5.17, A.8.5 | CC6.1 | 🟡 | `Account.tsx`. Falta ponerlo también en el panel de Supabase: hoy solo lo exige la app |
 | Rechazo de contraseñas filtradas | A.5.17 | CC6.1 | ❌ | Solo en el plan de pago de Supabase |
 | Segundo factor del administrador | A.8.2 | CC6.1 | 🟡 | No comprobado: el dueño debe confirmar que está activo en GitHub, Supabase y Google |
@@ -45,7 +48,7 @@ Estado: ✅ funciona y se comprobó · 🟡 a medias · ❌ falta.
 | Copias de respaldo | A.8.13 | A1.2 | 🟡 | El teléfono guarda una copia completa y se puede exportar. El plan gratuito no incluye copias de la base |
 | Respuesta a incidentes | A.5.24 a A.5.28 | CC7.3 a CC7.5 | 🟡 | Procedimiento abajo; no se ha ensayado |
 | Datos mínimos | A.5.34, A.8.11 | P3.1 | ✅ | Se pide edad y no fecha de nacimiento; no hay analítica; el cuestionario se puede omitir |
-| Permiso demostrable | A.5.34 | P2.1 | 🟡 | Tabla `consents`, donde solo se añade ([ADR 0004](../adr/0004-aceptaciones.md)). Falta aplicarla en la base real |
+| Permiso demostrable | A.5.34 | P2.1 | 🟡 | Tabla `consents`, donde solo se añade ([ADR 0004](../adr/0004-aceptaciones.md)). Aplicada en la base real; falta probarla con una cuenta nueva |
 | Borrado de datos | A.8.10 | P4.3 | 🟡 | `delete_my_account()`. Probado en una base de prueba y con `scripts/nube.mjs`, no en la real |
 
 ## Accesos y permisos
@@ -82,6 +85,20 @@ Un incidente es cualquier acceso, pérdida o exposición de datos que no debía 
 | Fecha | Qué pasó | A quién se avisó | Causa y arreglo |
 |---|---|---|---|
 | _ninguno registrado_ | | | |
+
+## Antes de abrirla al público
+
+Hoy es para 3 personas. Para una empresa con clientes faltan, por orden:
+
+1. **Copias de seguridad.** El plan gratis de Supabase no las da. Hoy la copia es la de cada teléfono y «Exportar».
+2. **Protección contra robots** en el registro (captcha en Supabase Auth, con Turnstile de Cloudflare) y correo propio para confirmar cuentas.
+3. **Contraseñas filtradas** y segundo factor para usuarios.
+4. **Alertas** de errores y de uso raro. Hoy los registros solo se miran a mano.
+5. **Dominio propio**, con cabeceras de seguridad que GitHub Pages no permite.
+6. **Prueba de penetración externa** y verificación de la app por Google.
+7. **Inscribir el banco de datos** ante la Autoridad y contrato de tratamiento con cada proveedor.
+
+Los puntos 1 y 3 piden el plan de pago de Supabase; el 5 y el 6 también cuestan.
 
 ## Lo que debe hacer el dueño en los paneles
 

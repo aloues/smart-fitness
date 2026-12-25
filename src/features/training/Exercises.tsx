@@ -27,9 +27,6 @@ export function ExerciseLibrary() {
       <div style={{ display: creating == null ? 'contents' : 'none' }}>
         <header className="page-head">
           <h1>Ejercicios</h1>
-          <Link className="btn" to="/entrenar">
-            Volver
-          </Link>
         </header>
         <ExerciseFinder onCreate={setCreating} />
       </div>

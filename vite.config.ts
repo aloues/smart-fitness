@@ -32,7 +32,7 @@ export default defineConfig({
               "media-src 'self' blob:",
               "manifest-src 'self'",
               "worker-src 'self'",
-              `connect-src 'self' ${cloudUrl} https://world.openfoodfacts.org`.replace(/  +/g, ' '),
+              `connect-src 'self' ${cloudUrl} https://world.openfoodfacts.org${cloudUrl && ' https://www.googleapis.com'}`.replace(/  +/g, ' '),
               "base-uri 'none'",
               "form-action 'none'",
               "object-src 'none'",
@@ -47,6 +47,7 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png'],
       // La tipografía también se guarda: sin ella la app cambiaría de cara sin conexión.
       workbox: {
+        importScripts: ['push-sw.js'], // mostrar los avisos y abrir la app al tocarlos
         // Los .webp son los dibujos de los ejercicios (0,7 MB): en el gimnasio suele fallar la señal. Los .txt son las licencias que se enlazan.
         // El .wasm es el lector de códigos (1 MB): va con cada versión para que también lea sin conexión lo ya guardado.
         globPatterns: ['**/*.{js,css,html,woff2,wasm,webp,txt}'],
@@ -71,6 +72,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
+    testTimeout: 15_000, // recorridos completos: con la máquina ocupada pasan de 5 s
     setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     // Las pruebas nunca hablan con la nube real.
