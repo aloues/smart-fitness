@@ -95,6 +95,8 @@ it('diario: la hoja cambia de comida y borra; el plan ya registrado se puede cam
   await u.selectOptions(screen.getByLabelText('Comida'), 'cena')
   await u.click(screen.getByRole('button', { name: 'Guardar' }))
   await waitFor(async () => expect(await db.mealItems.get('m')).toMatchObject({ grams: 80, kcal: 200, mealType: 'cena' }))
+  // La fila se vuelve a pintar en su nueva comida: deslizar la vieja no haría nada.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Editar Pan' })).toHaveTextContent('80 g'))
   swipe(await screen.findByRole('button', { name: 'Editar Pan' }), -250)
   await waitFor(async () => expect(await db.mealItems.count()).toBe(0))
 
