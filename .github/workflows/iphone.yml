@@ -29,8 +29,8 @@ jobs:
       - name: Recorrer la app
         run: |
           npx vite preview --port 4174 --strictPort &
-          safaridriver -p 4444 &
-          sleep 5
+          safaridriver -p 4444 --diagnose &
+          for u in 4174/ 4444/status; do curl -s -o /dev/null --retry 60 --retry-delay 2 --retry-all-errors "http://localhost:$u"; done
           node scripts/iphone.mjs "$UDID"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

@@ -35,13 +35,16 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Preferencias que no se guardaban**: «Sonido al terminar el descanso», «Descanso entre series» y el descanso de cada ejercicio volvían solos al valor anterior. También pasa en la versión publicada.
 - **Codex, 1 ronda sobre avisos y calendario:** 10 hallazgos, los 10 corregidos (entre ellos: el calendario borraba citas puestas a mano). Los arreglos no tuvieron otra revisión.
 - **Primera vez con un ejercicio**: se proponen las repeticiones de la rutina; antes el ✓ no respondía hasta escribirlas.
+- **Interfaz**: botón «Volver» en los detalles (en la app instalada no hay barra de Safari; en una rutina pregunta antes de perder cambios), plan de comidas más compacto con un solo botón rojo (la comida de esta hora), calendarios externos plegados en la agenda, lista del resumen sin tocar los bordes, y cronómetro en horas pasados los 60 min.
 - **Pruebas nuevas**: `e2e/dia.spec.ts` (un día entero con reloj simulado), `scripts/rls.mjs` (76 comprobaciones sobre la base) y avisos y calendario en `scripts/nube.mjs`.
 
 La privacidad pasa a la versión 2026-12-24: la app vuelve a pedir la aceptación.
 
-**Para publicar, en este orden:** 1) `node scripts/vapid.mjs` y pegar el secreto `VAPID_KEYS`; 2) desplegar `send-push` con `verify_jwt = false`; 3) migración `20261224000000_push.sql`; 4) desplegar `analyze-meal`; 5) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created`; 6) unir a `main`.
+**Ya instalado en Supabase (2026-12-24):** la función `send-push` (versión 1) y la migración `20261224000000_push.sql`. Comprobado allí: el reloj corre cada 10 s, un visitante no lee ninguna tabla ni ejecuta ninguna función, y sin el secreto la función responde que no está configurada.
 
-**Sin probar:** iPhone real, los avisos en la base real y en Apple, Google Calendar real y la precisión de la IA con fotos reales.
+**Para publicar, en este orden:** 1) `node scripts/vapid.mjs` y pegar el secreto `VAPID_KEYS`; 2) desplegar `analyze-meal`; 3) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created`; 4) unir a `main`.
+
+**Sin probar:** iPhone real, un aviso enviado desde la base real y a Apple, Google Calendar real y la precisión de la IA con fotos reales.
 
 ### Publicado el 2026-12-11 (PR #9)
 
