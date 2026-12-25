@@ -86,10 +86,11 @@ it('ayer se olvidó el gym: desde Hoy se anota con lo de la última vez y en su 
 it('diario: la hoja cambia de comida y borra; el plan ya registrado se puede cambiar y quitar', async () => {
   const u = userEvent.setup()
   await db.goals.put({ validFrom: '2000-01-01', kcal: 2500, protein_g: 150, carbs_g: 280, fat_g: 70, water_ml: null })
-  await db.mealItems.add({ id: 'm', localDate: today, mealType: 'desayuno', foodId: 'x', foodName: 'Pan', grams: 40, kcal: 100, protein_g: 4, carbs_g: 20, fat_g: 1, createdAt: '' })
+  await db.mealItems.add({ id: 'm', localDate: today, mealType: 'desayuno', foodId: 'x', foodName: 'Pan', grams: 40, kcal: 100, protein_g: 4, carbs_g: 20, fat_g: 1, createdAt: new Date(`${today}T07:42`).toISOString() })
   window.location.hash = '#/nutricion'
   render(<App />)
   await u.click(await screen.findByRole('button', { name: 'Editar Pan' }))
+  expect(screen.getByLabelText('Hora')).toHaveValue('07:42') // la misma que muestra el diario, aunque nadie la escribió
   await u.click(screen.getByRole('button', { name: 'Doble' }))
   await u.selectOptions(screen.getByLabelText('Comida'), 'cena')
   await u.click(screen.getByRole('button', { name: 'Guardar' }))

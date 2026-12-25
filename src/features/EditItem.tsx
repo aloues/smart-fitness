@@ -4,6 +4,7 @@ import { fmt, MacroLine } from '../components/Plate'
 import { Sheet } from '../components/Sheet'
 import { toast } from '../components/Toast'
 import { db, MEAL_TYPES, type MealItem, type MealType } from '../data/db'
+import { mealTime } from '../domain/day'
 import { times } from '../domain/nutrition'
 import { localDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
@@ -19,7 +20,7 @@ export function EditItem({ item, onClose }: { item: MealItem; onClose: () => voi
   const [value, setValue] = useState(String(Math.round(item.grams * 10) / 10))
   const [mealType, setMeal] = useState(item.mealType)
   const [date, setDate] = useState(item.localDate)
-  const [time, setTime] = useState(item.time ?? '')
+  const [time, setTime] = useState(mealTime(item) ?? '')
   const g = parseNum(value)
   const valid = g != null && g > 0 && g <= 5000
   const m = times(item, valid ? g / item.grams : 1)
