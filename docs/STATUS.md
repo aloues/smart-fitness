@@ -16,7 +16,7 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### En la rama `s13/auditoria`, sin publicar
+### Publicado el 2026-12-25 (PR #11 y función `analyze-meal` versión 5)
 
 - **Pantalla en negro.** Sin señal y con el permiso de la sesión vencido (dura 1 h), la app esperaba hasta 30 s sin mostrar nada y luego pedía entrar otra vez. Ahora abre con la sesión guardada en el teléfono. Si una pantalla falla, se ve un aviso con «Recargar» en vez de quedar vacía.
 - **Escáner.** Lee solo la franja del marco y descansa entre lecturas; suelta la cámara al salir de la app y la abre al volver.
@@ -25,7 +25,7 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Olvidos.** Al terminar se pueden marcar juntas las series que faltaron; «Anotar uno pasado» se llena con lo de la última vez; un entreno que quedó abierto se cierra con la hora de su última serie; Hoy pregunta por lo que faltó ayer.
 - **Fotos de la galería**, con el día y la hora en que se tomaron.
 - **Plan de comidas.** Una comida ya registrada se puede cambiar o quitar, y el objetivo se cambia desde el plan con los datos ya puestos.
-- **IA.** Instrucciones nuevas para porciones (escala, medidas caseras, valores de referencia, aceite), el modelo razona antes de responder, se comprueba que las kcal cuadren con los macros, y se puede aclarar la foto y calcular otra vez. **Falta desplegar** `analyze-meal`.
+- **IA.** Instrucciones nuevas para porciones (escala, medidas caseras, valores de referencia, aceite), el modelo razona antes de responder, se comprueba que las kcal cuadren con los macros, y se puede aclarar la foto y calcular otra vez.
 
 - **Saltos al tocar.** En WebKit las filas de ejercicios crecían al llegar a ellas y lo de abajo se movía bajo el dedo (la casilla de la agenda no se marcaba). `content-visibility` queda solo en la biblioteca.
 - **Revisión de Codex (1 ronda):** 10 hallazgos, 8 corregidos. No se cambió: una sesión revocada desde otro aparato muestra los datos locales hasta que Supabase responde (precio de abrir sin señal; luego se bloquea), y borrar series del mismo entreno desde dos pestañas a la vez puede quitar otra.
@@ -44,7 +44,7 @@ La privacidad pasa a la versión 2026-12-24: la app vuelve a pedir la aceptació
 
 **Ya instalado en Supabase (2026-12-24):** la función `send-push` (versión 1) y la migración `20261224000000_push.sql`. Comprobado allí: el reloj corre cada 10 s, un visitante no lee ninguna tabla ni ejecuta ninguna función, y sin el secreto la función responde que no está configurada.
 
-**Para publicar, en este orden:** 1) `node scripts/vapid.mjs` y pegar el secreto `VAPID_KEYS`; 2) desplegar `analyze-meal`; 3) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created`; 4) unir a `main`.
+**Falta, lo hace el dueño:** 1) `node scripts/vapid.mjs` y pegar el secreto `VAPID_KEYS` (sin él no hay avisos); 2) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created` (sin él, enviar la agenda da error).
 
 **Sin probar:** iPhone real, un aviso enviado desde la base real y a Apple, Google Calendar real y la precisión de la IA con fotos reales.
 

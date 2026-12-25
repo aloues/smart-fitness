@@ -10,16 +10,16 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | Progreso | 1 | 0 | 6 | 2 | 0 | 0 | 0 | 9 |
 | Coach | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 5 |
 | Entrenar | 5 | 0 | 25 | 1 | 0 | 0 | 0 | 31 |
-| Agenda | 2 | 0 | 5 | 3 | 0 | 4 | 0 | 14 |
-| Avisos | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
-| QA | 4 | 4 | 12 | 10 | 0 | 2 | 0 | 32 |
+| Agenda | 2 | 0 | 7 | 3 | 0 | 2 | 0 | 14 |
+| Avisos | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 3 |
+| QA | 3 | 4 | 14 | 10 | 0 | 1 | 0 | 32 |
 | Hoy | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
 | Cuenta | 1 | 0 | 3 | 0 | 0 | 2 | 0 | 6 |
 | Datos | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 3 |
 | Seguridad | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 4 |
 | Diseño | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
 | Legal | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 4 |
-| **Total** | 20 | 5 | 82 | 19 | 0 | 8 | 0 | 134 |
+| **Total** | 17 | 5 | 88 | 19 | 0 | 5 | 0 | 134 |
 
 ## Nutrición
 
@@ -78,7 +78,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-G-03 | Crear y editar rutinas, días, orden, series/reps/rangos, carga, descanso, notas; duplicar plantilla. | verificado local | src/features/training/RoutineEdit.tsx, src/features/training/NoteField.tsx | training.test.tsx | — | — | V3-G2 |
 | V2-G-04 | Sesión activa: iniciar, pausar, guardar estado, añadir/quitar/reordenar ejercicios, sustituir por equipo disponible, cancelar, finalizar. | en desarrollo | src/features/training/Session.tsx | training.test.tsx | pausar sesión; filtrar el cambio de ejercicio por equipo disponible | — | V3-G4 |
 | V2-G-05 | Series: calentamiento, efectiva, dropset, fallo voluntario, backoff; peso, repeticiones, tiempo/distancia si aplica, completada, RIR/RPE opcional. Mostrar última serie equivalente. | en desarrollo | src/features/training/Session.tsx | training.test.tsx | tiempo y distancia | — | V3-G4 |
-| V2-G-06 | Temporizador de descanso por ejercicio/serie, pausa y añadir tiempo; timestamp persistente y aviso foreground. | en desarrollo | src/features/training/Session.tsx, src/domain/training.ts, src/lib/bell.ts | domain/training.test.ts, lib/lib.test.ts | aviso con la app cerrada | Web Push + iPhone físico | V3-G5 |
+| V2-G-06 | Temporizador de descanso por ejercicio/serie, pausa y añadir tiempo; timestamp persistente y aviso foreground. | en desarrollo | src/features/training/Session.tsx, src/domain/training.ts, src/lib/bell.ts | domain/training.test.ts, lib/lib.test.ts | probar el aviso con la app cerrada en un iPhone físico | Secreto VAPID_KEYS + iPhone físico | V3-G5 |
 | V2-G-07 | Historial por ejercicio/máquina y fecha: último peso, mejor peso, mejores reps, volumen, notas; gráficas semanales. | en desarrollo | src/features/training/Exercises.tsx | domain/training.test.ts, training.test.tsx | historial por máquina | — | V3-G7 |
 | V2-G-08 | Calendario de sesiones realizadas y planificadas, duración, series y asistencia; días de descanso visibles. | en desarrollo | src/features/Progress.tsx, src/features/agenda/Agenda.tsx | progress.test.ts | calendario con planificado y descanso juntos | — | V4-ENT-9 |
 | V2-G-09 | Récords personales por repeticiones/carga/volumen, e1RM estimado, calculadora de discos y calentamiento por incrementos de máquina. | en desarrollo | src/domain/training.ts | domain/training.test.ts | calentamiento por incrementos, récord de volumen | — | V3-G7 |
@@ -93,7 +93,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V3-G2 | Rutinas y programas | en desarrollo | src/data/exercises.ts | training.test.tsx | programas por semanas, circuitos, instantánea del plan | — | V2-G-03, V2-G-10, V2-G-14, V2-G-15 |
 | V3-G3 | Motor de tiempo: 30–120 min, descansos reales, ETA | en desarrollo | src/domain/training.ts | domain/training.test.ts | ajustar a mitad de sesión | — | V4-ENT-4 |
 | V3-G4 | Sesión activa completa con mini-player | en desarrollo | src/features/training/Session.tsx | training.test.tsx | pausa, ETA, resumen final, sustituir | Decisión visual | V2-G-04, V2-G-05 |
-| V3-G5 | Descanso: pausa, ±30, saltar, 180 s por defecto editable | en desarrollo | src/domain/training.ts, src/lib/bell.ts | domain/training.test.ts, lib/lib.test.ts | aviso con la app cerrada | Web Push para la app cerrada | V2-G-06 |
+| V3-G5 | Descanso: pausa, ±30, saltar, 180 s por defecto editable | en desarrollo | src/domain/training.ts, src/lib/bell.ts | domain/training.test.ts, lib/lib.test.ts | probar el aviso con la app cerrada en un iPhone físico | Secreto VAPID_KEYS + iPhone físico | V2-G-06 |
 | V3-G6 | Inteligencia muscular | en desarrollo | src/components/BodyMap.tsx, src/domain/progress.ts | progress.test.ts | objetivo por músculo, recuperación orientativa | — | V2-G-11, V2-G-12, V2-G-16 |
 | V3-G7 | Progresión y reportes | en desarrollo | src/domain/training.ts | domain/training.test.ts | 7/30/90 días, exportar CSV, historial editable | — | V2-G-13, V2-G-17, V2-G-18 |
 | V4-ENT-1 | Biblioteca visual licenciada | en desarrollo | src/data/exercises.ts | — | biblioteca visual con licencia, alternativas, favoritos | — | V3-G1 |
@@ -113,11 +113,11 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-A-02 | Disponibilidad, horario sueño, ventanas de comida, duración de entreno, buffer de desplazamiento, días no disponibles. | en desarrollo | src/features/agenda/EventForm.tsx | agenda.test.tsx | horario de sueño, ventanas de comida, traslados | — | V3-A4 |
 | V2-A-03 | Bloques planificados vs ejecutados; completar/omitir/posponer y reflejar registro relacionado. | verificado local | src/domain/schedule.ts | agenda.test.tsx, schedule.test.ts | — | — | V3-A4 |
 | V2-A-04 | Import/export ICS validado, recurrence/exceptions, todo el día, timezone, preview y dedup. Export de eventos propios; no incluir info sensible por defecto. | verificado local | src/lib/ics.ts, src/features/agenda/ImportIcs.tsx | ics.test.ts | probar con un archivo real de Google y Outlook | — | V3-A4 |
-| V2-A-06 | Google Calendar OAuth, comenzar read-only free/busy, luego importar metadata mínima y calendario dedicado opcional para escritura explícita. | bloqueado | — | — | conexión con Google Calendar | El dueño crea el proyecto de Google Cloud | V3-A1, V3-A2, V3-A3 |
+| V2-A-06 | Google Calendar OAuth, comenzar read-only free/busy, luego importar metadata mínima y calendario dedicado opcional para escritura explícita. | en desarrollo | src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx | gcal.test.ts, scripts/nube.mjs | leer disponibilidad; hoy solo envía la agenda a un calendario aparte | El dueño habilita Google Calendar API y el permiso calendar.app.created | V3-A1, V3-A2, V3-A3 |
 | V2-A-07 | Planner de huecos: conflictos, buffer, prioridades, evitar horas de silencio y proponer alternativas; confirmar antes de mover nada. | en desarrollo | src/domain/schedule.ts | schedule.test.ts | prioridades, margen, horas de silencio | — | V3-A4 |
 | V2-A-08 | Replanificar ante reunión/gym cerrado, proponer entreno más corto y comidas ajustadas sin alterar pasado ni compensaciones extremas. | no iniciado | — | — | replanificar con vista antes/después | — | V3-A4 |
 | V2-A-10 | Outlook/Apple Calendar mediante conectores oficiales si son viables; no prometer acceso directo a EventKit/HealthKit desde PWA. | no iniciado | — | — | Outlook y Apple solo por conectores oficiales; hoy cubre importar y exportar .ics | — | — |
-| V3-A2 | Google Calendar con permisos mínimos | bloqueado | — | — | disponibilidad y calendario propio | Proyecto de Google Cloud del dueño | V2-A-06 |
+| V3-A2 | Google Calendar con permisos mínimos | en desarrollo | src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx | gcal.test.ts, scripts/nube.mjs | leer disponibilidad; probar con Google real | El dueño habilita Google Calendar API y el permiso calendar.app.created | V2-A-06 |
 | V3-A3 | OAuth offline en el servidor | bloqueado | — | — | tokens cifrados solo en servidor | Proyecto de Google Cloud del dueño | V2-A-06 |
 | V3-A4 | Agenda tipo línea de tiempo con huecos | en desarrollo | src/features/agenda/Agenda.tsx | agenda.test.tsx | arrastrar, traslados, replanificar | — | V2-A-01..08 |
 | V4-AGE-1 | Acceso Google y Calendar como permisos separados | bloqueado | — | — | Google | Proyecto de Google Cloud del dueño | V3-A1, V3-A2 |
@@ -128,8 +128,8 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 
 | ID | Requisito | Estado | Código | Prueba | Falta | Depende de | Relacionado |
 |---|---|---|---|---|---|---|---|
-| V2-A-05 | Notificaciones Web Push opt-in; agua, merienda, comida, gym, pesaje y check-in semanal, configurables individualmente. | no iniciado | — | — | todo el sistema de avisos propios; mientras tanto, el .ics puede llevar un aviso que da el calendario del teléfono | Claves VAPID en Supabase + iPhone físico | V3-7 |
-| V3-7 | Centro de avisos, hidratación y hábitos | no iniciado | — | — | reglas, cola, suscripciones, registro de entregas | Claves VAPID + iPhone físico | V2-A-05 |
+| V2-A-05 | Notificaciones Web Push opt-in; agua, merienda, comida, gym, pesaje y check-in semanal, configurables individualmente. | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs | agua, pesaje y revisión semanal; probar en iPhone físico | Secreto VAPID_KEYS + iPhone físico | V3-7 |
+| V3-7 | Centro de avisos, hidratación y hábitos | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs | agua y hábitos; registro de entregas | Secreto VAPID_KEYS + iPhone físico | V2-A-05 |
 | V4-AGE-4 | Notificaciones con horas de silencio y posponer | no iniciado | — | — | todo | VAPID + iPhone | V3-7 |
 
 ## QA
@@ -148,7 +148,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-G4 | RIR vacío no genera recomendación falsa; regla doble progresión solo si satisface condiciones. | verificado local | src/domain/training.ts | domain/training.test.ts | — | — | V2-G-13 |
 | V2-G5 | Temporizador al suspender y volver calcula tiempo restante desde timestamp; sin prometer sonido en background. | verificado local | src/domain/training.ts | domain/training.test.ts | — | — | V2-G-06 |
 | V2-A1 | Evento externo 18:00–19:00, gym 60 min propuesto a 18:30 ⇒ conflicto; alternativa válida con buffer y confirmación. | en desarrollo | src/domain/schedule.ts | schedule.test.ts | eventos externos | — | V2-A-07 |
-| V2-A2 | Merienda completada antes de hora ⇒ recordatorio pendiente cancelado; snooze único; quiet hours respetadas. | no iniciado | — | — | avisos | — | V2-A-05 |
+| V2-A2 | Merienda completada antes de hora ⇒ recordatorio pendiente cancelado; snooze único; quiet hours respetadas. | en desarrollo | src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push | reminders.test.ts | posponer y horas de silencio | — | V2-A-05 |
 | V2-A3 | OAuth revocado y calendario caído ⇒ agenda local sigue funcionando y UI informa. | no iniciado | — | — | Google | Proyecto de Google Cloud | V2-A-06 |
 | V2-A4 | ICS import twice ⇒ no duplicados; timezone, all-day y recurrencias correctas. | verificado local | src/lib/ics.ts, src/features/agenda/ImportIcs.tsx | ics.test.ts | — | — | V2-A-04 |
 | V2-S1 | Usuarios A/B y anon: no pueden leer/escribir datos privados ajenos ni archivos; no FK cruzada. | existente por verificar | supabase/migrations | — | probar con cuentas A y B | Permiso del dueño y entorno de prueba | V4-CTA-3 |
@@ -157,13 +157,13 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-S4 | Export y delete de usuario autenticado, sin datos ajenos; demo claramente distinguido. | en desarrollo | src/features/Settings.tsx, src/features/Account.tsx, src/data/backup.ts, supabase/migrations/20261211210000_consents.sql | backup.test.ts, account.test.tsx | aplicar la migración y probar el borrado en la nube real | Permiso del dueño | V4-CTA-4 |
 | V2-P1 | Pages subruta, reload deep link, install manifest/icons, offline shell, update sin perder gym. | en desarrollo | vite.config.ts | e2e/smoke.spec.ts | actualizar sin perder una sesión activa | — | V4-CTA-8 |
 | V2-P2 | 320/390/430/768/1440 px; sin scroll horizontal, labels y navegación teclado/reader; contraste accesible. | en desarrollo | e2e/ | e2e/smoke.spec.ts | lector de pantalla y contraste automáticos | — | — |
-| V2-P3 | Web Push validado en iPhone físico instalado y cerrado cuando el usuario tenga acceso; indicar pendiente de prueba si no. | bloqueado | — | — | Web Push | iPhone físico del dueño | V2-A-05 |
+| V2-P3 | Web Push validado en iPhone físico instalado y cerrado cuando el usuario tenga acceso; indicar pendiente de prueba si no. | bloqueado | — | — | probarlo; el envío ya está instalado | Secreto VAPID_KEYS + iPhone físico del dueño | V2-A-05 |
 | V2-C1 | Free tier limitado: sin cargos automáticos; AI quota fallback y cron dedup; backup export disponible. | en desarrollo | supabase/functions/analyze-meal | — | probar el límite de cuota | — | V4-CTA-7 |
 | V3-QA1 | Perfil, cuenta, tema y metas sin perder el histórico | en desarrollo | src/features/Account.tsx, src/lib/theme.ts | onboarding.test.tsx, lib/lib.test.ts, e2e/smoke.spec.ts | Google | Cuentas reales | — |
 | V3-QA2 | Registrar comida por todos los medios con respaldo manual | en desarrollo | — | App.test.tsx | foto y código reales en iPhone, voz | — | V3-N1 |
 | V3-QA3 | Sesión completa de 120 min | en desarrollo | — | training.test.tsx | simulación de 120 min con cambios de pestaña | — | V3-G4, V3-G5 |
 | V3-QA4 | Mapa muscular con datos conocidos | verificado local | src/components/BodyMap.tsx | progress.test.ts, capturas claro/oscuro | — | — | V3-G6 |
-| V3-QA5 | Google Calendar de punta a punta | bloqueado | — | — | todo | Proyecto de Google Cloud del dueño | V3-A2 |
+| V3-QA5 | Google Calendar de punta a punta | en desarrollo | src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx | scripts/nube.mjs (Google simulado) | probar con Google real | El dueño habilita Google Calendar API y el permiso calendar.app.created | V3-A2 |
 | V3-QA6 | Agua y merienda con avisos | no iniciado | — | — | todo | iPhone físico | V3-7 |
 | V3-QA7 | Migraciones sin pérdida | en desarrollo | src/data/db.ts | sync.test.ts (v5→v6, aborto, dos conexiones) | RLS con dos usuarios | Permiso del dueño | V3-8 |
 | V3-QA8 | Calidad visual comprobada en capturas | en desarrollo | prototypes/ | prototypes/capture.mjs | todas las pantallas definitivas | Decisión visual | — |
