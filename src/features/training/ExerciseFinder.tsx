@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Plus, Search } from 'lucide-react'
+import { Eye, Plus, Search } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { db, type Exercise } from '../../data/db'
 import { ALIASES, MUSCLES } from '../../data/exercises'
+import { HowToSheet } from './HowTo'
 
 /** Sin tildes ni mayúsculas: «jalon» encuentra «Jalón». */
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -14,13 +15,16 @@ const EMPTY = { query: '', muscle: '', equipment: '', y: 0 }
 const visits = new Map<string, typeof EMPTY>()
 
 /** Buscador de ejercicios con dibujo. Con onPick elige; sin él, cada fila abre la ficha. */
-export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) => void; onCreate: (name: string) => void }) {
+export function ExerciseFinder({ onPick, onCreate, like }: { onPick?: (e: Exercise) => void; onCreate: (name: string) => void; /** Se busca con qué cambiar este ejercicio. */ like?: string }) {
   const { key } = useLocation()
   const [from] = useState((!onPick && visits.get(key)) || EMPTY)
   const [query, setQuery] = useState(from.query)
-  const [muscle, setMuscle] = useState(from.muscle)
+  const [chosen, setMuscle] = useState(like ? null : from.muscle)
   const [equipment, setEquipment] = useState(from.equipment)
+  const [seeing, setSeeing] = useState<Exercise | null>(null)
   const all = useLiveQuery(() => db.exercises.orderBy('name').toArray(), [])
+  // Para cambiar uno salen primero los del mismo músculo; al escribir se busca en todos.
+  const muscle = chosen ?? (query ? '' : (all?.find((e) => e.id === like)?.muscle ?? ''))
   const save = () => void (!onPick && visits.set(key, { query, muscle, equipment, y: window.scrollY }))
   useEffect(save)
   const ready = !!all
@@ -32,18 +36,17 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
   const words = plain(query).split(/\s+/).filter(Boolean)
   const matches = all.filter((e) => {
     const text = plain(`${e.name} ${e.muscle} ${e.equipment} ${ALIASES[e.id.slice(3)] ?? ''}`)
-    return (!muscle || e.muscle === muscle) && (!equipment || e.equipment === equipment) && words.every((w) => text.includes(w))
+    return (!muscle || e.muscle === muscle) && (!equipment || e.equipment === equipment) && words.every((w) => text.includes(w)) && e.id !== like
   })
   const known = [...new Set(all.map((e) => e.muscle))]
   const muscles = [...MUSCLES.filter((m) => known.includes(m)), ...known.filter((m) => !MUSCLES.includes(m)).sort()]
   const row = (e: Exercise) => (
     <>
-      <ExerciseThumb id={e.id} size={62} />
+      <ExerciseThumb id={e.id} size={150} />
       <span>
         <b>{e.name}</b>
         <span className="muted small">{e.equipment}{e.custom && ', creado por ti'}</span>
       </span>
-      {onPick ? <Plus size={20} aria-hidden /> : <ChevronRight size={20} aria-hidden />}
     </>
   )
 
@@ -86,13 +89,18 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
           group.length > 0 && (
             <section key={m} className="grupo" aria-label={m}>
               <h2>{m}</h2>
-              <ul className="ejs larga">
+              <ul className="galeria">
                 {group.map((e) => (
                   <li key={e.id}>
                     {onPick ? (
-                      <button className="ej" onClick={() => onPick(e)}>
-                        {row(e)}
-                      </button>
+                      <>
+                        <button className="ej" onClick={() => onPick(e)}>
+                          {row(e)}
+                        </button>
+                        <button className="icon-btn lleno" aria-label={`Ver cómo se hace ${e.name}`} onClick={() => setSeeing(e)}>
+                          <Eye size={20} aria-hidden />
+                        </button>
+                      </>
                     ) : (
                       <Link className="ej" to={`/entrenar/ejercicio/${e.id}`} onClick={save}>
                         {row(e)}
@@ -105,6 +113,8 @@ export function ExerciseFinder({ onPick, onCreate }: { onPick?: (e: Exercise) =>
           )
         )
       })}
+
+      {seeing && <HowToSheet picking id={seeing.id} name={seeing.name} onClose={() => setSeeing(null)} />}
 
       <section className="card">
         <p>{matches.length ? '¿No está el que buscas?' : 'No hay ejercicios con esa búsqueda.'}</p>

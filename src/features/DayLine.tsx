@@ -91,7 +91,7 @@ export function DayLine({ date, line, canStart, card, idea }: { date: string; li
             <div className="fila">
               <div>
                 <h3>
-                  <Link to={`/agenda?fecha=${date}`}>{ev.title}</Link>
+                  <Link to={ev.routineId ? `/entrenar/rutina/${ev.routineId}` : `/agenda?fecha=${date}`}>{ev.title}</Link>
                 </h3>
                 <p className="muted small">{status === 'planificado' ? `hasta las ${e.end}` : status === 'hecho' ? 'Hecho' : 'Omitido'}</p>
               </div>

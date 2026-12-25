@@ -16,9 +16,9 @@
     "texto": "Metas kcal/P/C/G en gramos, porcentajes o manual; barras de progreso y valores restantes; distintas metas días de descanso/entreno, snapshots diarios.",
     "estado": "en desarrollo",
     "relacionado": "V3-N4",
-    "codigo": "src/features/Settings.tsx, src/domain/plan.ts",
-    "prueba": "plan.test.ts, onboarding.test.tsx",
-    "falta": "metas en %, metas distintas en día de entreno y de descanso",
+    "codigo": "src/features/Settings.tsx, src/domain/plan.ts, src/data/agenda.ts",
+    "prueba": "plan.test.ts, onboarding.test.tsx, src/features/premium.test.tsx",
+    "falta": "metas en %; guardar la meta de cada día (si cambia la agenda, se reparte otra vez la semana)",
     "dependencia": ""
   },
   {
@@ -303,8 +303,8 @@
     "estado": "en desarrollo",
     "relacionado": "V3-G7",
     "codigo": "src/domain/training.ts",
-    "prueba": "domain/training.test.ts",
-    "falta": "calentamiento por incrementos, récord de volumen",
+    "prueba": "domain/training.test.ts, src/features/premium.test.tsx",
+    "falta": "récord de volumen",
     "dependencia": ""
   },
   {
@@ -366,22 +366,22 @@
     "id": "V2-G-15",
     "dominio": "Entrenar",
     "texto": "Mesociclos, microciclos, semanas de descarga manuales/propuestas; versionar rutinas, objetivos de volumen y check-in.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-G2",
-    "codigo": "",
-    "prueba": "",
-    "falta": "mesociclos y descarga",
+    "codigo": "src/domain/progress.ts, src/domain/training.ts, src/features/training/Training.tsx",
+    "prueba": "progress.test.ts, training.test.ts, src/features/premium.test.tsx",
+    "falta": "mesociclos y versiones de rutina; la semana suave ya se propone",
     "dependencia": ""
   },
   {
     "id": "V2-G-16",
     "dominio": "Entrenar",
     "texto": "Recuperación orientativa por grupo: último estímulo, series, RPE/RIR, sueño y dolor muscular voluntarios. No indicar recuperación fisiológica exacta ni riesgo médico.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V3-G6",
-    "codigo": "",
-    "prueba": "",
-    "falta": "recuperación orientativa",
+    "codigo": "src/domain/progress.ts, src/features/Progress.tsx, src/features/training/Training.tsx",
+    "prueba": "progress.test.ts, src/features/premium.test.tsx",
+    "falta": "sueño y dolor muscular voluntarios, y usar la reserva (RIR)",
     "dependencia": ""
   },
   {
@@ -392,7 +392,7 @@
     "relacionado": "V3-G7",
     "codigo": "src/features/Progress.tsx",
     "prueba": "progress.test.ts",
-    "falta": "cumplimiento, mesociclo, reporte exportable",
+    "falta": "mesociclo, reporte exportable",
     "dependencia": ""
   },
   {
@@ -469,7 +469,7 @@
     "relacionado": "V3-7",
     "codigo": "src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push",
     "prueba": "reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs",
-    "falta": "agua, pesaje y revisión semanal; probar en iPhone físico",
+    "falta": "aviso de revisión semanal; probar en iPhone físico",
     "dependencia": "Secreto VAPID_KEYS + iPhone físico"
   },
   {
@@ -509,11 +509,11 @@
     "id": "V2-A-09",
     "dominio": "Progreso",
     "texto": "Reporte de rutina diaria/semana, cumplido vs plan, tiempo por categoría, hábitos, sugerencias de organización.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "",
-    "codigo": "",
-    "prueba": "",
-    "falta": "reporte de cumplido contra plan",
+    "codigo": "src/domain/progress.ts, src/features/Progress.tsx",
+    "prueba": "progress.test.ts, src/features/premium.test.tsx",
+    "falta": "hábitos y sugerencias de organización",
     "dependencia": ""
   },
   {
@@ -667,7 +667,7 @@
     "relacionado": "V2-A-05",
     "codigo": "src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push",
     "prueba": "reminders.test.ts",
-    "falta": "posponer y horas de silencio",
+    "falta": "posponer un aviso",
     "dependencia": ""
   },
   {
@@ -839,11 +839,11 @@
     "id": "V3-N4",
     "dominio": "Coach",
     "texto": "Coach adaptativo con propuestas explicadas",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "V2-N-16",
-    "codigo": "",
-    "prueba": "",
-    "falta": "ajuste por tendencia de varias semanas",
+    "codigo": "src/domain/checkin.ts, src/features/Progress.tsx",
+    "prueba": "checkin.test.ts, src/features/premium.test.tsx",
+    "falta": "que la revisión semanal use el gasto real para el tamaño del ajuste; probar con datos reales",
     "dependencia": ""
   },
   {
@@ -975,7 +975,7 @@
     "relacionado": "V2-A-05",
     "codigo": "src/domain/reminders.ts, src/data/push.ts, src/features/PushCard.tsx, supabase/functions/send-push",
     "prueba": "reminders.test.ts, scripts/rls.mjs, scripts/nube.mjs",
-    "falta": "agua y hábitos; registro de entregas",
+    "falta": "hábitos; registro de entregas; probar en iPhone físico",
     "dependencia": "Secreto VAPID_KEYS + iPhone físico"
   },
   {

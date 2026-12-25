@@ -1,8 +1,11 @@
-import { completeSet, endTime, nextInGroup, type WorkSet } from '../domain/training'
+import { weekStart } from '../domain/progress'
+import { completeSet, ease, endTime, isWarm, nextInGroup, type WorkSet } from '../domain/training'
 import { localDate } from '../lib/dates'
 import { db, prefs, type Exercise, type Prefs, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
 export const DEFAULT_ITEM: Omit<RoutineItem, 'exerciseId'> = { sets: 3, repMin: 8, repMax: 12, restSec: 180, targetRir: 2 }
+/** Barra olímpica; si es otra, se elige en las opciones del ejercicio. */
+export const BAR_KG = 20
 export const REST_PRESETS = [60, 90, 120, 180, 240, 300]
 
 /** Valores de un ejercicio nuevo, con el descanso elegido en Ajustes. */
@@ -31,19 +34,23 @@ export const finishedSessions = () =>
     .toArray()
     .then((s) => s.sort((a, b) => b.startedAt.localeCompare(a.startedAt)))
 
-/** Series de la última sesión terminada en que se trabajó el ejercicio: si solo se calentó, no cuenta. */
+/** Series de la última sesión terminada en que se trabajó el ejercicio: si solo se calentó, no cuenta. Una semana suave solo vale si no hay otra. */
 export async function lastSetsFor(exerciseId: string, done?: Session[]): Promise<WorkSet[] | null> {
-  for (const s of done ?? (await finishedSessions())) {
-    const item = s.items.find((i) => i.exerciseId === exerciseId && i.workSets.some((w) => w.completedAt && w.type !== 'calentamiento'))
+  const all = done ?? (await finishedSessions())
+  for (const s of [...all.filter((x) => !x.easy), ...all.filter((x) => x.easy)]) {
+    const item = s.items.find((i) => i.exerciseId === exerciseId && i.workSets.some((w) => w.completedAt && !isWarm(w)))
     if (item) return item.workSets.filter((w) => w.completedAt)
   }
   return null
 }
 
+/** El ejercicio en versión semana suave, sin bajar de lo que pesa su barra. */
+export const easeFor = (item: SessionItem, ex: Exercise, p?: Prefs) => ease(item, ex.equipment === 'Barra' ? (p?.barKg?.[ex.id] ?? BAR_KG) : 0)
+
 /** Arma un ejercicio de sesión con pesos/reps precargados de la última vez (sin marcar como hechos). */
 export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exerciseId'>, done?: Session[]): Promise<SessionItem> {
   const { weightKg: startKg = null, ...rest } = plan // el peso inicial es de este ejercicio: no pasa a otro al cambiarlo
-  const last = (await lastSetsFor(ex.id, done))?.filter((w) => w.type !== 'calentamiento') ?? []
+  const last = (await lastSetsFor(ex.id, done))?.filter((w) => !isWarm(w)) ?? []
   const workSets: WorkSet[] = Array.from({ length: plan.sets }, (_, i) => {
     const prev = last[i] ?? last.at(-1)
     // La primera vez se proponen las repeticiones de la rutina, para marcar con un toque; el peso no se inventa.
@@ -58,16 +65,21 @@ export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exercis
  * Con `past` se anota un entreno ya hecho: nace con su fin y con lo de la última vez marcado como hecho, para solo corregir lo que cambió.
  */
 export const startSession = (routine: Routine | null, past?: { start: Date; minutes: number }): Promise<Session> =>
-  db.transaction('rw', db.sessions, db.exercises, async () => {
+  db.transaction('rw', db.sessions, db.exercises, db.profile, async () => {
     const current = await activeSession()
     if (current) return current
     const start = past?.start ?? new Date()
     const startedAt = start.toISOString()
     const done = (await finishedSessions()).filter((s) => s.startedAt < startedAt) // un entreno pasado no se llena con pesos posteriores
+    const p = await prefs.get('prefs')
+    const week = p?.easyWeek
+    const easy = !!week?.on && week.monday === weekStart(localDate(start))
     const items: SessionItem[] = []
     for (const it of routine?.items ?? []) {
       const ex = await db.exercises.get(it.exerciseId)
-      if (ex) items.push(await sessionItem(ex, it, done))
+      if (!ex) continue
+      const item = await sessionItem(ex, it, done)
+      items.push(easy ? easeFor(item, ex, p) : item)
     }
     const session: Session = {
       id: crypto.randomUUID(),
@@ -79,6 +91,7 @@ export const startSession = (routine: Routine | null, past?: { start: Date; minu
       status: 'activa',
       items: past ? markAll(items, startedAt) : items,
       restEndAt: null,
+      ...(easy && { easy }),
     }
     await db.sessions.add(session)
     return session
@@ -108,7 +121,7 @@ export const finishSet = (id: string, locate: (items: SessionItem[]) => number, 
     const set = s?.items[at]?.workSets[i]
     if (s?.status !== 'activa' || !set || set.completedAt) return null
     const items = s.items.map((x, j) => (j === at ? { ...x, workSets: completeSet(x.workSets, i, p, s.endedAt ?? new Date(now).toISOString()) } : x))
-    const warm = set.type === 'calentamiento'
+    const warm = isWarm(set)
     const hop = warm ? null : nextInGroup(items, at) // en superserie se descansa solo al cerrar la ronda
     const over = items.every((x) => x.workSets.every((w) => w.completedAt))
     await saveItems(id, items, warm ? undefined : over || s.endedAt || hop?.rest === false ? null : now + items[at].restSec * 1000)

@@ -16,6 +16,30 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### Publicado el 2026-12-25 (PR #13): Entrenar en orden y conectado
+
+- **Rutina**: pantalla nueva para mirarla antes de empezar, con los ejercicios numerados, las dos posiciones de cada uno, el último peso, los músculos y los días en que toca. Editar quedó en `/entrenar/rutina/:id/editar`.
+- **Sesión**: tira de dibujos con el avance y lista completa en orden. La técnica se abre en una hoja, sin salir del entreno.
+- **Cambiar un ejercicio**: salen primero los del mismo músculo y se puede ver cómo se hace antes de elegir.
+- **Biblioteca**: cuadrícula de dibujos grandes.
+- **Conexiones**: «Tu semana» en Entrenar; Hoy y Agenda abren la rutina; al terminar, la proteína que falta y el próximo entreno.
+- **Historial**: muestra 5 y «Ver más»; antes no se podía pasar de 10.
+- **Codex, 1 ronda:** 7 hallazgos, 7 corregidos.
+- Pruebas: `src/features/training/entorno.test.tsx`.
+
+### Publicado el 2026-12-25 (PR #12 y #13): funciones «premium»
+
+- **Calentamiento**: un toque añade las series previas (barra sola, 50, 70 y 85 %), con pesos que se pueden cargar. Se numeran aparte y no ponen descanso.
+- **Recuperación por músculo**: en Progreso, y un aviso en la rutina que toca si su músculo principal está por debajo de 60 %. Es una estimación por series y horas.
+- **Semana suave**: se propone tras 6 semanas fuertes seguidas. Mitad de series y cerca de 10 % menos de peso hasta el domingo; la siguiente vez vuelven los pesos de antes.
+- **Gasto real**: con 8 pesajes y la mayoría de los días anotados en 4 semanas, calcula las kcal que se gastan, con su margen. Informa; la meta la sigue moviendo la revisión semanal.
+- **Carbohidratos según el día**: 200 o 400 kcal de diferencia entre entreno y descanso, con el mismo promedio semanal. También cambia el plan de comidas y la lista de compras.
+- **Avisos nuevos**: pesarse (lunes y jueves), agua (apagado de fábrica) y horas de silencio. Necesitan `VAPID_KEYS`, como los demás.
+- **Lo planeado y lo hecho**: entrenos y comidas cumplidos esta semana y la pasada, con el tiempo dedicado.
+- **Codex, 1 ronda:** 9 hallazgos, 8 corregidos. El otro se acepta: si la agenda cambia, los carbohidratos se reparten otra vez en toda esa semana, también en los días pasados.
+
+**Sin probar:** en iPhone real y con semanas de datos reales. Todo se calcula en el teléfono: no hay tablas ni funciones nuevas en Supabase.
+
 ### Publicado el 2026-12-25 (PR #11 y función `analyze-meal` versión 5)
 
 - **Pantalla en negro.** Sin señal y con el permiso de la sesión vencido (dura 1 h), la app esperaba hasta 30 s sin mostrar nada y luego pedía entrar otra vez. Ahora abre con la sesión guardada en el teléfono. Si una pantalla falla, se ve un aviso con «Recargar» en vez de quedar vacía.
@@ -204,8 +228,8 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 - Pendientes de la revisión de Codex (P2): cuota de almacenamiento por cuenta, avisar si falla el guardado por falta de espacio.
 - Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
-- Entrenar: cardio con tiempo y distancia (G-10), perfiles por gimnasio/máquina (G-02 completo), generador de rutinas (G-14), recuperación (G-16).
-- Agenda: importar .ics (A-04), recordatorios/notificaciones.
+- Entrenar: cardio con tiempo y distancia (G-10), perfiles por gimnasio/máquina (G-02 completo).
+- Avisos: el código está publicado, pero no llega ninguno hasta que el dueño ponga `VAPID_KEYS`.
 - Nutrición con IA (foto, texto y dictado del teclado): la clave está puesta y la función responde (5 análisis correctos el 2026-12-10 y un fallo 502 por saturación de Gemini). El reintento automático ante esa saturación está en el código, **sin desplegar**. Faltan medir la precisión con fotos reales, el analizador local de texto y leer etiquetas con foto.
 - No probado en iPhone físico.
 
@@ -217,9 +241,9 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-0. Publicar `s13` con los pasos de arriba y medir la IA con 5 a 10 platos pesados en balanza.
+0. Medir la IA con 5 a 10 platos pesados en balanza.
 1. El dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
-2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase. Google Calendar queda para después.
-3. Avisos con la app cerrada, si el dueño aprueba la tabla, la función y las claves.
+2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase.
+3. El dueño pone `VAPID_KEYS` y habilita Google Calendar API.
 4. Probar en iPhone, en dos dispositivos y con un archivo real de Hevy o Strong.
 5. Probar en la nube real, con una cuenta de prueba, el borrado de cuenta y la recuperación de contraseña.

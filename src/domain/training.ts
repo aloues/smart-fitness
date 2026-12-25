@@ -10,7 +10,8 @@ export interface WorkSet {
   completedAt: string | null
 }
 
-const counts = (s: WorkSet) => s.completedAt != null && s.type !== 'calentamiento'
+export const isWarm = (s: WorkSet) => s.type === 'calentamiento'
+const counts = (s: WorkSet) => s.completedAt != null && !isWarm(s)
 const loaded = (s: WorkSet): s is WorkSet & { weightKg: number; reps: number } => counts(s) && s.weightKg != null && s.weightKg > 0 && s.reps != null && s.reps > 0
 
 /** Tonelaje externo: peso × reps de series completadas, sin calentamientos. */
@@ -140,7 +141,7 @@ export function repRecords(sets: WorkSet[]) {
 /** Marca la serie `i` como hecha; las siguientes que aún no tienen peso copian su peso y repeticiones (marcar = 1 toque). Sin peso (dominadas), conservan sus repeticiones. */
 export const completeSet = (sets: WorkSet[], i: number, p: Partial<WorkSet>, at: string) => {
   const done = { ...sets[i], ...p, completedAt: at }
-  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && x.weightKg == null && (x.reps == null || done.weightKg != null) ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
+  return sets.map((x, j) => (j === i ? done : j > i && !x.completedAt && isWarm(x) === isWarm(done) && x.weightKg == null && (x.reps == null || done.weightKg != null) ? { ...x, weightKg: done.weightKg, reps: done.reps } : x))
 }
 
 /** Ejercicios cuyo máximo estimado superó todo lo anterior. La primera vez no cuenta: no hay con qué comparar. */
@@ -151,4 +152,32 @@ export function sessionRecords(items: (Work & { name: string })[], before: Work[
     const old = bestE1rm(before.filter((b) => b.exerciseId === i.exerciseId).flatMap((b) => b.workSets))
     return now != null && old != null && now > old + 0.01 ? [{ name: i.name, now, before: old }] : []
   })
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100
+/**
+ * Calentamiento hasta `kg`: la barra sola y luego cerca del 50, 70 y 85 %, con menos repeticiones cada vez. Es una regla habitual de gimnasio, no una prescripción.
+ * Redondea hacia abajo a lo que se puede cargar: con barra, el par de discos más chico (2,5 kg); si no, el salto del ejercicio.
+ * Se salta el paso que apenas cambia respecto del anterior (menos del 10 % del peso de trabajo).
+ */
+export function warmups(kg: number, step: number, barKg?: number): WorkSet[] {
+  const [base, jump] = barKg != null ? [barKg, 2.5] : [0, step > 0 ? step : 2.5]
+  const out: WorkSet[] = []
+  for (const [share, reps] of [[0, 10], [0.5, 8], [0.7, 5], [0.85, 3]]) {
+    const w = r2(base + Math.max(0, Math.floor((kg * share - base) / jump + 1e-9)) * jump)
+    if (w > 0 && w < kg && (!out.length || w - out.at(-1)!.weightKg! >= kg * 0.1)) out.push({ type: 'calentamiento', weightKg: w, reps, rir: null, completedAt: null })
+  }
+  return out
+}
+
+/** Nombre de cada serie: las de calentamiento se cuentan aparte, así la primera efectiva siempre es la 1. */
+export const setName = (sets: WorkSet[], i: number) => `${isWarm(sets[i]) ? 'calentamiento' : 'serie'} ${sets.slice(0, i + 1).filter((w) => isWarm(w) === isWarm(sets[i])).length}`
+
+type Load = { sets: number; incrementKg: number; assist?: boolean; workSets: WorkSet[] }
+/** Semana suave: la mitad de las series (hacia arriba) y cerca de 10 % menos de peso. La ayuda de una máquina no se toca: bajarla sería más difícil. `minKg`: lo que pesa la barra sola. */
+export function ease<T extends Load>(item: T, minKg = 0): T {
+  const sets = Math.ceil(item.sets / 2)
+  const step = item.incrementKg || 2.5
+  const lighter = (kg: number) => Math.max(Math.min(kg, Math.max(step, minKg)), r2(Math.floor((kg * 0.9) / step + 1e-9) * step))
+  return { ...item, sets, workSets: item.workSets.slice(0, sets).map((w) => (item.assist || !w.weightKg ? w : { ...w, weightKg: lighter(w.weightKg) })) }
 }

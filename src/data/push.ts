@@ -3,7 +3,7 @@ import { liveQuery } from 'dexie'
 import { planReminders } from '../domain/reminders'
 import { localDate, shiftDate } from '../lib/dates'
 import { occurrencesOn } from './agenda'
-import { db, prefs } from './db'
+import { db, goalFor, prefs } from './db'
 import { cloud, currentUid, PUSH, syncNow } from './sync'
 import { activeSession } from './training'
 
@@ -86,12 +86,21 @@ async function account() {
 const plan = async () => {
   const today = localDate()
   const dates = Array.from({ length: DAYS }, (_, i) => shiftDate(today, i))
-  const [p, active, days] = await Promise.all([
+  const [p, active, goal, days] = await Promise.all([
     prefs.get('prefs'),
     activeSession(),
-    Promise.all(dates.map(async (date) => ({ date, occurrences: await occurrencesOn(date), eaten: (await db.mealItems.where('localDate').equals(date).toArray()).map((m) => m.mealType) }))),
+    goalFor(today),
+    Promise.all(
+      dates.map(async (date) => ({
+        date,
+        occurrences: await occurrencesOn(date),
+        eaten: (await db.mealItems.where('localDate').equals(date).toArray()).map((m) => m.mealType),
+        water: (await db.waterLogs.where('localDate').equals(date).toArray()).reduce((a, w) => a + w.ml, 0),
+        weighed: (await db.bodyMetrics.where('localDate').equals(date).toArray()).some((m) => m.weightKg != null),
+      })),
+    ),
   ])
-  return planReminders({ now: Date.now(), days, lead: p?.pushAgenda === false ? 0 : LEAD, meals: p?.pushMeals ?? true, active })
+  return planReminders({ now: Date.now(), days, lead: p?.pushAgenda === false ? 0 : LEAD, meals: p?.pushMeals ?? true, waterGoal: p?.pushWater ? (goal?.water_ml ?? 0) : 0, weigh: p?.pushWeigh ?? true, quiet: p?.quiet, active })
 }
 
 let last = '' // lo último que subió este teléfono: solo se vuelve a subir si cambió

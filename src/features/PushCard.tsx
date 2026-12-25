@@ -10,7 +10,10 @@ const KINDS = [
   ['pushRest', 'Fin del descanso entre series'],
   ['pushAgenda', `Tu agenda, ${LEAD} min antes`],
   ['pushMeals', 'Comidas sin anotar'],
+  ['pushWeigh', 'Pesarte, lunes y jueves a las 7:00'],
+  ['pushWater', 'Agua, si vas por debajo de tu meta'],
 ] as const
+const QUIET: [string, string] = ['22:00', '07:00']
 
 export function PushCard() {
   const session = useSession()
@@ -62,9 +65,25 @@ export function PushCard() {
         <>
           {KINDS.map(([k, label]) => (
             <label key={k} className="casilla">
-              <input type="checkbox" checked={on?.[k] ?? true} onChange={({ target: { checked } }) => void setPrefs(() => ({ [k]: checked }))} /> {label}
+              <input type="checkbox" checked={on?.[k] ?? k !== 'pushWater'} onChange={({ target: { checked } }) => void setPrefs(() => ({ [k]: checked }))} /> {label}
             </label>
           ))}
+          <label className="casilla">
+            <input type="checkbox" checked={!!on?.quiet} onChange={({ target: { checked } }) => void setPrefs(() => ({ quiet: checked ? QUIET : undefined }))} /> Horas de silencio
+          </label>
+          {on?.quiet && (
+            <>
+              <div className="grid2">
+                {(['Desde', 'Hasta'] as const).map((label, i) => (
+                  <label key={label} className="field">
+                    {label}
+                    <input type="time" value={on.quiet![i]} onChange={({ target: { value } }) => value && void setPrefs((p) => ({ quiet: (p.quiet ?? QUIET).with(i, value) as [string, string] }))} />
+                  </label>
+                ))}
+              </div>
+              <p className="muted small">Tu agenda y el fin del descanso avisan igual.</p>
+            </>
+          )}
           <p className="muted small">El título del evento se ve en la pantalla bloqueada. La agenda se programa para 7 días: abre la app al menos una vez por semana.</p>
           <div className="actions">
             <button className="btn" disabled={busy} onClick={() => void run(testPush, 'Bloquea el teléfono: el aviso llega en unos 10 segundos.')}>

@@ -95,6 +95,8 @@ export interface Session {
   restEndAt: number | null
   /** Milisegundos que quedaban al pausar; mientras está en pausa restEndAt es null. */
   restPausedMs?: number | null
+  /** Se hizo en una semana suave: no sirve de referencia para los pesos de la próxima. */
+  easy?: true
   /** Vino de Hevy o Strong: su clave allí, para no traerla dos veces. El id es propio: deshacer en un teléfono no borra lo de otro. */
   imported?: string
 }
@@ -111,6 +113,13 @@ export interface Prefs {
   pushRest?: boolean
   pushAgenda?: boolean
   pushMeals?: boolean
+  pushWeigh?: boolean
+  /** Sin dato, no: tres avisos al día solo para quien los pide. */
+  pushWater?: boolean
+  /** Horas en que no se pregunta nada: [desde, hasta]. */
+  quiet?: [string, string]
+  /** Respuesta a la propuesta de semana suave: su lunes, y si se aceptó. */
+  easyWeek?: { monday: string; on: boolean }
   /** Calendario que la app creó en Google Calendar. */
   gcalId?: string
   /** Alimentos del plan que no come: se saltan las opciones que los llevan. */
@@ -214,6 +223,8 @@ export interface Goal {
   carbs_g: number | null
   fat_g: number | null
   water_ml: number | null
+  /** Diferencia de kcal, en carbohidratos, entre un día de entreno y uno de descanso. Lo demás de la meta es el promedio de la semana. */
+  swing?: number
 }
 
 export const SYNCED = ['foods', 'mealItems', 'waterLogs', 'goals', 'exercises', 'routines', 'sessions', 'events', 'bodyMetrics', 'profile'] as const
@@ -359,6 +370,7 @@ export const checkIns = db.table<CheckInLog, string>('profile')
 // Las claves que empiezan con «|» guardan metadatos y quedan fuera de la cola.
 export const pendingEntries = () => db.outbox.where('key').below('|')
 
+/** La meta tal como se guardó. Para mostrar la de un día, `dayGoal` en data/agenda. */
 export const goalFor = (date: string) => db.goals.where('validFrom').belowOrEqual(date).last()
 
 /** Nombre con su marca, como se lee en el diario. */

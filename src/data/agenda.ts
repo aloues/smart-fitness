@@ -1,6 +1,10 @@
 import { mealsDone } from '../domain/day'
 import { occursOn, toHHMM, toMin } from '../domain/schedule'
-import { db, type CalendarEvent, type EventOverride } from './db'
+import { estimateTdee } from '../domain/nutrition'
+import { goalOn } from '../domain/plan'
+import { weekStart } from '../domain/progress'
+import { shiftDate } from '../lib/dates'
+import { db, goalFor, type CalendarEvent, type EventOverride } from './db'
 
 export type Status = 'planificado' | 'hecho' | 'omitido'
 export interface Occurrence {
@@ -31,6 +35,39 @@ export async function occurrencesOn(date: string): Promise<Occurrence[]> {
       return { ev, date, start: o.start ?? ev.start, end: o.end ?? ev.end, status: auto ? 'hecho' : (o.status ?? 'planificado'), auto } as Occurrence
     })
     .sort((a, b) => a.start.localeCompare(b.start))
+}
+
+/** Meta de un día, con los carbohidratos repartidos según los días de entreno de su semana: los de la agenda que no se omitieron y los que se entrenó. */
+export async function dayGoal(date: string) {
+  const goal = await goalFor(date)
+  if (!goal?.swing) return goal && { ...goal, shift: 0 }
+  const monday = weekStart(date)
+  const [events, sessions, me] = await Promise.all([db.events.toArray(), db.sessions.where('status').anyOf('terminada', 'activa').toArray(), db.profile.get('me')])
+  const gym = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter(
+    (d) => sessions.some((s) => s.localDate === d) || events.some((ev) => ev.type === 'gym' && occursOn(ev, d) && ev.overrides[d]?.status !== 'omitido'),
+  )
+  const bmr = me && estimateTdee({ kg: me.weightKg, cm: me.heightCm, age: me.age, c: me.c, activity: me.activity })?.bmr
+  // shortcut: si la agenda cambia, se reparte otra vez toda la semana, también lo ya pasado (decenas de kcal); guardar la meta de cada día si llega a molestar.
+  return goalOn(goal, date, gym, bmr ?? 1200)
+}
+
+/** Entrenos de la semana de `date`: lo que se hizo y lo que la agenda tiene por hacer. Lo omitido no sale. */
+export async function trainingWeek(date: string) {
+  const monday = weekStart(date)
+  const days = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i))
+  const [sessions, list] = await Promise.all([db.sessions.where('status').equals('terminada').filter((s) => days.includes(s.localDate)).toArray(), Promise.all(days.map(occurrencesOn))])
+  const done = sessions.map((s) => ({ key: s.id, date: s.localDate, time: new Date(s.startedAt).toTimeString().slice(0, 5), allDay: false, name: s.name, done: true, sessionId: s.id as string | null, routineId: s.routineId }))
+  const planned = list.flat().flatMap((o) => (o.ev.type !== 'gym' || o.auto || o.status === 'omitido' ? [] : [{ key: `${o.ev.id}-${o.date}`, date: o.date, time: o.start, allDay: !!o.ev.allDay, name: o.ev.title, done: o.status === 'hecho', sessionId: null, routineId: o.ev.routineId }]))
+  return [...done, ...planned].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+}
+
+/** El próximo entreno de la agenda después de `date`, dentro de una semana. */
+export async function nextGym(date: string) {
+  for (let i = 1; i <= 7; i++) {
+    const hit = (await occurrencesOn(shiftDate(date, i))).find((o) => o.ev.type === 'gym' && o.status === 'planificado')
+    if (hit) return hit
+  }
+  return null
 }
 
 /** Cuántos eventos tiene cada día. */

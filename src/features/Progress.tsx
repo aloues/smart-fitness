@@ -2,14 +2,19 @@ import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
 import { Camera, Trash2 } from 'lucide-react'
-import { BodyMap, MuscleList } from '../components/BodyMap'
+import { BodyMap, MuscleList, RecoveryMap } from '../components/BodyMap'
 import { BarChart, TrendChart } from '../components/Charts'
 import { checkIns, db, type Goal } from '../data/db'
+import { occurrencesOn } from '../data/agenda'
 import { finishedSessions } from '../data/training'
-import { checkIn, type CheckIn } from '../domain/checkin'
-import { attendance, dailyAverage, movingAvg, setsByMuscle, weekly, weekStart } from '../domain/progress'
+import { checkIn, realSpend, SPEND_DAYS, type CheckIn, type Spend } from '../domain/checkin'
+import { estimateTdee } from '../domain/nutrition'
+import type { Objective } from '../domain/plan'
+import { attendance, dailyAverage, movingAvg, planVsDone, recovery, setsByMuscle, weekly, weekStart } from '../domain/progress'
+import { EVENT_TYPES } from './agenda/types'
 import { WeekMacros } from '../components/WeekMacros'
 import { toast } from '../components/Toast'
+import { useNow } from '../lib/clock'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 
@@ -19,6 +24,7 @@ const short = (date: string) => `${+date.slice(8)}/${+date.slice(5, 7)}`
 export function Progress() {
   const today = localDate()
   const last7 = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6))
+  const half = Math.floor(useNow(true, 60_000) / 1_800_000) // la recuperación avanza aunque no se registre nada
   const data = useLiveQuery(async () => {
     const [metrics, sessions, items, exercises, goal] = await Promise.all([
       db.bodyMetrics.orderBy('localDate').toArray(),
@@ -34,13 +40,14 @@ export function Progress() {
       weeks: weekly(sessions, today, 8),
       grid: attendance(sessions.map((s) => s.localDate), today, 12),
       muscles: { 7: musclesIn(7), 28: musclesIn(28) },
+      tired: recovery(sessions, (id) => byId.get(id)),
       items,
       nutrition: dailyAverage(items, last7),
       goal,
     }
-  })
+  }, [today, half])
   const [table, setTable] = useState(false)
-  const [days, setDays] = useState<7 | 28>(7)
+  const [days, setDays] = useState<7 | 28 | 'recuperacion'>(7)
 
   if (!data) return <p className="muted" data-carga>Cargando…</p>
   const weights = data.metrics.filter((m) => m.weightKg != null).map((m) => ({ date: m.localDate, value: m.weightKg! }))
@@ -163,6 +170,8 @@ export function Progress() {
         )}
       </section>
 
+      <PlanReport today={today} />
+
       <Attendance grid={data.grid} />
 
       <section className="card">
@@ -172,9 +181,40 @@ export function Progress() {
             7 días
           </button>
           <button aria-pressed={days === 28} onClick={() => setDays(28)}>
-            4 semanas
+            28 días
+          </button>
+          <button aria-pressed={days === 'recuperacion'} onClick={() => setDays('recuperacion')}>
+            Recuperación
           </button>
         </div>
+        {days === 'recuperacion' ? (
+          <>
+            <RecoveryMap list={data.tired} />
+            <div className="escala cansado small" aria-hidden>
+              {['Listo', '75 % o más', '50–74 %', '25–49 %', 'Menos'].map((t, n) => (
+                <span key={t}>
+                  <i className={`n${n}`} /> {t}
+                </span>
+              ))}
+            </div>
+            {data.tired.length === 0 ? (
+              <p>No hay músculos por recuperar en lo que registraste.</p>
+            ) : (
+              <ul className="list">
+                {data.tired.map((m) => (
+                  <li key={m.muscle} className="list-row">
+                    <span>{m.muscle}</span>
+                    <span className="num">
+                      <b>{m.pct} %</b> <span className="muted small">listo en {m.hours <= 24 ? `${m.hours} h` : `${Math.round(m.hours / 24)} ${Math.round(m.hours / 24) === 1 ? 'día' : 'días'}`}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="muted small">Estimado con tus series y las horas que pasaron. No mide tu cuerpo: si algo te duele, descansa aunque diga listo.</p>
+          </>
+        ) : (
+          <>
         <BodyMap sets={data.muscles[days]} weeks={days / 7} />
         <div className="escala small" aria-hidden>
           {['0', '1–4', '5–9', '10–19', '20+'].map((t, n) => (
@@ -183,8 +223,10 @@ export function Progress() {
             </span>
           ))}
         </div>
-        <p className="muted small">Series por semana. Las de apoyo valen la mitad en el color. Es una guía para repartir tu volumen, no mide activación ni recuperación.</p>
+        <p className="muted small">Series por semana. Las de apoyo valen la mitad en el color. Es una guía para repartir tu volumen, no mide activación.</p>
         {data.muscles[days].length === 0 ? <p className="muted">Sin series en este periodo.</p> : <MuscleList sets={data.muscles[days]} />}
+          </>
+        )}
       </section>
     </>
   )
@@ -199,7 +241,7 @@ function WeeklyReview({ today }: { today: string }) {
   const data = useLiveQuery(async () => {
     const profile = await db.profile.get('me')
     if (!profile) return null
-    const since = shiftDate(today, -14)
+    const since = shiftDate(today, -SPEND_DAYS)
     const [metrics, meals, goal, answer] = await Promise.all([
       db.bodyMetrics.where('localDate').between(since, today, true, true).toArray(),
       db.mealItems.where('localDate').between(since, today, true, true).toArray(),
@@ -212,15 +254,15 @@ function WeeklyReview({ today }: { today: string }) {
       const so = days.get(m.localDate)
       days.set(m.localDate, so === null || m.kcal == null ? null : (so ?? 0) + m.kcal)
     }
-    const result = checkIn({
+    const known = {
       today,
-      profile,
       goalKcal: goal?.kcal,
-      goalFrom: goal?.validFrom,
       weights: metrics.flatMap((m) => (m.weightKg == null ? [] : [{ date: m.localDate, kg: m.weightKg }])),
       kcalByDay: [...days].flatMap(([date, kcal]) => (kcal == null ? [] : [{ date, kcal }])),
-    })
-    return { goal, answer, result }
+    }
+    const result = checkIn({ ...known, profile, goalFrom: goal?.validFrom })
+    const formula = estimateTdee({ kg: known.weights.at(-1)?.kg ?? profile.weightKg, cm: profile.heightCm, age: profile.age, c: profile.c, activity: profile.activity })
+    return { goal, answer, result, objective: profile.objective, formula: formula?.tdee, spend: realSpend({ ...known, bmr: formula?.bmr }) }
   }, [today, id])
 
   async function decide(r: Extract<CheckIn, { kind: 'ajuste' }>, goal: Goal, accepted: boolean) {
@@ -246,6 +288,7 @@ function WeeklyReview({ today }: { today: string }) {
   if (!data) return null
   const { result, goal, answer } = data
   return (
+    <>
     <section className="card" aria-label="Revisión semanal">
       <h2>Revisión semanal</h2>
       {answer ? (
@@ -271,6 +314,94 @@ function WeeklyReview({ today }: { today: string }) {
             </>
           )}
         </>
+      )}
+    </section>
+    <SpendCard spend={data.spend} formula={data.formula} goal={goal?.kcal} objective={data.objective} />
+    </>
+  )
+}
+
+/** Cuánto gasta de verdad, según su peso y lo que anotó. Informa; quien propone cambiar la meta es la revisión semanal. */
+function SpendCard({ spend: s, formula, goal, objective }: { spend: Spend; formula?: number; goal?: number | null; objective: Objective }) {
+  const week = s.kind === 'gasto' ? Math.abs(s.perWeek) : 0
+  // Solo se avisa si la meta queda al otro lado de todo el margen: dentro de él no se sabe.
+  const against = s.kind !== 'gasto' || !goal ? null : objective === 'perder' && goal >= s.kcal + s.margin ? 'bajes' : objective === 'ganar' && goal <= s.kcal - s.margin ? 'subas' : null
+  return (
+    <section className="card" aria-label="Tu gasto real">
+      <h2>Tu gasto real</h2>
+      {s.kind === 'faltan-datos' ? (
+        <>
+          <p>{s.need}</p>
+          <p className="muted small">
+            En las últimas 4 semanas llevas {s.weighed} {s.weighed === 1 ? 'día' : 'días'} con pesaje y {s.logged} con la comida completa entre el primero y el último.
+          </p>
+        </>
+      ) : s.kind === 'no-cuadra' ? (
+        <p>Lo que anotas no cuadra con tu peso: saldría un gasto imposible. Casi siempre faltan comidas, aceite o bebidas por anotar.</p>
+      ) : (
+        <>
+          <p className="num">
+            Gastas unas <b>{r(s.kcal)} kcal</b> al día (entre {r(s.kcal - s.margin)} y {r(s.kcal + s.margin)}).
+          </p>
+          <p>
+            Comes unas {r(s.eaten)} kcal y tu peso {week < 0.1 ? 'se mantiene' : `${s.perWeek < 0 ? 'baja' : 'sube'} ${week.toLocaleString('es-PE')} kg por semana`}.
+          </p>
+          {against && (
+            <p>
+              <b>Tu meta de {r(goal!)} kcal está por {against === 'bajes' ? 'encima' : 'debajo'} de tu gasto:</b> con ella es difícil que {against}. La revisión semanal la mueve poco a poco; si quieres, <Link to="/ajustes">cámbiala tú</Link>.
+            </p>
+          )}
+          <p className="muted small">
+            Sale de tus últimas 4 semanas, no de una fórmula{formula ? ` (la del cuestionario da ${r(Math.round(formula / 50) * 50)})` : ''}. Si se te olvida anotar comidas, sale más bajo de lo real.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+
+const hm = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`)
+
+/** Lo que la agenda tenía hasta ahora frente a lo que se hizo. */
+function PlanReport({ today }: { today: string }) {
+  const [last, setLast] = useState(false)
+  const rows = useLiveQuery(async () => {
+    const monday = shiftDate(weekStart(today), last ? -7 : 0)
+    const dates = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter((d) => d <= today)
+    const now = new Date().toTimeString().slice(0, 5)
+    // De hoy solo cuenta lo que ya terminó o ya se hizo: lo de la noche todavía no se ha fallado.
+    return planVsDone((await Promise.all(dates.map(occurrencesOn))).flat().filter((o) => o.date < today || o.status !== 'planificado' || (!o.ev.allDay && o.end <= now)))
+  }, [today, last])
+  if (!rows) return null
+  return (
+    <section className="card" aria-label="Lo planeado y lo hecho">
+      <h2>Lo planeado y lo hecho</h2>
+      <div className="segmented" role="group" aria-label="Qué semana">
+        <button aria-pressed={!last} onClick={() => setLast(false)}>
+          Esta semana
+        </button>
+        <button aria-pressed={last} onClick={() => setLast(true)}>
+          La pasada
+        </button>
+      </div>
+      {rows.length === 0 ? (
+        <p className="muted">
+          Todavía no hay entrenos ni comidas de tu agenda que contar. <Link to="/agenda">Ir a la agenda</Link>
+        </p>
+      ) : (
+        <ul className="list">
+          {rows.map((o) => (
+            <li key={o.type} className="list-row">
+              <span>{EVENT_TYPES[o.type]}</span>
+              <span className="num">
+                <b>
+                  {o.done} de {o.planned}
+                </b>
+                {o.minutes > 0 && o.type !== 'comida' && <span className="muted small">, {hm(o.minutes)} en total</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   )

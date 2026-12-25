@@ -1,41 +1,49 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, ClipboardList, Pencil, Play, Plus, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, ClipboardList, Play, Plus, SlidersHorizontal } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
 import { Swipe } from '../../components/Swipe'
 import { toast } from '../../components/Toast'
-import { db, type Routine, type Session } from '../../data/db'
+import { db, prefs, type Session } from '../../data/db'
 import { occurrencesOn } from '../../data/agenda'
-import { activeSession, endSession, finishedSessions, startSession } from '../../data/training'
-import { estimateMin, leftOpen, movedKg } from '../../domain/training'
+import { activeSession, endSession, finishedSessions, setPrefs, startSession } from '../../data/training'
+import { EASY_AFTER, hardWeeks, recovery, TIRED, weekStart } from '../../domain/progress'
+import { leftOpen, movedKg } from '../../domain/training'
+import { useNow } from '../../lib/clock'
 import { localDate, longDate } from '../../lib/dates'
+import { ExerciseSteps } from './ExerciseSteps'
+import { ago, facts, lastWeights } from './facts'
 import { LogPast } from './LogPast'
+import { Week } from './Week'
 import { removeSession } from './removeSession'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })
-
-/** Días desde la última vez, en palabras. */
-const ago = (date: string) => {
-  const n = Math.round((Date.parse(localDate()) - Date.parse(date)) / 864e5)
-  return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`
-}
-
-/** Lo que tardó la última vez; si nunca se hizo, una estimación. */
-const minutes = (r: Routine, last?: Session) => (last?.endedAt ? Math.max(5, Math.round((Date.parse(last.endedAt) - Date.parse(last.startedAt)) / 3e5) * 5) : estimateMin(r.items))
 
 export function Training() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [past, setPast] = useState(false)
+  const [shown, setShown] = useState(5)
   const today = localDate()
+  const half = Math.floor(useNow(true, 60_000) / 1_800_000) // la recuperación avanza aunque no se registre nada
   const data = useLiveQuery(async () => {
-    const [active, routines, done, exercises, day] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray(), occurrencesOn(today)])
-    return { active, routines, done, day, names: new Map(exercises.map((e) => [e.id, e.name])) }
-  }, [today])
+    const [active, routines, done, exercises, day, p] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray(), occurrencesOn(today), prefs.get('prefs')])
+    const byId = new Map(exercises.map((e) => [e.id, e]))
+    return { active, routines, done, day, byId, week: p?.easyWeek, tired: recovery(done, (id) => byId.get(id)).filter((m) => m.pct < TIRED) }
+  }, [today, half])
   if (!data) return <p className="muted" data-carga>Cargando…</p>
-  const { active, done, names } = data
+  const { active, done, byId } = data
+  const names = new Map([...byId].map(([id, e]) => [id, e.name]))
+  const monday = weekStart(today)
+  const answered = data.week?.monday === monday ? data.week : undefined
+  const hard = answered ? 0 : hardWeeks(done, today)
+  const setEasy = (on: boolean) => {
+    const before = data.week
+    void setPrefs(() => ({ easyWeek: { monday, on } }))
+    toast(on ? 'Semana suave hasta el domingo' : 'Sigues con tus pesos de siempre', () => setPrefs(() => ({ easyWeek: before })))
+  }
   const last = (id: string) => done.find((s) => s.routineId === id)
   // Primero la que la agenda tiene para hoy; si no hay, la que lleva más tiempo sin hacerse.
   const planned = data.day.find((o) => o.ev.type === 'gym' && o.status === 'planificado' && data.routines.some((r) => r.id === o.ev.routineId))?.ev.routineId
@@ -43,6 +51,8 @@ export function Training() {
     (a, b) => Number(b.id === planned) - Number(a.id === planned) || (last(a.id)?.startedAt ?? '').localeCompare(last(b.id)?.startedAt ?? '') || a.updatedAt.localeCompare(b.updatedAt),
   )
   const trained = done.some((s) => s.localDate === today)
+  // Solo los músculos principales de la rutina: los de apoyo casi siempre están algo cansados.
+  const tired = next ? data.tired.filter((m) => next.items.some((i) => byId.get(i.exerciseId)?.muscle === m.muscle)) : []
   const closePast = () => (setPast(false), params.has('anotar') && setParams({}, { replace: true }))
 
   const start = async (routineId: string | null) => {
@@ -56,11 +66,6 @@ export function Training() {
     if (some) navigate(`/entrenar/resumen/${s.id}`)
     else toast('Entreno vacío descartado', () => db.transaction('rw', db.sessions, async () => void ((await activeSession()) || (await db.sessions.update(s.id, { status: 'activa', endedAt: null })))))
   }
-  const facts = (r: Routine) => {
-    const l = last(r.id)
-    return `${r.items.length === 1 ? '1 ejercicio' : `${r.items.length} ejercicios`}, unos ${minutes(r, l)} min. ${l ? `Última vez, ${ago(l.localDate)}` : 'Aún sin hacer'}`
-  }
-
   return (
     <>
       <header className="page-head">
@@ -93,22 +98,49 @@ export function Training() {
           <div>
             <p className="muted">{next.id === planned ? 'Hoy te toca' : trained ? 'Hoy ya entrenaste. La próxima' : 'Te toca'}</p>
             <h2 className="ancho">{next.name}</h2>
-            <p className="muted small">{facts(next)}</p>
+            <p className="muted small">{facts(next, last(next.id))}</p>
           </div>
-          <Link className="icon-btn" to={`/entrenar/rutina/${next.id}`} aria-label={`Editar ${next.name}`}>
-            <Pencil size={18} aria-hidden />
+          <Link className="btn" to={`/entrenar/rutina/${next.id}`} aria-label={`Ver ${next.name}`}>
+            Ver
           </Link>
-          <div className="tira" aria-hidden>
-            {next.items.slice(0, next.items.length > 5 ? 4 : 5).map((i, n) => (
-              <ExerciseThumb key={n} id={i.exerciseId} size={52} />
-            ))}
-            {next.items.length > 5 && <b>+{next.items.length - 4}</b>}
-          </div>
-          <p className="small dos">{next.items.map((i) => names.get(i.exerciseId)).filter(Boolean).join(', ')}</p>
+          {tired.length > 0 && (
+            <p className="small">
+              <b>Aún en recuperación:</b> {tired.map((m) => `${m.muscle.toLowerCase()} ${m.pct} %`).join(', ')}. Es una estimación: si te sientes bien, entrena. <Link to="/progreso">Ver detalle</Link>
+            </p>
+          )}
           <button className="btn primary block" onClick={() => void start(next.id)} aria-label={`Iniciar ${next.name}`}>
             <Play size={20} fill="currentColor" aria-hidden /> Empezar
           </button>
+          <ExerciseSteps items={next.items} names={names} last={lastWeights(done)} />
         </section>
+      )}
+
+      <Week today={today} busy={!!active} />
+
+      {answered?.on ? (
+        <p className="notice">
+          <b>Semana suave hasta el domingo.</b> Cada entreno sale con la mitad de series y cerca de 10 % menos de peso.{' '}
+          <button className="link" onClick={() => setEasy(false)}>
+            Quitarla
+          </button>
+        </p>
+      ) : (
+        hard >= EASY_AFTER && (
+          <section className="card" aria-label="Semana suave">
+            <h2>Te vendría bien una semana suave</h2>
+            <p>
+              Llevas {hard === 12 ? '12 o más' : hard} semanas fuertes seguidas. Bajar una semana ayuda a recuperarte y a seguir subiendo. Tus rutinas no cambian: solo hasta el domingo salen con la mitad de series y cerca de 10 % menos de peso.
+            </p>
+            <div className="actions">
+              <button className="btn ghost" onClick={() => setEasy(false)}>
+                Ahora no
+              </button>
+              <button className="btn" onClick={() => setEasy(true)}>
+                Hacer semana suave
+              </button>
+            </div>
+          </section>
+        )
       )}
 
       {(active ? data.routines : others).length > 0 && (
@@ -117,9 +149,15 @@ export function Training() {
           <ul className="list">
             {(active ? data.routines : others).map((r) => (
               <li key={r.id} className="fila-rutina">
-                <Link to={`/entrenar/rutina/${r.id}`} aria-label={`Editar ${r.name}`}>
+                <Link to={`/entrenar/rutina/${r.id}`} aria-label={`Ver ${r.name}`}>
                   <b>{r.name}</b>
-                  <span className="muted small">{facts(r)}</span>
+                  <span className="muted small">{facts(r, last(r.id))}</span>
+                  <span className="tira">
+                    {r.items.slice(0, 5).map((i, n) => (
+                      <ExerciseThumb key={n} id={i.exerciseId} size={48} />
+                    ))}
+                    {r.items.length > 5 && <b className="small">+{r.items.length - 5}</b>}
+                  </span>
                 </Link>
                 {!active && (
                   <button className="icon-btn lleno" onClick={() => void start(r.id)} aria-label={`Iniciar ${r.name}`}>
@@ -164,7 +202,7 @@ export function Training() {
           <p className="muted">Todavía no terminas ninguna sesión.</p>
         ) : (
           <ul className="list">
-            {done.slice(0, 10).map((s) => {
+            {done.slice(0, shown).map((s) => {
               const sets = s.items.flatMap((i) => i.workSets)
               const n = sets.filter((w) => w.completedAt && w.type !== 'calentamiento').length
               const min = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) || null : null
@@ -186,6 +224,11 @@ export function Training() {
               )
             })}
           </ul>
+        )}
+        {done.length > shown && (
+          <button className="btn" onClick={() => setShown(shown + 20)}>
+            Ver más
+          </button>
         )}
         <Link className="btn" to="/entrenar/importar">
           Traer de Hevy o Strong

@@ -64,6 +64,7 @@ export function Today() {
       <section aria-label="Resumen del día" className="resumen">
         <DayPlate totals={totals} goal={goal} count={day.items.length} />
         <Missing totals={totals} />
+        <Shift goal={goal} />
         <div className="agua">
           <div>
             <p>
@@ -96,6 +97,11 @@ export function Today() {
             <span>{wait > 90 ? `A las ${next.time}` : wait > 0 ? `${next.time}, en ${wait} min` : `${next.time}, es ahora`}</span>
             <b>{next.occ.ev.title}</b>
             <span>hasta las {next.end}</span>
+            {next.occ.ev.routineId && (
+              <Link className="link" to={`/entrenar/rutina/${next.occ.ev.routineId}`}>
+                Ver ejercicios
+              </Link>
+            )}
           </div>
           {next.occ.ev.type === 'gym' ? (
             <button className="btn primary" onClick={() => void start(next.occ.ev)}>
@@ -123,6 +129,14 @@ const Glasses = ({ ml, goal }: { ml: number; goal: number }) => (
     ))}
   </div>
 )
+
+/** Por qué la meta de hoy no es la de siempre. */
+export const Shift = ({ goal }: { goal?: { shift: number } }) =>
+  goal?.shift ? (
+    <p className="muted small" style={{ marginTop: 8 }}>
+      {goal.shift > 0 ? `Día de entreno: ${goal.shift} kcal más, en carbohidratos.` : `Día de descanso: ${-goal.shift} kcal menos, en carbohidratos.`}
+    </p>
+  ) : null
 
 /** Lo desconocido se dice: un registro sin dato no cuenta como cero. */
 export function Missing({ totals }: { totals: Totals }) {

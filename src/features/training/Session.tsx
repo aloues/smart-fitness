@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Link2, Link2Off, Pause, Play, Plus, Repeat2, StickyNote, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Eye, Flame, Link2, Link2Off, List, Pause, Play, Plus, Repeat2, StickyNote, Trash2, X } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { db, prefs, type Exercise, type Session, type SessionItem } from '../../data/db'
 import { Sheet } from '../../components/Sheet'
 import { Swipe } from '../../components/Swipe'
 import { toast } from '../../components/Toast'
-import { activeSession, defaultItem, endRest, endSession, finishSet, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
-import { lastActivity, leftOpen, platesPerSide, restRemaining, suggestNext, toggleGroup, type SetType, type WorkSet } from '../../domain/training'
+import { activeSession, BAR_KG, defaultItem, easeFor, endRest, endSession, finishSet, lastSetsFor, patchItems, REST_PRESETS, sessionItem, setPrefs, shiftRest, toggleRest } from '../../data/training'
+import { isWarm, lastActivity, leftOpen, platesPerSide, restRemaining, setName, suggestNext, toggleGroup, warmups, type SetType, type WorkSet } from '../../domain/training'
 import { useAwake } from '../../lib/awake'
 import { readyBell, useRestBell } from '../../lib/bell'
 import { clock, useNow } from '../../lib/clock'
@@ -16,6 +16,7 @@ import { localDate, longDate } from '../../lib/dates'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
+import { HowToSheet } from './HowTo'
 import { NoteField, useNote } from './NoteField'
 
 const TYPES: SetType[] = ['calentamiento', 'efectiva', 'dropset', 'fallo', 'backoff']
@@ -25,6 +26,7 @@ const SHORT: Partial<Record<SetType, string>> = { calentamiento: 'C', dropset: '
 const fmtSet = (w: WorkSet) => `${w.weightKg ?? '—'} kg × ${w.reps ?? '—'}`
 /** El orden guardado pudo cambiar en otra pestaña: se busca el ejercicio, no su posición. -1 si ya no está. */
 const indexOf = (items: SessionItem[], cur: number, id: string) => (items[cur]?.exerciseId === id ? cur : items.findIndex((x) => x.exerciseId === id))
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
 const pending = (i: SessionItem) => i.workSets.some((w) => !w.completedAt)
 
 export function SessionScreen() {
@@ -33,7 +35,14 @@ export function SessionScreen() {
   const [picking, setPicking] = useState<'nuevo' | 'cambio' | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
   const [closing, setClosing] = useState(false)
+  const [listing, setListing] = useState(false)
+  const strip = useRef<HTMLElement>(null)
   useAwake()
+  // El ejercicio actual siempre a la vista en la tira, aunque la rutina sea larga.
+  useEffect(() => {
+    const on = strip.current?.querySelector<HTMLElement>('[aria-current]')
+    if (on) strip.current!.scrollLeft = on.offsetLeft - (strip.current!.clientWidth - on.clientWidth) / 2
+  })
 
   if (s === undefined) return <p className="muted" data-carga>Cargando…</p>
   if (s === null)
@@ -51,13 +60,18 @@ export function SessionScreen() {
   if (picking)
     return (
       <ExercisePicker
+        like={picking === 'cambio' ? s.items[cur]?.exerciseId : undefined}
         onCancel={() => setPicking(null)}
         onPick={async (e: Exercise) => {
+          const make = async (plan: Parameters<typeof sessionItem>[1]) => {
+            const x = await sessionItem(e, plan)
+            return s.easy ? easeFor(x, e, await prefs.get('prefs')) : x
+          }
           if (picking === 'cambio' && item) {
-            const next = await sessionItem(e, item)
+            const next = await make(s.easy ? { ...item, sets: item.sets * 2 } : item) // las suyas ya estaban a la mitad
             await patchItems(s.id, (items) => items.map((x, j) => (j === indexOf(items, cur, item.exerciseId) ? next : x)))
           } else {
-            const next = await sessionItem(e, await defaultItem())
+            const next = await make(await defaultItem())
             await patchItems(s.id, (items) => [...items, next])
             setChosen(s.items.length)
           }
@@ -106,13 +120,19 @@ export function SessionScreen() {
       )}
 
       {s.items.length > 1 && (
-        <nav className="prog" aria-label="Ejercicios de la sesión">
-          {s.items.map((i, n) => (
-            <button key={`${i.exerciseId}-${n}`} aria-label={i.name} aria-current={n === cur ? 'true' : undefined} onClick={() => setChosen(n)}>
-              <i style={{ '--v': i.workSets.length ? i.workSets.filter((w) => w.completedAt).length / i.workSets.length : 0 } as CSSProperties} />
-            </button>
-          ))}
-        </nav>
+        <div className="recorrido">
+          <nav ref={strip} className="prog" aria-label="Ejercicios de la sesión">
+            {s.items.map((i, n) => (
+              <button key={`${i.exerciseId}-${n}`} aria-label={i.name} aria-current={n === cur ? 'true' : undefined} onClick={() => setChosen(n)}>
+                <ExerciseThumb id={i.exerciseId} size={46} />
+                <i className="av" style={{ '--v': i.workSets.length ? i.workSets.filter((w) => w.completedAt).length / i.workSets.length : 0 } as CSSProperties} />
+              </button>
+            ))}
+          </nav>
+          <button className="icon-btn lleno" aria-label="Ver todos los ejercicios" aria-haspopup="dialog" onClick={() => setListing(true)}>
+            <List size={20} aria-hidden />
+          </button>
+        </div>
       )}
 
       {item ? (
@@ -127,6 +147,30 @@ export function SessionScreen() {
             Descartar sesión
           </button>
         </>
+      )}
+
+      {listing && (
+        <Sheet title={s.name} onClose={() => setListing(false)}>
+          {(close) => (
+            <ol className="ejs pasos">
+              {s.items.map((i, n) => {
+                const n1 = i.workSets.filter((w) => w.completedAt).length
+                return (
+                  <li key={`${i.exerciseId}-${n}`}>
+                    <button className="ej" aria-current={n === cur ? 'true' : undefined} onClick={() => (setChosen(n), close())} aria-label={`Ir a ${i.name}, ${n1} de ${i.workSets.length} series`}>
+                      <b className="num">{n + 1}</b>
+                      <ExerciseThumb id={i.exerciseId} size={66} both />
+                      <span>
+                        <b>{i.name}</b>
+                        <span className="muted small">{n1 && n1 === i.workSets.length ? 'Hecho' : `${n1} de ${i.workSets.length} series`}{n === cur && ', estás aquí'}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </Sheet>
       )}
 
       {closing && (
@@ -173,19 +217,24 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const prev = useLiveQuery(() => lastSetsFor(item.exerciseId).then((x) => x ?? []), [item.exerciseId])
   const isBar = useLiveQuery(() => db.exercises.get(item.exerciseId).then((e) => e?.equipment === 'Barra'), [item.exerciseId])
   const pref = useLiveQuery(() => prefs.get('prefs'), [])
-  const bar = pref?.barKg?.[item.exerciseId] ?? 20
+  const bar = pref?.barKg?.[item.exerciseId] ?? BAR_KG
   const note = useNote(item.exerciseId)
   const setBar = (kg: number) => setPrefs((p) => ({ barKg: { ...p.barKg, [item.exerciseId]: kg } }))
+  const [how, setHow] = useState(false)
   const [rirFor, setRirFor] = useState<number | null>(null)
   const menu = useRef<HTMLDialogElement>(null)
   const check = useRef<HTMLButtonElement>(null)
 
-  const prevWork = prev?.filter((w) => w.type !== 'calentamiento') ?? []
-  const tip = prevWork.length ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg, assist: item.assist }) : null
+  const prevWork = prev?.filter((w) => !isWarm(w)) ?? []
+  // En una semana suave no se propone subir.
+  const tip = prevWork.length && !s.easy ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg, assist: item.assist }) : null
   const target = item.workSets.findIndex((w) => !w.completedAt)
   const set = item.workSets[target] as WorkSet | undefined
   const kg = (set ?? item.workSets.at(-1))?.weightKg
   const plates = isBar && kg != null ? platesPerSide(kg, bar) : null
+  // Solo antes de empezar el ejercicio, y con un peso al que llegar.
+  const workKg = item.workSets.find((w) => !isWarm(w))?.weightKg
+  const warm = workKg && isBar !== undefined && !item.assist && !item.workSets.some((w) => isWarm(w) || w.completedAt) ? warmups(workKg, item.incrementKg, isBar ? bar : undefined) : []
 
   // El siguiente con series por hacer; si no queda ninguno más adelante, el primero que se saltó.
   const ahead = s.items.findIndex((i, n) => n > cur && pending(i))
@@ -207,7 +256,17 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   async function removeSet(i: number) {
     const gone = item.workSets[i]
     await patch((it) => ({ ...it, workSets: it.workSets.filter((_, j) => j !== i) }))
-    toast(`Serie ${i + 1} borrada`, () => patch((it) => ({ ...it, workSets: it.workSets.toSpliced(i, 0, gone) })))
+    toast(isWarm(gone) ? 'Calentamiento borrado' : `${cap(setName(item.workSets, i))} borrada`, () => patch((it) => ({ ...it, workSets: it.workSets.toSpliced(i, 0, gone) })))
+  }
+
+  // «Anterior» compara calentamiento con calentamiento y serie con serie.
+  const prevOf = (i: number) => {
+    const kind = isWarm(item.workSets[i])
+    return prev?.filter((w) => isWarm(w) === kind)[item.workSets.slice(0, i).filter((w) => isWarm(w) === kind).length]
+  }
+  async function addWarm() {
+    await patch((it) => (it.workSets.some((w) => isWarm(w)) ? it : { ...it, workSets: [...warm, ...it.workSets] }))
+    toast('Calentamiento añadido', () => patch((it) => ({ ...it, workSets: it.workSets.filter((w) => !isWarm(w) || w.completedAt) })))
   }
 
   // La serie recién hecha es la que se recuerda, aunque ya se haya pasado al siguiente ejercicio.
@@ -215,10 +274,10 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const asked = rirFor != null && item.workSets[rirFor] ? { it: item, n: cur, w: item.workSets[rirFor], i: rirFor } : s.endedAt ? null : latest
   const setRir = (rir: number | null) =>
     patchItems(s.id, (items) => items.map((x, j) => (j === indexOf(items, asked!.n, asked!.it.exerciseId) ? { ...x, workSets: x.workSets.map((w, k) => (k === asked!.i ? { ...w, rir } : w)) } : x)))
-  const rir = asked?.w.completedAt && asked.w.type !== 'calentamiento' && (
-    <div className="rir" role="group" aria-label={`Repeticiones en reserva de la serie ${asked.i + 1}`}>
+  const rir = asked?.w.completedAt && !isWarm(asked.w) && (
+    <div className="rir" role="group" aria-label={`Repeticiones en reserva de la ${setName(asked.it.workSets, asked.i)}`}>
       <span>
-        Serie {asked.i + 1}
+        {cap(setName(asked.it.workSets, asked.i))}
         {asked.n !== cur && ` de ${asked.it.name}`}: ¿cuántas más podías?
       </span>
       {[0, 1, 2, 3, 4].map((v) => (
@@ -237,19 +296,25 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
     <>
       <section className="ejer" aria-label={item.name}>
         <div className="ejer-cab">
-          <Link to={`/entrenar/ejercicio/${item.exerciseId}`} aria-label={`Ver ficha de ${item.name}`}>
-            <ExerciseThumb id={item.exerciseId} size={84} />
-            <h2 className="ancho">{item.name}</h2>
-          </Link>
+          <h2 className="ancho">{item.name}</h2>
           <button className="icon-btn lleno" aria-label={`Opciones de ${item.name}`} aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <EllipsisVertical size={20} aria-hidden />
           </button>
         </div>
-        <p className="muted small">
-          {item.sets} series de {item.repMin} a {item.repMax}
-          {item.perSide && ' por lado'}
-          {item.targetRir != null && `, y para cuando aún podrías ${item.targetRir} más`}. {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
-        </p>
+        <div className="ver">
+          <button onClick={() => setHow(true)} aria-label={`Ver cómo se hace ${item.name}`} aria-haspopup="dialog">
+            <ExerciseThumb id={item.exerciseId} size={84} both />
+            <Eye size={18} aria-hidden />
+          </button>
+          <p className="small">
+            <b>
+              {item.sets} series de {item.repMin} a {item.repMax}
+            </b>
+            {item.perSide && ' por lado'}.{item.targetRir != null && ` Para cuando aún podrías ${item.targetRir} más.`}
+            {prev && !prevWork.length && ' Es tu primera vez.'}
+          </p>
+        </div>
+        {how && <HowToSheet id={item.exerciseId} name={item.name} onClose={() => setHow(false)} />}
         {note && (
           <p className="nota">
             <StickyNote size={18} aria-hidden /> {note}
@@ -260,6 +325,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
             <b>Superserie con {partners.join(' y ')}.</b> Alterna sin descansar; el descanso va al cerrar la ronda.
           </p>
         )}
+        {s.easy && cur === 0 && <p className="tip small"><b>Semana suave.</b> La mitad de series y cerca de 10 % menos de peso. La próxima vuelves a tus pesos de siempre.</p>}
         {item.assist && <p className="tip small">El peso es la ayuda de la máquina: cuanto menos, más difícil.</p>}
         {plates && <Bar {...plates} kg={kg!} bar={bar} />}
         <div className="tab">
@@ -274,9 +340,9 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
             <Swipe key={i} onDelete={() => removeSet(i)}>
             <SetRow
               onRemove={() => void removeSet(i)}
-              n={i + 1}
+              name={setName(item.workSets, i)}
               set={w}
-              prev={prev?.[i]}
+              prev={prevOf(i)}
               active={i === target}
               check={i === target ? check : undefined}
               onSave={(p) => void patchSet(i, p)}
@@ -286,16 +352,21 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
             </Swipe>
           ))}
         </div>
+        {warm.length > 0 && (
+          <button className="btn ghost" onClick={() => void addWarm()}>
+            <Flame size={18} aria-hidden /> Añadir calentamiento: {warm.map((w) => w.weightKg).join(', ')} kg
+          </button>
+        )}
         <button className="btn ghost" onClick={() => void patch((it) => ({ ...it, workSets: [...it.workSets, { type: 'efectiva', weightKg: it.workSets.at(-1)?.weightKg ?? null, reps: it.workSets.at(-1)?.reps ?? null, rir: null, completedAt: null }] }))}>
           <Plus size={18} aria-hidden /> Añadir serie
         </button>
         {tip && (
           <p className="tip small">
             <b>Sugerencia: {tip.weightKg} kg.</b> {tip.reason}
-            {item.workSets.some((w) => !w.completedAt && w.weightKg !== tip.weightKg) && (
+            {item.workSets.some((w) => !w.completedAt && !isWarm(w) && w.weightKg !== tip.weightKg) && (
               <>
                 {' '}
-                <button className="link" onClick={() => void patch((it) => ({ ...it, workSets: it.workSets.map((w) => (w.completedAt || w.type === 'calentamiento' ? w : { ...w, weightKg: tip.weightKg })) }))}>
+                <button className="link" onClick={() => void patch((it) => ({ ...it, workSets: it.workSets.map((w) => (w.completedAt || isWarm(w) ? w : { ...w, weightKg: tip.weightKg })) }))}>
                   Usar {tip.weightKg} kg
                 </button>
               </>
@@ -322,7 +393,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
                 // Pulsa el botón de la fila: usa lo que se está escribiendo y su misma validación. Si falta un dato, lleva a él.
                 onClick={() => (check.current?.disabled ? check.current.parentElement!.querySelector<HTMLInputElement>('[aria-invalid="true"], [inputmode="numeric"]')!.focus() : check.current?.click())}
               >
-                {set.reps ? `Serie ${target + 1} hecha: ${fmtSet(set)}` : 'Pon cuántas repeticiones hiciste'}
+                {set.reps ? `${cap(setName(item.workSets, target))} ${isWarm(set) ? 'hecho' : 'hecha'}: ${fmtSet(set)}` : 'Pon cuántas repeticiones hiciste'}
               </button>
             </>
           ) : nextItem >= 0 ? (
@@ -389,7 +460,7 @@ const Option = ({ Icon, text, danger, disabled, onClick }: { Icon: typeof X; tex
   </li>
 )
 
-const DISC: Record<number, [color: string, h: number, w: number]> = { 25: ['#d42a20', 102, 29], 20: ['#1f5fe0', 102, 27], 15: ['#8a6500', 102, 24], 10: ['#14804a', 102, 22], 5: ['#565d68', 70, 20], 2.5: ['#b42318', 56, 20], 1.25: ['#3d434c', 48, 22] }
+const DISC: Record<number, [color: string, h: number, w: number]> = { 25: ['#d42a20', 74, 29], 20: ['#1f5fe0', 74, 27], 15: ['#8a6500', 74, 24], 10: ['#14804a', 74, 22], 5: ['#565d68', 54, 20], 2.5: ['#b42318', 46, 20], 1.25: ['#3d434c', 40, 22] }
 
 /** La barra cargada tal como se ve desde un lado, para no hacer cuentas. */
 function Bar({ perSide, remainder, kg, bar }: { perSide: number[]; remainder: number; kg: number; bar: number }) {
@@ -465,9 +536,9 @@ function RestPanel({ session, total, then, sound, children }: { session: Session
 
 const str = (n: number | null) => (n == null ? '' : String(n))
 
-type RowProps = { onRemove: () => void; check?: React.Ref<HTMLButtonElement>; n: number; set: WorkSet; prev?: WorkSet; active: boolean; onSave: (p: Partial<WorkSet>) => void; onDone: (p: Partial<WorkSet>) => void; onRir: () => void }
+type RowProps = { onRemove: () => void; check?: React.Ref<HTMLButtonElement>; name: string; set: WorkSet; prev?: WorkSet; active: boolean; onSave: (p: Partial<WorkSet>) => void; onDone: (p: Partial<WorkSet>) => void; onRir: () => void }
 
-function SetRow({ onRemove, check, n, set, prev, active, onSave, onDone, onRir }: RowProps) {
+function SetRow({ onRemove, check, name, set, prev, active, onSave, onDone, onRir }: RowProps) {
   const [kg, setKg] = useState(str(set.weightKg))
   const [reps, setReps] = useState(str(set.reps))
   // Los botones − y + cambian el valor guardado: el campo lo sigue solo si ese dato cambió fuera de aquí.
@@ -483,13 +554,13 @@ function SetRow({ onRemove, check, n, set, prev, active, onSave, onDone, onRir }
   const bad = badKg || badReps
   const done = !!set.completedAt
   const prevText = prev?.weightKg != null && prev.reps != null ? `${prev.weightKg} × ${prev.reps}` : '–'
-  const label = `serie ${n}`
+  const label = name
   const commit = () => !bad && (p.weightKg !== set.weightKg || p.reps !== set.reps) && onSave(p)
 
   return (
     <div className={`set-row${done ? ' done' : active ? ' act' : ''}`}>
       <span className={`set-badge t-${set.type}`}>
-        <span aria-hidden>{SHORT[set.type] ?? n}</span>
+        <span aria-hidden>{SHORT[set.type] ?? name.split(' ')[1]}</span>
         <select value={set.type} onChange={(e) => (e.target.value === 'borrar' ? onRemove() : onSave({ type: e.target.value as SetType }))} aria-label={`Tipo de ${label}`}>
           {TYPES.map((t) => (
             <option key={t} value={t}>
@@ -499,7 +570,7 @@ function SetRow({ onRemove, check, n, set, prev, active, onSave, onDone, onRir }
           <option value="borrar">Borrar esta serie</option>
         </select>
       </span>
-      {done && set.type !== 'calentamiento' ? (
+      {done && !isWarm(set) ? (
         <button className="link plain prev" style={{ textAlign: 'center' }} onClick={onRir} aria-label={`Cambiar reserva de ${label}: ${set.rir ?? 'sin dato'}`}>
           {set.rir == null ? prevText : `+${set.rir === 4 ? '4 o más' : set.rir}`}
         </button>

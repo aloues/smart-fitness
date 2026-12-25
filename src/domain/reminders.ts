@@ -2,7 +2,7 @@
 import type { Occurrence } from '../data/agenda'
 import type { MealType, Session } from '../data/db'
 import { lastActivity } from './training'
-import { toMin } from './schedule'
+import { toHHMM, toMin, weekday } from './schedule'
 
 export interface Reminder {
   at: number // ms
@@ -14,6 +14,8 @@ export interface ReminderDay {
   date: string
   occurrences: Occurrence[]
   eaten: MealType[]
+  water?: number // ml
+  weighed?: boolean
 }
 
 /** Hora a la que se pregunta por una comida que no está anotada. */
@@ -22,15 +24,23 @@ const ASK: [MealType, string, string][] = [
   ['almuerzo', '15:00', '¿Anotaste el almuerzo?'],
   ['cena', '21:30', '¿Anotaste la cena?'],
 ]
+/** Hora y parte de la meta de agua que ya debería ir. */
+const DRINK: [string, number][] = [['11:00', 0.25], ['15:00', 0.5], ['18:30', 0.75]]
+const WEIGH = '07:00'
 const OPEN_MS = 45 * 60_000
 /** Lugares 1 a 98 de la tabla push_jobs. */
 export const MAX_REMINDERS = 98
 
+/** ¿Cae en las horas de silencio? Pueden cruzar la medianoche. */
+export const isQuiet = (hhmm: string, [from, to]: [string, string]) => (from <= to ? hhmm >= from && hhmm < to : hhmm >= from || hhmm < to)
+
 /** `lead`: minutos antes de cada evento; 0 = sin avisos de agenda. Solo devuelve lo que aún no pasa, por hora. */
-export function planReminders(o: { now: number; days: ReminderDay[]; lead: number; meals: boolean; active?: Session }): Reminder[] {
+export function planReminders(o: { now: number; days: ReminderDay[]; lead: number; meals: boolean; waterGoal?: number; weigh?: boolean; quiet?: [string, string]; active?: Session }): Reminder[] {
   const out: Reminder[] = []
   const when = (date: string, hhmm: string) => new Date(`${date}T${hhmm}`).getTime()
-  o.days.forEach(({ date, occurrences, eaten }, i) => {
+  // El silencio no calla lo que la persona puso a una hora: su agenda.
+  const ask = (date: string, hhmm: string, r: Omit<Reminder, 'at'>) => (o.quiet && isQuiet(hhmm, o.quiet)) || out.push({ at: when(date, hhmm), ...r })
+  o.days.forEach(({ date, occurrences, eaten, water = 0, weighed }, i) => {
     if (o.lead)
       for (const { ev, start, status } of occurrences) {
         if (ev.allDay || status !== 'planificado') continue
@@ -39,9 +49,13 @@ export function planReminders(o: { now: number; days: ReminderDay[]; lead: numbe
         out.push({ at: when(date, start) - mins * 60_000, title: ev.title.slice(0, 120) || 'Evento', body: mins ? `Empieza a las ${start}, en ${mins} min` : `Empieza a las ${start}`, url })
       }
     // Solo hoy y mañana: a quien dejó de abrir la app no se le insiste.
-    if (o.meals && i < 2) for (const [meal, time, title] of ASK) if (!eaten.includes(meal)) out.push({ at: when(date, time), title, body: 'Tócame para anotarla en un momento.', url: `#/nutricion/agregar?comida=${meal}&fecha=${date}` })
+    if (o.meals && i < 2) for (const [meal, time, title] of ASK) if (!eaten.includes(meal)) ask(date, time, { title, body: 'Tócame para anotarla en un momento.', url: `#/nutricion/agregar?comida=${meal}&fecha=${date}` })
+    if (o.waterGoal && i < 2) for (const [time, part] of DRINK) if (water < o.waterGoal * part) ask(date, time, { title: '¿Un vaso de agua?', body: 'Vas por debajo de tu meta de hoy. Tócame para anotarlo.', url: '#/' })
+    // Lunes y jueves: dos pesajes por semana es lo que necesita la revisión semanal.
+    if (o.weigh && !weighed && [0, 3].includes(weekday(date))) ask(date, WEIGH, { title: 'Hoy toca pesarte', body: 'En ayunas y después de ir al baño. Tócame para anotarlo.', url: '#/progreso' })
   })
-  if (o.active && !o.active.endedAt) out.push({ at: Date.parse(lastActivity(o.active)) + OPEN_MS, title: '¿Terminaste de entrenar?', body: 'Tu entreno sigue abierto. Ciérralo para guardar bien el tiempo.', url: '#/entrenar/sesion' })
+  const open = o.active && !o.active.endedAt ? new Date(Date.parse(lastActivity(o.active)) + OPEN_MS) : null
+  if (open && !(o.quiet && isQuiet(toHHMM(open.getHours() * 60 + open.getMinutes()), o.quiet))) out.push({ at: open.getTime(), title: '¿Terminaste de entrenar?', body: 'Tu entreno sigue abierto. Ciérralo para guardar bien el tiempo.', url: '#/entrenar/sesion' })
   return out
     .filter((r) => r.at > o.now)
     .sort((a, b) => a.at - b.at || a.title.localeCompare(b.title))

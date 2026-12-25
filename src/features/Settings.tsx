@@ -24,10 +24,11 @@ type Key = (typeof FIELDS)[number][0]
 export function Settings() {
   const today = localDate()
   const [vals, setVals] = useState<Record<string, string>>({})
+  const [swing, setSwing] = useState(0)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
-    goalFor(today).then((g) => g && setVals(Object.fromEntries(FIELDS.map(([k]) => [k, g[k]?.toString() ?? '']))))
+    goalFor(today).then((g) => g && (setVals(Object.fromEntries(FIELDS.map(([k]) => [k, g[k]?.toString() ?? '']))), setSwing(g.swing ?? 0)))
   }, [today])
 
   const nums = Object.fromEntries(FIELDS.map(([k]) => [k, parseNum(vals[k] ?? '')])) as Record<Key, number | null>
@@ -36,7 +37,7 @@ export function Settings() {
   async function save(e: FormEvent) {
     e.preventDefault()
     if (invalid) return
-    const goal: Goal = { validFrom: today, ...nums }
+    const goal: Goal = { validFrom: today, ...nums, ...(swing && { swing }) }
     await db.goals.put(goal) // desde hoy; los días anteriores conservan su meta
     setSaved(true)
   }
@@ -98,6 +99,19 @@ export function Settings() {
             </label>
           ))}
         </div>
+        <label className="field">
+          Carbohidratos según el día
+          <select value={swing} onChange={(e) => (setSwing(Number(e.target.value)), setSaved(false))}>
+            <option value={0}>Igual todos los días</option>
+            <option value={200}>Algo más si entreno: 200 kcal</option>
+            <option value={400}>Más si entreno: 400 kcal</option>
+          </select>
+        </label>
+        {swing > 0 && (
+          <p className="muted small">
+            {nums.kcal && nums.carbs_g ? `Entre un día de entreno y uno de descanso habrá hasta ${swing} kcal de diferencia, y el promedio de la semana sigue siendo tu meta. Los días de entreno salen de tu agenda y de lo que registras: si cambian, se reparte otra vez toda esa semana.` : 'Para esto hacen falta metas de energía y de carbohidratos.'}
+          </p>
+        )}
         {invalid && <p className="error">Revisa los números: deben ser 0 o mayores.</p>}
         <div className="actions">
           <button className="btn primary" disabled={invalid}>

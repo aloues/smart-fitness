@@ -5,7 +5,7 @@ import { parseNum } from '../../lib/parseNum'
 import { ExerciseFinder } from './ExerciseFinder'
 
 /** Buscar en la biblioteca o crear un ejercicio propio. */
-export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => void; onCancel: () => void }) {
+export function ExercisePicker({ onPick, onCancel, like }: { onPick: (e: Exercise) => void; onCancel: () => void; like?: string }) {
   const [creating, setCreating] = useState<string | null>(null)
   return (
     <>
@@ -13,12 +13,12 @@ export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => 
       {/* Sigue montado: al cancelar se vuelve a la misma búsqueda. */}
       <div style={{ display: creating == null ? 'contents' : 'none' }}>
         <header className="page-head">
-          <h1>Elige un ejercicio</h1>
+          <h1>{like ? 'Cambiar por' : 'Elige un ejercicio'}</h1>
           <button className="btn" onClick={onCancel}>
             Volver
           </button>
         </header>
-        <ExerciseFinder onPick={onPick} onCreate={setCreating} />
+        <ExerciseFinder onPick={onPick} onCreate={setCreating} like={like} />
       </div>
     </>
   )

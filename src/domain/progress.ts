@@ -1,6 +1,6 @@
 // Agregados para Progreso. Funciones puras sobre fechas locales YYYY-MM-DD.
 import { totalTonnage, type WorkSet } from './training'
-import { weekday } from './schedule'
+import { toMin, weekday } from './schedule'
 
 const dayNum = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86_400_000
 
@@ -78,4 +78,67 @@ export function attendance(sessionDates: string[], today: string, weeks = 12) {
       return { date, count: date > today ? null : (counts.get(date) ?? 0) }
     }),
   )
+}
+
+const HOUR = 3_600_000
+type Trained = Pick<SessionLike, 'items'> & { startedAt: string; endedAt: string | null }
+export type Recovery = { muscle: string; pct: number; hours: number }
+/**
+ * Cuánto se ha recuperado cada músculo, de 0 a 100. Regla orientativa, no una medida del cuerpo: 6 series o más lo dejan en 0 y vuelve
+ * en línea recta en 36 h más 4 h por serie, 96 h como mucho (3 series, 2 días). Las de apoyo valen la mitad. Solo salen los que aún no llegan a 100.
+ */
+export function recovery(sessions: Trained[], exerciseOf: Parameters<typeof setsByMuscle>[1], now = Date.now()): Recovery[] {
+  const out = new Map<string, { tired: number; hours: number }>()
+  for (const s of sessions) {
+    const ago = (now - Date.parse(s.endedAt ?? s.startedAt)) / HOUR
+    if (ago < 0 || ago >= 96) continue
+    for (const { muscle, direct, support } of setsByMuscle([s], exerciseOf)) {
+      const n = direct + support / 2
+      const need = Math.min(96, 36 + 4 * n)
+      if (muscle === 'Sin grupo' || ago >= need) continue
+      const m = out.get(muscle) ?? { tired: 0, hours: 0 }
+      out.set(muscle, { tired: m.tired + Math.min(1, n / 6) * (1 - ago / need), hours: Math.max(m.hours, need - ago) })
+    }
+  }
+  return [...out]
+    .map(([muscle, m]) => ({ muscle, pct: Math.round(Math.max(0, 1 - m.tired) * 20) * 5, hours: Math.ceil(m.hours) }))
+    .filter((m) => m.pct < 100)
+    .sort((a, b) => a.pct - b.pct || a.muscle.localeCompare(b.muscle))
+}
+
+/** Nivel de color 0–4 para el mapa: 0 = listo. */
+export const tiredLevel = (pct: number) => (pct >= 100 ? 0 : pct >= 75 ? 1 : pct >= 50 ? 2 : pct >= 25 ? 3 : 4)
+/** Por debajo de esto se avisa antes de entrenar ese músculo. */
+export const TIRED = 60
+
+/** Desde cuántas semanas fuertes seguidas se propone una suave. Es una pauta común de entrenadores (cada 4 a 8), no una norma. */
+export const EASY_AFTER = 6
+/** Semanas fuertes seguidas justo antes de la actual: 2 días o más y al menos el 60 % de las series de una semana normal suya. */
+export function hardWeeks(sessions: (SessionLike & { easy?: boolean })[], today: string) {
+  const weeks = Array.from({ length: 12 }, (_, i) => {
+    const start = new Date(Date.parse(weekStart(today)) - (i + 1) * 7 * 86_400_000).toISOString().slice(0, 10)
+    const mine = sessions.filter((s) => weekStart(s.localDate) === start)
+    const sets = setsByMuscle(mine, () => undefined).reduce((a, m) => a + m.direct, 0)
+    return { sets, days: new Set(mine.map((s) => s.localDate)).size, easy: mine.some((s) => s.easy) }
+  })
+  const usual = weeks.map((w) => w.sets).filter(Boolean).sort((a, b) => a - b)
+  const normal = usual[Math.floor(usual.length / 2)] ?? 0
+  const stop = weeks.findIndex((w) => w.easy || w.days < 2 || w.sets < normal * 0.6)
+  return stop < 0 ? weeks.length : stop
+}
+
+type Planned<T> = { ev: { type: T; allDay?: boolean }; status: 'planificado' | 'hecho' | 'omitido'; start: string; end: string }
+/** Lo planeado frente a lo hecho, por tipo. Un tipo que nunca se marca (el trabajo, por ejemplo) no sale: no es un incumplimiento, solo no se lleva la cuenta. */
+export function planVsDone<T extends string>(list: Planned<T>[]) {
+  const out = new Map<T, { type: T; planned: number; done: number; minutes: number }>()
+  for (const o of list) {
+    const r = out.get(o.ev.type) ?? { type: o.ev.type, planned: 0, done: 0, minutes: 0 }
+    r.planned++
+    if (o.status === 'hecho') {
+      r.done++
+      if (!o.ev.allDay) r.minutes += Math.max(0, toMin(o.end) - toMin(o.start))
+    }
+    out.set(o.ev.type, r)
+  }
+  return [...out.values()].filter((r) => r.done || r.type === 'gym' || r.type === 'comida').sort((a, b) => b.planned - a.planned)
 }
