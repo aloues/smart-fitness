@@ -49,7 +49,7 @@ async function until(what, f, ms = 30_000) {
     if (v) return v
     if (Date.now() > end) {
       shot('fallo')
-      assert.fail(`no apareció: ${what}\n${await js('return document.body.innerText.slice(0, 1500)')}`)
+      assert.fail(`no apareció: ${what}\n${await js('return document.body.innerText.slice(0, 1500) + "\\nToques: " + (window.toques?.slice(-25).join(" | ") ?? "la página se recargó")')}`)
     }
   }
 }
@@ -89,14 +89,17 @@ async function swipe(selector, dx) {
 try {
   await wd('POST', '/url', { url: site })
   await look('bienvenida')
+  // Si algo falla, se sabrá qué toques llegaron y si la página se recargó sola.
+  await js(`window.toques = []; for (const t of ['pointerdown', 'pointercancel', 'click', 'contextmenu']) addEventListener(t, (e) => toques.push(Math.round(performance.now()) + ' ' + t + ' ' + e.target.tagName + ' ' + (e.target.checked ?? '') + ' ' + Math.round(e.clientX) + ',' + Math.round(e.clientY)), true)`)
   // Safari estrena el simulador con un globo de ayuda que se traga el primer toque.
   for (const name of ['Acepto los términos', 'Acepto la política'])
     await until(name, async () => {
       const el = await find(name)
       if (!el) return false
-      if (!(await js('return arguments[0].checked', el))) await tap(name)
-      await sleep(400)
-      return js('return arguments[0].checked', el)
+      if (await js('return arguments[0].checked', el)) return true
+      await tap(name)
+      await sleep(3000) // el toque puede llegar tarde: tocar otra vez antes la desmarcaría
+      return false
     })
   await tap('Aceptar y continuar')
   await see('¿Cuál es tu objetivo?')
