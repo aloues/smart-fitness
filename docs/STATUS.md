@@ -37,7 +37,7 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Primera vez con un ejercicio**: se proponen las repeticiones de la rutina; antes el ✓ no respondía hasta escribirlas.
 - **Interfaz**: botón «Volver» en los detalles (en la app instalada no hay barra de Safari; en una rutina pregunta antes de perder cambios), plan de comidas más compacto con un solo botón rojo (la comida de esta hora), calendarios externos plegados en la agenda, lista del resumen sin tocar los bordes, y cronómetro en horas pasados los 60 min.
 - **Desayunos con huevo del plan**: toda la proteína salía del huevo (hasta 8, con un 51 % de kcal de más). Ahora son 3 como mucho y el resto lo pone el yogur sin grasa; medido en 108 perfiles, las kcal quedan entre −7 % y +10 %.
-- **Safari en el simulador de iPhone**: `scripts/iphone.mjs` y el trabajo «iPhone» en GitHub. La herramienta de Apple no levanta el dedo (le pasa igual en una página vacía), así que el guion completa los toques y deslizar para borrar queda sin probar ahí.
+- **Safari en el simulador de iPhone**: `scripts/iphone.mjs` y el trabajo «iPhone» en GitHub. La herramienta de Apple no levanta el dedo (le pasa igual en una página vacía), así que el guion completa los toques y ahí quedan sin probar deslizar para borrar y salir a otra app.
 - **Pruebas nuevas**: `e2e/dia.spec.ts` (un día entero con reloj simulado), `scripts/rls.mjs` (76 comprobaciones sobre la base) y avisos y calendario en `scripts/nube.mjs`.
 
 La privacidad pasa a la versión 2026-12-24: la app vuelve a pedir la aceptación.
