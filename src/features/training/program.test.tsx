@@ -66,7 +66,7 @@ it('el peso inicial solo vale la primera vez', async () => {
 it('volver a añadir no duplica ni pisa lo editado, y el peso inicial acepta decimales', async () => {
   const u = userEvent.setup()
   const [id] = await addProgram(['prog5-pechito'])
-  window.location.hash = `#/entrenar/rutina/${id}`
+  window.location.hash = `#/entrenar/rutina/${id}/editar`
   render(<App />)
   const kg = (await screen.findAllByLabelText('Inicio, kg'))[1]
   expect(kg).toHaveValue('20')

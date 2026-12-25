@@ -11,6 +11,7 @@ import { Program } from './features/training/Program'
 import { Generate } from './features/training/Generate'
 import { ImportWorkouts } from './features/training/ImportWorkouts'
 import { RoutineEdit } from './features/training/RoutineEdit'
+import { RoutineView } from './features/training/RoutineView'
 import { ExerciseHistory, ExerciseLibrary } from './features/training/Exercises'
 import { Agenda } from './features/agenda/Agenda'
 import { EventForm } from './features/agenda/EventForm'
@@ -36,7 +37,7 @@ const AUTH_SKIP = 'sf-auth'
 // Pantallas de una sola tarea: ocupan todo, sin pestañas.
 const FOCUS = ['/nutricion/agregar', '/entrenar/sesion']
 // Preguntas y formularios: traen su propia salida.
-const OWN_BACK = /^\/(bienvenida|agenda\/evento\/|entrenar\/rutina\/)/
+const OWN_BACK = /^\/(bienvenida|agenda\/evento\/|entrenar\/rutina\/(nueva$|.+\/editar$))/
 
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
@@ -142,7 +143,9 @@ function Screens() {
           <Route path="/entrenar" element={<Training />} />
           <Route path="/entrenar/sesion" element={<SessionScreen />} />
           <Route path="/entrenar/resumen/:id" element={<Summary />} />
-          <Route path="/entrenar/rutina/:id" element={<RoutineEdit />} />
+          <Route path="/entrenar/rutina/nueva" element={<RoutineEdit />} />
+          <Route path="/entrenar/rutina/:id" element={<RoutineView />} />
+          <Route path="/entrenar/rutina/:id/editar" element={<RoutineEdit />} />
           <Route path="/entrenar/programa" element={<Program />} />
           <Route path="/entrenar/medida" element={<Generate />} />
           <Route path="/entrenar/importar" element={<ImportWorkouts />} />

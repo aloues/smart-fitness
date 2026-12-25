@@ -27,7 +27,7 @@ Archivo variable, guardada en la app para que funcione sin conexión (licencia O
 
 1. **Hoy**: cuánto queda, qué sigue y la línea del día.
 2. **Nutrición**: lo mismo con detalle para corregir.
-3. **Entrenar**: primero la rutina que lleva más tiempo sin hacerse.
+3. **Entrenar**: qué toca y sus ejercicios en orden, la semana, las otras rutinas y el historial.
 4. **Agenda** y **Progreso**.
 
 ### El plato del día
@@ -40,6 +40,10 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 
 - **Comer**: se juntan alimentos en «Tu plato» desde cualquier modo y se guarda una vez. La cantidad propuesta es la última usada y lo habitual de esa comida sale primero. Se ve cómo quedaría la meta antes de guardar.
 - **Entrenar**: un ejercicio a la vez. La reserva (RIR) se pregunta después de la serie, que es cuando se sabe.
+- **Mirar antes de editar**: tocar una rutina la enseña (orden, músculos, días y último peso); «Editar» es un botón dentro.
+- **Un ejercicio se reconoce por sus dos posiciones**: donde se va a entrenar, inicio y final van juntos, con número y nombre al lado. La biblioteca es una cuadrícula de dibujos grandes. El fondo del dibujo es blanco en claro, para que se distinga.
+- **La técnica no saca de donde estás**: tocar un dibujo abre una hoja encima. Desde el entreno, el historial es un enlace dentro de ella.
+- **Cada pantalla lleva a la siguiente**: la agenda y Hoy abren la rutina, la rutina se pone en la agenda, la semana lleva al resumen y el resumen dice qué falta comer y qué toca después.
 - **Reconocer un ejercicio**: cada lista lleva su dibujo y la ficha muestra el movimiento, cómo se hace, en qué fijarse y los músculos ([ADR 0005](adr/0005-dibujos-de-ejercicios.md)). El movimiento se puede detener, y con «reducir movimiento» se ven las dos posiciones quietas.
 - **Durante el entreno, manos libres**: la pantalla sigue encendida, el final del descanso suena sin cortar la música y la nota del ejercicio está a la vista.
 - **Compartir es opcional y se ve antes**: la imagen del entreno usa siempre los colores oscuros y el mapa muscular propio, nunca los dibujos con licencia.

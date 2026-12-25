@@ -16,6 +16,17 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### Sin publicar: Entrenar en orden y conectado (rama `s15/entrenar`, sobre `s14/premium`, 2026-12-25)
+
+- **Rutina**: pantalla nueva para mirarla antes de empezar, con los ejercicios numerados, las dos posiciones de cada uno, el último peso, los músculos y los días en que toca. Editar quedó en `/entrenar/rutina/:id/editar`.
+- **Sesión**: tira de dibujos con el avance y lista completa en orden. La técnica se abre en una hoja, sin salir del entreno.
+- **Cambiar un ejercicio**: salen primero los del mismo músculo y se puede ver cómo se hace antes de elegir.
+- **Biblioteca**: cuadrícula de dibujos grandes.
+- **Conexiones**: «Tu semana» en Entrenar; Hoy y Agenda abren la rutina; al terminar, la proteína que falta y el próximo entreno.
+- **Historial**: muestra 5 y «Ver más»; antes no se podía pasar de 10.
+- **Codex, 1 ronda:** 7 hallazgos, 7 corregidos.
+- Pruebas: `src/features/training/entorno.test.tsx`.
+
 ### Sin publicar: funciones «premium» (rama `s14/premium`, 2026-12-25)
 
 - **Calentamiento**: un toque añade las series previas (barra sola, 50, 70 y 85 %), con pesos que se pueden cargar. Se numeran aparte y no ponen descanso.
@@ -230,7 +241,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 ## Siguiente tarea
 
-0. Publicar `s14/premium` si el dueño lo aprueba, y medir la IA con 5 a 10 platos pesados en balanza.
+0. Publicar `s14/premium` y `s15/entrenar` si el dueño lo aprueba, y medir la IA con 5 a 10 platos pesados en balanza.
 1. El dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
 2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase.
 3. El dueño pone `VAPID_KEYS` y habilita Google Calendar API.

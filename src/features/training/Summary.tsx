@@ -9,7 +9,8 @@ import { toast } from '../../components/Toast'
 import { finishedSessions, reopenSession } from '../../data/training'
 import { setsByMuscle } from '../../domain/progress'
 import { movedKg, sessionRecords } from '../../domain/training'
-import { longDate } from '../../lib/dates'
+import { localDate, longDate } from '../../lib/dates'
+import { AfterWorkout } from './AfterWorkout'
 import { removeSession } from './removeSession'
 import { Share } from './Share'
 
@@ -76,6 +77,7 @@ export function Summary() {
           </div>
         </section>
       )}
+      {s.localDate === localDate() && <AfterWorkout today={s.localDate} />}
       {muscles.length > 0 && (
         <section className="card">
           <h2>Músculos trabajados</h2>
@@ -89,7 +91,7 @@ export function Summary() {
           {s.items.map((i, n) => (
             <li key={n}>
               <Link className="ej" to={`/entrenar/ejercicio/${i.exerciseId}`}>
-                <ExerciseThumb id={i.exerciseId} />
+                <ExerciseThumb id={i.exerciseId} size={68} />
                 <span>
                 <b>{i.name}</b>
                 <span className="muted small">

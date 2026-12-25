@@ -11,7 +11,7 @@ import { localDate } from '../../lib/dates'
 export function LogPast({ routines, routineId, date, at, onClose }: { routines: Routine[]; routineId?: string; date?: string; at?: string; onClose: () => void }) {
   const navigate = useNavigate()
   const today = localDate()
-  const [id, setId] = useState(routineId ?? routines[0]?.id ?? '')
+  const [id, setId] = useState(routineId === undefined ? (routines[0]?.id ?? '') : routines.some((r) => r.id === routineId) ? routineId : '') // una rutina ya borrada: entreno libre
   const [day, setDay] = useState(date ?? today)
   const routine = routines.find((r) => r.id === id) ?? null
   const guess = routine ? Math.max(15, estimateMin(routine.items)) : 60
@@ -29,7 +29,7 @@ export function LogPast({ routines, routineId, date, at, onClose }: { routines: 
     e.preventDefault()
     if (!ok) return
     await startSession(routine, { start, minutes })
-    navigate('/entrenar/sesion')
+    navigate('/entrenar/sesion', { replace: !!date }) // «Volver» no debe reabrir este formulario ya guardado
   }
   return (
     <Sheet title="Anotar un entreno que ya hiciste" onClose={onClose}>

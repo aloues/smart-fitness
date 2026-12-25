@@ -59,12 +59,16 @@ async function shot(name) {
 }
 const routes = (process.env.ROUTES ?? 'hoy=/,nutricion=/nutricion,agregar=/nutricion/agregar?comida=cena,entrenar=/entrenar,sesion=/entrenar/sesion,rutina=/entrenar/rutina/r-push,ejercicios=/entrenar/ejercicios,ejercicio=/entrenar/ejercicio/ex-press-banca,agenda=/agenda,evento=/agenda/evento/nuevo,progreso=/progreso,plan=/plan,ajustes=/ajustes').split(',')
 for (const r of routes) {
-  const [name, path] = r.split(/=(.*)/s)
+  // `nombre=/ruta>Botón>Botón`: después de abrir la ruta toca esos botones o enlaces.
+  const [name, rest] = r.split(/=(.*)/s)
+  const [path, ...taps] = rest.split('>')
   await page.goto(`${base}#${path}`)
   await page.waitForTimeout(900)
+  for (const t of taps) (await page.getByRole('button', { name: t }).or(page.getByRole('link', { name: t })).first().click(), await page.waitForTimeout(600))
   const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   await shot(name)
   if (await page.getByText('Página no encontrada').isVisible()) errors.push(`${name}: la ruta ${path} no existe`)
+  if (taps.length) await page.reload() // cierra las hojas abiertas
   console.log(name, over > 0 ? `DESBORDE ${over}px` : 'ok')
 }
 // Recorridos: registrar un plato, entrenar y cerrar la sesión.

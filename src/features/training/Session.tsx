@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Flame, Link2, Link2Off, Pause, Play, Plus, Repeat2, StickyNote, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, EllipsisVertical, Eye, Flame, Link2, Link2Off, List, Pause, Play, Plus, Repeat2, StickyNote, Trash2, X } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { db, prefs, type Exercise, type Session, type SessionItem } from '../../data/db'
 import { Sheet } from '../../components/Sheet'
@@ -16,6 +16,7 @@ import { localDate, longDate } from '../../lib/dates'
 import { move } from '../../lib/move'
 import { parseNum } from '../../lib/parseNum'
 import { ExercisePicker } from './ExercisePicker'
+import { HowToSheet } from './HowTo'
 import { NoteField, useNote } from './NoteField'
 
 const TYPES: SetType[] = ['calentamiento', 'efectiva', 'dropset', 'fallo', 'backoff']
@@ -34,7 +35,14 @@ export function SessionScreen() {
   const [picking, setPicking] = useState<'nuevo' | 'cambio' | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
   const [closing, setClosing] = useState(false)
+  const [listing, setListing] = useState(false)
+  const strip = useRef<HTMLElement>(null)
   useAwake()
+  // El ejercicio actual siempre a la vista en la tira, aunque la rutina sea larga.
+  useEffect(() => {
+    const on = strip.current?.querySelector<HTMLElement>('[aria-current]')
+    if (on) strip.current!.scrollLeft = on.offsetLeft - (strip.current!.clientWidth - on.clientWidth) / 2
+  })
 
   if (s === undefined) return <p className="muted" data-carga>Cargando…</p>
   if (s === null)
@@ -52,6 +60,7 @@ export function SessionScreen() {
   if (picking)
     return (
       <ExercisePicker
+        like={picking === 'cambio' ? s.items[cur]?.exerciseId : undefined}
         onCancel={() => setPicking(null)}
         onPick={async (e: Exercise) => {
           const make = async (plan: Parameters<typeof sessionItem>[1]) => {
@@ -111,13 +120,19 @@ export function SessionScreen() {
       )}
 
       {s.items.length > 1 && (
-        <nav className="prog" aria-label="Ejercicios de la sesión">
-          {s.items.map((i, n) => (
-            <button key={`${i.exerciseId}-${n}`} aria-label={i.name} aria-current={n === cur ? 'true' : undefined} onClick={() => setChosen(n)}>
-              <i style={{ '--v': i.workSets.length ? i.workSets.filter((w) => w.completedAt).length / i.workSets.length : 0 } as CSSProperties} />
-            </button>
-          ))}
-        </nav>
+        <div className="recorrido">
+          <nav ref={strip} className="prog" aria-label="Ejercicios de la sesión">
+            {s.items.map((i, n) => (
+              <button key={`${i.exerciseId}-${n}`} aria-label={i.name} aria-current={n === cur ? 'true' : undefined} onClick={() => setChosen(n)}>
+                <ExerciseThumb id={i.exerciseId} size={52} />
+                <i className="av" style={{ '--v': i.workSets.length ? i.workSets.filter((w) => w.completedAt).length / i.workSets.length : 0 } as CSSProperties} />
+              </button>
+            ))}
+          </nav>
+          <button className="icon-btn lleno" aria-label="Ver todos los ejercicios" aria-haspopup="dialog" onClick={() => setListing(true)}>
+            <List size={20} aria-hidden />
+          </button>
+        </div>
       )}
 
       {item ? (
@@ -132,6 +147,30 @@ export function SessionScreen() {
             Descartar sesión
           </button>
         </>
+      )}
+
+      {listing && (
+        <Sheet title={s.name} onClose={() => setListing(false)}>
+          {(close) => (
+            <ol className="ejs pasos">
+              {s.items.map((i, n) => {
+                const n1 = i.workSets.filter((w) => w.completedAt).length
+                return (
+                  <li key={`${i.exerciseId}-${n}`}>
+                    <button className="ej" aria-current={n === cur ? 'true' : undefined} onClick={() => (setChosen(n), close())} aria-label={`Ir a ${i.name}, ${n1} de ${i.workSets.length} series`}>
+                      <b className="num">{n + 1}</b>
+                      <ExerciseThumb id={i.exerciseId} size={66} both />
+                      <span>
+                        <b>{i.name}</b>
+                        <span className="muted small">{n1 && n1 === i.workSets.length ? 'Hecho' : `${n1} de ${i.workSets.length} series`}{n === cur && ', estás aquí'}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </Sheet>
       )}
 
       {closing && (
@@ -181,6 +220,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const bar = pref?.barKg?.[item.exerciseId] ?? BAR_KG
   const note = useNote(item.exerciseId)
   const setBar = (kg: number) => setPrefs((p) => ({ barKg: { ...p.barKg, [item.exerciseId]: kg } }))
+  const [how, setHow] = useState(false)
   const [rirFor, setRirFor] = useState<number | null>(null)
   const menu = useRef<HTMLDialogElement>(null)
   const check = useRef<HTMLButtonElement>(null)
@@ -256,18 +296,26 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
     <>
       <section className="ejer" aria-label={item.name}>
         <div className="ejer-cab">
-          <Link to={`/entrenar/ejercicio/${item.exerciseId}`} aria-label={`Ver ficha de ${item.name}`}>
-            <ExerciseThumb id={item.exerciseId} size={84} />
-            <h2 className="ancho">{item.name}</h2>
-          </Link>
+          <h2 className="ancho">{item.name}</h2>
           <button className="icon-btn lleno" aria-label={`Opciones de ${item.name}`} aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <EllipsisVertical size={20} aria-hidden />
           </button>
         </div>
+        <div className="ver">
+          <button onClick={() => setHow(true)} aria-label={`Ver cómo se hace ${item.name}`} aria-haspopup="dialog">
+            <ExerciseThumb id={item.exerciseId} size={96} both />
+            <Eye size={18} aria-hidden />
+          </button>
+          <p className="small">
+            <b>
+              {item.sets} series de {item.repMin} a {item.repMax}
+            </b>
+            {item.perSide && ' por lado'}.{item.targetRir != null && ` Para cuando aún podrías ${item.targetRir} más.`}
+          </p>
+        </div>
+        {how && <HowToSheet id={item.exerciseId} name={item.name} onClose={() => setHow(false)} />}
         <p className="muted small">
-          {item.sets} series de {item.repMin} a {item.repMax}
-          {item.perSide && ' por lado'}
-          {item.targetRir != null && `, y para cuando aún podrías ${item.targetRir} más`}. {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
+          {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
         </p>
         {note && (
           <p className="nota">

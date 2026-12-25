@@ -165,7 +165,7 @@ function DayList({ list, canStart }: { list: Occurrence[]; canStart: boolean }) 
                   )}
                 </p>
                 <p>
-                  <strong>{ev.title}</strong>
+                  <strong>{ev.routineId ? <Link to={`/entrenar/rutina/${ev.routineId}`}>{ev.title}</Link> : ev.title}</strong>
                   {!ev.title.toLowerCase().includes(EVENT_TYPES[ev.type].toLowerCase()) && <span className="muted small">{EVENT_TYPES[ev.type]}</span>}
                 </p>
                 {!todo ? (

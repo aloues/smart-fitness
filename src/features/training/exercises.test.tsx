@@ -71,7 +71,7 @@ it('al editar una rutina, mover un ejercicio abierto no lo cierra y lo guardado 
   const u = userEvent.setup()
   const item = { sets: 3, repMin: 8, repMax: 12, restSec: 180, targetRir: 2 }
   await db.routines.add({ id: 'r', name: 'Doble', updatedAt: '', items: [{ exerciseId: 'ex-sentadilla', ...item }, { exerciseId: 'ex-prensa', ...item }] })
-  window.location.hash = '#/entrenar/rutina/r'
+  window.location.hash = '#/entrenar/rutina/r/editar'
   render(<App />)
   await u.click(await screen.findByText('Prensa de piernas'))
   await u.click(screen.getByRole('button', { name: 'Subir Prensa de piernas' }))

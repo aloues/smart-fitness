@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Link2, Link2Off, Plus, Trash2 } from 'lucide-react'
 import { db, type RoutineItem } from '../../data/db'
@@ -24,7 +24,8 @@ const NUMS: [NumKey, string][] = [
 
 export function RoutineEdit() {
   const { id } = useParams()
-  const isNew = id === 'nueva'
+  const isNew = !id
+  const { key } = useLocation()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   // `k` solo existe en el borrador: identifica la fila aunque se mueva o el ejercicio se repita.
@@ -66,7 +67,9 @@ export function RoutineEdit() {
   async function save() {
     if (!valid) return
     await db.routines.put({ id: isNew ? crypto.randomUUID() : id!, name: name.trim(), items: plain(), updatedAt: new Date().toISOString(), ...(program && { program }) })
-    navigate('/entrenar')
+    // Al terminar de editar se vuelve a la rutina; si se abrió directo aquí, a Entrenar.
+    if (isNew || key === 'default') navigate('/entrenar')
+    else navigate(-1)
   }
 
   /** Parte de lo guardado: la copia es un punto de partida para variar sin perder la original. */
@@ -118,7 +121,7 @@ export function RoutineEdit() {
           // Cerrado se lee la rutina completa de un vistazo; se abre solo lo que se quiere ajustar.
           <details key={it.k} className={`card plegable${linked ? ' unida' : ''}`}>
             <summary>
-              <ExerciseThumb id={it.exerciseId} />
+              <ExerciseThumb id={it.exerciseId} size={68} />
               <span>
                 <b>{name}</b>
                 <span className={bad ? 'error small' : 'muted small'}>

@@ -15,6 +15,7 @@ import { clock, useNow } from '../lib/clock'
 import { localDate } from '../lib/dates'
 import { drinkWater } from '../features/water'
 import { mealLabel } from '../features/DayLine'
+import { ExerciseThumb } from './ExerciseArt'
 import { FavoriteText } from './Favorite'
 import { Toast, toast } from './Toast'
 
@@ -192,6 +193,7 @@ function MiniSession() {
   const left = s.restPausedMs != null ? Math.ceil(s.restPausedMs / 1000) : s.restEndAt ? restRemaining(s.restEndAt, now) : 0
   return (
     <Link to="/entrenar/sesion" className="mini" style={{ '--r': left && item ? Math.min(1, left / item.restSec) : 0 } as CSSProperties} aria-label={`Volver a la sesión: ${item?.name ?? s.name}`}>
+      {item && <ExerciseThumb id={item.exerciseId} size={44} />}
       <span>
         <b>{item?.name ?? s.name}</b>
         <span className="small">

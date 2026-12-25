@@ -18,14 +18,14 @@ export function EventForm() {
     isNew
       ? {
           id: crypto.randomUUID(),
-          title: '',
+          title: params.get('titulo') ?? '',
           type: 'gym',
           startDate: params.get('fecha') ?? localDate(),
           start: params.get('inicio') ?? '18:00',
           end: params.get('fin') ?? '19:00',
           weekdays: [],
           until: null,
-          routineId: null,
+          routineId: params.get('rutina'),
           mealType: null,
           overrides: {},
           createdAt: new Date().toISOString(),

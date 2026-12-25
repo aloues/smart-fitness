@@ -6,7 +6,8 @@ import { db } from '../../data/db'
 import { addPlan } from '../../data/programs'
 import { generate, type PlanAnswers } from '../../domain/generator'
 import { estimateMin } from '../../domain/training'
-import { DAYS, DayItems } from './Program'
+import { ExerciseSteps } from './ExerciseSteps'
+import { DAYS } from './Program'
 
 const GOALS = { musculo: 'Ganar músculo', fuerza: 'Ganar fuerza', salud: 'Estar en forma' }
 const PLACES = { gimnasio: 'Gimnasio completo', mancuernas: 'Mancuernas y banco', cuerpo: 'Sin pesas, con barra para colgarse' }
@@ -92,7 +93,7 @@ export function Generate() {
               {DAYS[d.weekday]}, unos {estimateMin(d.items.map((i) => ({ ...i, perSide: sides.has(i.exerciseId) })))} min
             </p>
           </div>
-          <DayItems items={d.items} names={names} />
+          <ExerciseSteps items={d.items} names={names} />
         </section>
       ))}
 

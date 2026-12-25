@@ -82,7 +82,7 @@ test('entreno completo: la imagen para compartir se crea y se guarda, y el tema 
   // Lista → ficha → atrás: con transiciones nativas, WebKit se cerraba aquí
   await page.getByRole('link', { name: 'Listo' }).click()
   await page.getByRole('link', { name: 'Ejercicios' }).click()
-  await page.locator('main .ejs a').nth(3).click()
+  await page.locator('main .galeria a').nth(3).click()
   await expect(page.getByRole('heading', { name: 'Qué trabaja' })).toBeVisible()
   await page.goBack()
   await expect(page.getByPlaceholder('Buscar ejercicio')).toBeVisible()

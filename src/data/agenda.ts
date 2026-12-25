@@ -51,6 +51,25 @@ export async function dayGoal(date: string) {
   return goalOn(goal, date, gym, bmr ?? 1200)
 }
 
+/** Entrenos de la semana de `date`: lo que se hizo y lo que la agenda tiene por hacer. Lo omitido no sale. */
+export async function trainingWeek(date: string) {
+  const monday = weekStart(date)
+  const days = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i))
+  const [sessions, list] = await Promise.all([db.sessions.where('status').equals('terminada').filter((s) => days.includes(s.localDate)).toArray(), Promise.all(days.map(occurrencesOn))])
+  const done = sessions.map((s) => ({ key: s.id, date: s.localDate, time: new Date(s.startedAt).toTimeString().slice(0, 5), allDay: false, name: s.name, done: true, sessionId: s.id as string | null, routineId: s.routineId }))
+  const planned = list.flat().flatMap((o) => (o.ev.type !== 'gym' || o.auto || o.status === 'omitido' ? [] : [{ key: `${o.ev.id}-${o.date}`, date: o.date, time: o.start, allDay: !!o.ev.allDay, name: o.ev.title, done: o.status === 'hecho', sessionId: null, routineId: o.ev.routineId }]))
+  return [...done, ...planned].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+}
+
+/** El próximo entreno de la agenda después de `date`, dentro de una semana. */
+export async function nextGym(date: string) {
+  for (let i = 1; i <= 7; i++) {
+    const hit = (await occurrencesOn(shiftDate(date, i))).find((o) => o.ev.type === 'gym' && o.status === 'planificado')
+    if (hit) return hit
+  }
+  return null
+}
+
 /** Cuántos eventos tiene cada día. */
 export async function countsOn(dates: string[]) {
   const events = await db.events.toArray()

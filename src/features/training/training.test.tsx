@@ -83,7 +83,8 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   expect(within(card).queryByText(/Sugerencia/)).not.toBeInTheDocument()
 
   // Historial del ejercicio
-  await u.click(within(card).getByRole('link', { name: 'Ver ficha de Press de banca' }))
+  await u.click(within(card).getByRole('button', { name: 'Ver cómo se hace Press de banca' }))
+  await u.click(await screen.findByRole('link', { name: 'Ver historial y récords' }))
   expect(await screen.findByText('Máximo estimado')).toBeInTheDocument()
   expect(screen.getByText('1,500 kg movidos')).toBeInTheDocument()
 })

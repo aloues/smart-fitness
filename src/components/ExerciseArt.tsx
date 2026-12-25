@@ -6,12 +6,13 @@ import { HOWTO } from '../data/howto'
 const art = (id: string) => (id.startsWith('ex-') && id.slice(3) in HOWTO ? `url("ejercicios/${id.slice(3)}.webp")` : null)
 const mask = (image: string): CSSProperties => ({ maskImage: image, WebkitMaskImage: image })
 
-/** Miniatura del ejercicio. El nombre va siempre escrito al lado, por eso el dibujo no se anuncia. */
-export function ExerciseThumb({ id, size = 56 }: { id: string; size?: number }) {
+/** Miniatura del ejercicio; con `both`, el inicio y el final juntos: se entiende el movimiento sin abrir nada. El nombre va siempre escrito al lado, por eso el dibujo no se anuncia. */
+export function ExerciseThumb({ id, size = 56, both }: { id: string; size?: number; both?: boolean }) {
   const image = art(id)
   return (
-    <span className="mini-ej" style={{ '--s': `${size}px` } as CSSProperties} aria-hidden>
+    <span className={both ? 'mini-ej par' : 'mini-ej'} style={{ '--s': `${size}px` } as CSSProperties} aria-hidden>
       {image ? <i className="dib" style={mask(image)} /> : <Dumbbell size={size * 0.42} />}
+      {both && image && <i className="dib fin" style={mask(image)} />}
     </span>
   )
 }

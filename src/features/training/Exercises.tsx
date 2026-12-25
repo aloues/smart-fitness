@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Eye } from 'lucide-react'
 import { BodyMap } from '../../components/BodyMap'
 import { TrendChart } from '../../components/Charts'
 import { ExerciseMove } from '../../components/ExerciseArt'
 import { db } from '../../data/db'
-import { HOWTO } from '../../data/howto'
 import { finishedSessions } from '../../data/training'
 import { bestE1rm, movedKg, repRecords, type WorkSet } from '../../domain/training'
 import { longDate } from '../../lib/dates'
 import { ExerciseFinder } from './ExerciseFinder'
 import { NewExercise } from './ExercisePicker'
+import { HowTo } from './HowTo'
 import { NoteField } from './NoteField'
 
 const kg = (n: number | null) => (n == null ? '—' : `${(Math.round(n * 10) / 10).toLocaleString('es-PE')} kg`)
@@ -87,7 +86,6 @@ export function ExerciseHistory() {
   if (!data) return <p className="muted" data-carga>Cargando…</p>
   if (!data.ex) return <p className="notice">Ejercicio no encontrado.</p>
   const { ex, rows } = data
-  const how = HOWTO[ex.id.slice(3)]
   const work = rows.flatMap((r) => r.sets).filter((w) => w.type !== 'calentamiento')
   const best = work.reduce<number | null>((m, w) => (w.weightKg != null && (m == null || (ex.assist ? w.weightKg < m : w.weightKg > m)) ? w.weightKg : m), null)
   const lastWork = rows[0]?.sets.filter((w) => w.type !== 'calentamiento') ?? []
@@ -106,14 +104,7 @@ export function ExerciseHistory() {
 
       <ExerciseMove id={ex.id} name={ex.name} />
 
-      {how && (
-        <section className="card" aria-label="Cómo se hace">
-          <p>{how[0]}</p>
-          <p className="ojo">
-            <Eye size={20} aria-hidden /> {how[1]}
-          </p>
-        </section>
-      )}
+      <HowTo id={ex.id} />
 
       <section className="card">
         <NoteField id={ex.id} />

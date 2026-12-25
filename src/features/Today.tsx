@@ -97,6 +97,11 @@ export function Today() {
             <span>{wait > 90 ? `A las ${next.time}` : wait > 0 ? `${next.time}, en ${wait} min` : `${next.time}, es ahora`}</span>
             <b>{next.occ.ev.title}</b>
             <span>hasta las {next.end}</span>
+            {next.occ.ev.routineId && (
+              <Link className="link" to={`/entrenar/rutina/${next.occ.ev.routineId}`}>
+                Ver ejercicios
+              </Link>
+            )}
           </div>
           {next.occ.ev.type === 'gym' ? (
             <button className="btn primary" onClick={() => void start(next.occ.ev)}>
