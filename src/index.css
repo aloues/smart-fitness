@@ -321,9 +321,9 @@ details.dia { display: block; padding-block: 10px; }
 .ver { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
 .ver button { position: relative; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; cursor: pointer; }
 .ver button > svg { position: absolute; right: 8px; bottom: 6px; padding: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--sup2); }
-.ver .mini-ej { --s: min(96px, 25vw) !important; }
+.ver .mini-ej { --s: min(84px, 24vw) !important; }
 .ejer h2 { font-size: clamp(1.35rem, 6.4vw, 1.8rem); line-height: 1.04; }
-.carga { position: relative; height: 104px; display: flex; align-items: center; gap: 4px; padding-left: 82px; overflow: hidden; }
+.carga { position: relative; height: 76px; display: flex; align-items: center; gap: 4px; padding-left: 82px; overflow: hidden; }
 .carga::before { content: ''; position: absolute; left: 0; right: 12%; height: 12px; background: linear-gradient(var(--acero), var(--acero2)); border-radius: 0 6px 6px 0; }
 .carga::after { content: ''; position: absolute; left: 67px; width: 10px; height: 38px; border-radius: 3px; background: var(--acero2); }
 .d { position: relative; z-index: 1; flex: none; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: .82rem; font-weight: 800; background: var(--c); animation: mete .35s var(--spring); }

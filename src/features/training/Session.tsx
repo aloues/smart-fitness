@@ -124,7 +124,7 @@ export function SessionScreen() {
           <nav ref={strip} className="prog" aria-label="Ejercicios de la sesión">
             {s.items.map((i, n) => (
               <button key={`${i.exerciseId}-${n}`} aria-label={i.name} aria-current={n === cur ? 'true' : undefined} onClick={() => setChosen(n)}>
-                <ExerciseThumb id={i.exerciseId} size={52} />
+                <ExerciseThumb id={i.exerciseId} size={46} />
                 <i className="av" style={{ '--v': i.workSets.length ? i.workSets.filter((w) => w.completedAt).length / i.workSets.length : 0 } as CSSProperties} />
               </button>
             ))}
@@ -303,7 +303,7 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
         </div>
         <div className="ver">
           <button onClick={() => setHow(true)} aria-label={`Ver cómo se hace ${item.name}`} aria-haspopup="dialog">
-            <ExerciseThumb id={item.exerciseId} size={96} both />
+            <ExerciseThumb id={item.exerciseId} size={84} both />
             <Eye size={18} aria-hidden />
           </button>
           <p className="small">
@@ -311,12 +311,10 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
               {item.sets} series de {item.repMin} a {item.repMax}
             </b>
             {item.perSide && ' por lado'}.{item.targetRir != null && ` Para cuando aún podrías ${item.targetRir} más.`}
+            {prev && !prevWork.length && ' Es tu primera vez.'}
           </p>
         </div>
         {how && <HowToSheet id={item.exerciseId} name={item.name} onClose={() => setHow(false)} />}
-        <p className="muted small">
-          {prevWork.length ? `Última vez: ${prevWork.map(fmtSet).join(', ')}` : 'Primera vez con este ejercicio.'}
-        </p>
         {note && (
           <p className="nota">
             <StickyNote size={18} aria-hidden /> {note}
@@ -462,7 +460,7 @@ const Option = ({ Icon, text, danger, disabled, onClick }: { Icon: typeof X; tex
   </li>
 )
 
-const DISC: Record<number, [color: string, h: number, w: number]> = { 25: ['#d42a20', 102, 29], 20: ['#1f5fe0', 102, 27], 15: ['#8a6500', 102, 24], 10: ['#14804a', 102, 22], 5: ['#565d68', 70, 20], 2.5: ['#b42318', 56, 20], 1.25: ['#3d434c', 48, 22] }
+const DISC: Record<number, [color: string, h: number, w: number]> = { 25: ['#d42a20', 74, 29], 20: ['#1f5fe0', 74, 27], 15: ['#8a6500', 74, 24], 10: ['#14804a', 74, 22], 5: ['#565d68', 54, 20], 2.5: ['#b42318', 46, 20], 1.25: ['#3d434c', 40, 22] }
 
 /** La barra cargada tal como se ve desde un lado, para no hacer cuentas. */
 function Bar({ perSide, remainder, kg, bar }: { perSide: number[]; remainder: number; kg: number; bar: number }) {

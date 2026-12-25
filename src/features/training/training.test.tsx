@@ -36,7 +36,7 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   await u.click(screen.getByRole('button', { name: 'Guardar rutina' }))
 
   await u.click(await screen.findByRole('button', { name: 'Iniciar Push' }))
-  expect(await screen.findByText(/Primera vez con este ejercicio/)).toBeInTheDocument()
+  expect(await screen.findByText(/Es tu primera vez/)).toBeInTheDocument()
 
   await logSet(u, 1, '50', '10')
   const rest = await screen.findByRole('timer', { name: 'Descanso' })
@@ -78,7 +78,7 @@ it('rutina → sesión que sobrevive al cierre → historial → la siguiente se
   // Siguiente sesión: peso precargado, sin sugerencia porque faltó RIR en dos series (G4)
   await u.click(screen.getByRole('button', { name: 'Iniciar Push' }))
   const card = await screen.findByRole('region', { name: 'Press de banca' })
-  expect(await within(card).findByText(/Última vez: 50 kg × 10, 50 kg × 10, 50 kg × 10/)).toBeInTheDocument()
+  expect(await within(card).findAllByText('50 × 10')).toHaveLength(3) // columna «Anterior»
   expect(within(card).getByLabelText('Peso serie 1 (kg)')).toHaveValue('50')
   expect(within(card).queryByText(/Sugerencia/)).not.toBeInTheDocument()
 
