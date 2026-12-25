@@ -17,7 +17,19 @@ async function wd(method, path, body) {
   if (!r.ok) throw new Error(`${path}: ${value?.error} ${value?.message}`)
   return value
 }
-const { sessionId, capabilities } = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } } })
+// En un Mac compartido, Safari puede tardar minutos en abrirse por primera vez.
+simctl('launch', udid, 'com.apple.mobilesafari')
+let session
+for (let i = 1; !session; i++) {
+  await sleep(20_000)
+  try {
+    session = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } } })
+  } catch (e) {
+    if (i === 4) throw e
+    console.log(`intento ${i}: ${e.message}`)
+  }
+}
+const { sessionId, capabilities } = session
 base += `/session/${sessionId}`
 console.log('Safari', capabilities.browserVersion, 'en iOS', capabilities['safari:platformVersion'], capabilities['safari:deviceName'])
 
