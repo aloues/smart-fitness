@@ -109,7 +109,8 @@ async function swipe(selector, dx) {
 try {
   // Control: la misma casilla en una página sin nada de la app. Si aquí tampoco llega el clic, el fallo es de la herramienta.
   await wd('POST', '/url', { url: `${site}control.html` })
-  console.log('Control sin la app, el clic llega solo:', await tap('.', 'input'), await tap('.', 'input'))
+  const finger = await tap('.', 'input')
+  console.log('Control sin la app, el clic llega solo:', finger)
   await wd('POST', '/url', { url: site })
   await look('bienvenida')
   await tap('Acepto los términos')
@@ -151,10 +152,10 @@ try {
   const count = () => js('return document.querySelectorAll("main .desliza").length')
   const before = await until('alimentos', count)
   await look('nutricion')
-  await swipe('main .desliza-fila', -260)
-  await sleep(2500)
-  if ((await count()) === before) {
-    warnings.push('deslizar para borrar: SIN PROBAR, el gesto de la herramienta no llegó; se borró con el botón')
+  // Si la herramienta no levanta el dedo, un arrastre la deja colgada.
+  if (finger) await swipe('main .desliza-fila', -260)
+  else {
+    warnings.push('deslizar para borrar: SIN PROBAR; se borró con el botón')
     await tap('^Eliminar ')
   }
   await until('borrado', async () => (await count()) === before - 1)
