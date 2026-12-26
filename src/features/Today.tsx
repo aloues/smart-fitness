@@ -100,8 +100,6 @@ export function Today() {
         </div>
       </section>
 
-      {date === today && <Forgot yesterday={shiftDate(today, -1)} meals={before?.items} />}
-
       {next && (
         <section className="sigue" aria-label="Lo siguiente">
           <div>
@@ -130,6 +128,8 @@ export function Today() {
           )}
         </section>
       )}
+
+      {date === today && <Forgot yesterday={shiftDate(today, -1)} meals={before?.items} />}
 
       {skip && next && <NotToday plan={{ evId: next.occ.ev.id, date, time: next.time, name: next.occ.ev.title, routineId: next.occ.ev.routineId }} today={today} onClose={() => setSkip(false)} />}
 

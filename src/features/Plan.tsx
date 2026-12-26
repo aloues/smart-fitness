@@ -8,7 +8,7 @@ import { setPrefs } from '../data/training'
 import { Shift } from './Today'
 import { toast } from '../components/Toast'
 import { MacroLine } from '../components/Plate'
-import { AISLES, amount, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
+import { AISLES, amount, CATALOG, CATALOG_BY_ID, serving, TEMPLATES, weightOf } from '../data/foodCatalog'
 import { mealByHour } from '../domain/day'
 import { planMeal, shopping, totals, type PlanItem } from '../domain/plan'
 import { weekStart } from '../domain/progress'
@@ -153,7 +153,10 @@ export function Plan() {
                     {m.plan.items.map(({ food, grams }) => (
                       <li key={food.id} className="list-row">
                         <span>{food.name}</span>
-                        <strong className="num">{grams} g</strong>
+                        <span className="num sirve">
+                          <strong>{serving(food.id, grams)}</strong>
+                          {weightOf(food.id, grams) && <span className="muted small">{weightOf(food.id, grams)}</span>}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -201,7 +204,7 @@ export function Plan() {
                     <span>
                       <b>{m.label}</b>
                       <br />
-                      {m.plan ? <span className="muted small">{m.plan.items.map(({ food, grams }) => `${food.name} ${grams} g`).join(', ')}</span> : <NoOption />}
+                      {m.plan ? <span className="muted small">{m.plan.items.map(({ food, grams }) => `${food.name} ${serving(food.id, grams)}`).join(', ')}</span> : <NoOption />}
                     </span>
                     {m.plan && (
                       <button className="icon-btn" onClick={() => another(date, m.id, m.plan!.v)} aria-label={`Otra opción de ${m.label}, ${longDate(date)}`}>

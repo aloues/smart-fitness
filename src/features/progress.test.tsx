@@ -40,11 +40,13 @@ it('peso con tendencia, promedios nutricionales y volumen semanal', async () => 
   await u.type(screen.getByLabelText('Peso (kg)'), '900')
   expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
 
+  await u.click(screen.getByRole('button', { name: 'Comida' }))
   expect(screen.getByText('2,000 kcal')).toBeInTheDocument()
   // Cada columna de la semana dice su día y lleva a él; un día vacío no es un día de 0 kcal
   expect(screen.getByRole('link', { name: /: 2,000 kcal$/ })).toHaveAttribute('href', `#/nutricion?fecha=${today}`)
   expect(screen.getAllByRole('link', { name: /: sin registros$/ })).toHaveLength(6)
   expect(screen.getByText('1 / 7')).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Entreno' }))
   expect(screen.getByRole('img', { name: 'Tonelaje por semana, 8 semanas' })).toBeInTheDocument()
   expect(screen.getByText('Cuádriceps')).toBeInTheDocument()
 })

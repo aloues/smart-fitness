@@ -35,7 +35,7 @@ export const AISLES: Record<string, string[]> = {
   'Frutas y verduras': ['cat-papa', 'cat-camote', 'cat-platano', 'cat-manzana', 'cat-brocoli', 'cat-palta'],
   Abarrotes: ['cat-arroz', 'cat-avena', 'cat-quinua', 'cat-pan', 'cat-aceite', 'cat-mani'],
 }
-export const PIECE_G: Record<string, number> = { 'cat-huevo': 50, 'cat-platano': 118, 'cat-manzana': 182, 'cat-palta': 200 }
+const PIECE_G: Record<string, number> = { 'cat-huevo': 50, 'cat-platano': 118, 'cat-manzana': 182, 'cat-palta': 200 }
 const DENSITY: Record<string, number> = { 'cat-leche': 1.03, 'cat-aceite': 0.92 } // g por ml
 /** Cantidad como se compra: piezas, ml o gramos, redondeada hacia arriba para que alcance. */
 export function amount(id: string, grams: number) {
@@ -47,31 +47,59 @@ export function amount(id: string, grams: number) {
 }
 export const CATALOG_BY_ID = Object.fromEntries(CATALOG.map((x) => [x.id, x]))
 
-const s = (food: string, role: Slot['role'], g?: number): Slot => ({ food: `cat-${food}`, role, g })
+/** Cómo se sirve cada alimento: la unidad casera y su peso (USDA), y qué fracción se puede partir. Lo que no está aquí se pesa en gramos. */
+const UNITS: Record<string, { g: number; part: number; one: string; many: string }> = {
+  'cat-huevo': { g: 50, part: 1, one: 'unidad', many: 'unidades' },
+  'cat-pan': { g: 32, part: 1, one: 'rebanada', many: 'rebanadas' },
+  'cat-platano': { g: 118, part: 0.5, one: 'unidad', many: 'unidades' },
+  'cat-manzana': { g: 182, part: 0.5, one: 'unidad', many: 'unidades' },
+  'cat-palta': { g: 200, part: 0.25, one: 'unidad', many: 'unidades' },
+  'cat-aceite': { g: 4.5, part: 1, one: 'cucharadita', many: 'cucharaditas' },
+  'cat-mani': { g: 16, part: 0.5, one: 'cucharada', many: 'cucharadas' },
+}
+const FRACTION: Record<string, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' }
+/** «2 rebanadas», «½ unidad», «250 ml» o los gramos si no hay una medida casera clara. */
+export function serving(id: string, grams: number) {
+  const u = UNITS[id]
+  if (!u) return id === 'cat-leche' ? `${Math.round(grams / DENSITY[id] / 10) * 10} ml` : `${Math.round(grams)} g`
+  const n = Math.round(grams / u.g / u.part) * u.part
+  return `${Math.floor(n) || ''}${FRACTION[n % 1] ?? ''} ${n > 1 ? u.many : u.one}`
+}
+/** El peso, cuando la medida casera no lo dice ya. */
+export const weightOf = (id: string, grams: number) => (UNITS[id] ? `${Math.round(grams)} g` : null)
+
+const STEP: Record<string, number> = { 'cat-leche': 51.5, 'cat-yogur': 25, 'cat-papa': 25, 'cat-camote': 25, 'cat-brocoli': 25 }
+const s = (food: string, role: Slot['role'], more: Partial<Slot> = {}): Slot => {
+  const id = `cat-${food}`
+  return { food: id, role, step: UNITS[id] ? UNITS[id].g * UNITS[id].part : (STEP[id] ?? 10), ...more }
+}
+
+/** De 2 a 3 huevos; si falta proteína la pone el yogur sin grasa. Solo con huevo salían 8 y un 50 % más de kcal. */
+const HUEVOS: Slot[] = [s('huevo', 'P', { min: 100, max: 150 }), s('yogur', 'P', { extra: true, min: 75, max: 300 })]
+const PLATANO = s('platano', 'C', { max: 236 })
+/** Lo que falta de carbohidratos cuando la fruta o el pan ya son una porción normal. */
+const mas = (food: string, min: number, max?: number) => s(food, 'C', { extra: true, min, max })
 
 /** 3 opciones por comida; el plan del día rota entre ellas. */
-/** Hasta 3 huevos; si falta proteína la pone el yogur sin grasa. Solo con huevo salían 8 y un 50 % más de kcal. */
-const HUEVOS: Slot[] = [{ ...s('huevo', 'P'), max: 150 }, { ...s('yogur', 'P'), extra: true }]
-
 export const TEMPLATES: Record<MealType, Slot[][]> = {
   desayuno: [
-    [...HUEVOS, s('avena', 'C'), s('platano', 'fijo', 100), { ...s('mani', 'F'), extra: true }],
-    [...HUEVOS, s('pan', 'C'), s('palta', 'F')],
-    [s('yogur', 'P'), s('avena', 'C'), s('manzana', 'fijo', 120), s('mani', 'F')],
+    [...HUEVOS, s('avena', 'C', { max: 120 }), s('platano', 'fijo', { g: 118 }), s('mani', 'F', { extra: true })],
+    [...HUEVOS, s('pan', 'C', { min: 32, max: 128 }), mas('platano', 59, 236), s('palta', 'F')],
+    [s('yogur', 'P'), s('avena', 'C', { max: 120 }), s('manzana', 'fijo', { g: 182 }), s('mani', 'F')],
   ],
   almuerzo: [
-    [s('pollo', 'P'), s('arroz', 'C'), s('brocoli', 'fijo', 120), s('aceite', 'F')],
-    [s('res', 'P'), s('papa', 'C'), s('brocoli', 'fijo', 120), s('aceite', 'F')],
-    [s('pescado', 'P'), s('quinua', 'C'), s('brocoli', 'fijo', 120), s('aceite', 'F')],
+    [s('pollo', 'P'), s('arroz', 'C'), s('brocoli', 'fijo', { g: 125 }), s('aceite', 'F')],
+    [s('res', 'P'), s('papa', 'C', { max: 400 }), mas('arroz', 20), s('brocoli', 'fijo', { g: 125 }), s('aceite', 'F')],
+    [s('pescado', 'P'), s('quinua', 'C'), s('brocoli', 'fijo', { g: 125 }), s('aceite', 'F')],
   ],
   cena: [
-    [s('pollo', 'P'), s('camote', 'C'), s('brocoli', 'fijo', 100), s('aceite', 'F')],
+    [s('pollo', 'P'), s('camote', 'C', { max: 400 }), mas('arroz', 20), s('brocoli', 'fijo', { g: 100 }), s('aceite', 'F')],
     [s('atun', 'P'), s('arroz', 'C'), s('palta', 'F')],
-    [s('pescado', 'P'), s('papa', 'C'), s('brocoli', 'fijo', 100), s('aceite', 'F')],
+    [s('pescado', 'P'), s('papa', 'C', { max: 400 }), mas('arroz', 20), s('brocoli', 'fijo', { g: 100 }), s('aceite', 'F')],
   ],
   snack: [
-    [s('yogur', 'P'), s('platano', 'C'), s('mani', 'F')],
-    [s('leche', 'P'), s('avena', 'C'), s('mani', 'F')],
-    [s('yogur', 'P'), s('manzana', 'C'), s('mani', 'F')],
+    [s('yogur', 'P'), PLATANO, mas('avena', 10), s('mani', 'F')],
+    [s('leche', 'P', { max: 309 }), s('yogur', 'P', { extra: true, min: 50 }), s('avena', 'C'), s('mani', 'F')],
+    [s('yogur', 'P'), s('manzana', 'C', { max: 182 }), mas('avena', 10), s('mani', 'F')],
   ],
 }
