@@ -89,6 +89,8 @@ test('un día completo: desayuno, plan, entreno con descansos, olvidos y la mañ
   await look('plato')
   await page.locator('.panel .btn.primary').click()
   await expect(page.getByRole('heading', { name: 'Nutrición' })).toBeVisible()
+  // Al volver se ve un instante lo recordado: se edita cuando el almuerzo ya está en la lista.
+  await expect(page.getByText(/^200 g/)).toBeVisible()
   const before = await kcal()
   await button(/^Editar /).last().click()
   await button('Más 10 gramos').click()
