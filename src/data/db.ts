@@ -97,6 +97,8 @@ export interface Session {
   restPausedMs?: number | null
   /** Se hizo en una semana suave: no sirve de referencia para los pesos de la próxima. */
   easy?: true
+  /** Se hizo la versión corta: su duración no sirve para estimar la rutina completa. */
+  short?: true
   /** Vino de Hevy o Strong: su clave allí, para no traerla dos veces. El id es propio: deshacer en un teléfono no borra lo de otro. */
   imported?: string
 }
@@ -112,6 +114,7 @@ export interface Prefs {
   /** Avisos con la app cerrada. Sin dato, sí. */
   pushRest?: boolean
   pushAgenda?: boolean
+  pushGym?: boolean
   pushMeals?: boolean
   pushWeigh?: boolean
   /** Sin dato, no: tres avisos al día solo para quien los pide. */

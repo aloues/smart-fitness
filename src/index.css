@@ -471,6 +471,28 @@ details.dia { display: block; padding-block: 10px; }
 .fila-rutina a { display: grid; gap: 2px; text-decoration: none; }
 .rutina h3 { font-size: 1.35rem; line-height: 1.1; }
 
+a.tira { text-decoration: none; min-height: 48px; }
+a.tira > svg { margin-left: auto; flex: none; color: var(--muted); }
+
+/* La semana: un renglón por día, hoy resaltado. */
+.siete { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.siete > li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 44px; margin: 0 -10px; padding: 2px 10px; border-radius: 14px; }
+.siete > li[aria-current] { background: light-dark(var(--bg), var(--sup2)); }
+.dia-n { display: grid; justify-items: center; line-height: 1.15; font-size: .82rem; color: var(--muted); }
+.dia-n b { font-size: 1.05rem; color: var(--fg); }
+.siete :is(a, button) { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.siete :is(a, button) > :first-child { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.siete :is(a, button) > :last-child:not(:first-child) { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.siete :is(a, button) b, .salidas b { display: block; }
+.siete li[aria-current] .chip:not(.hecho) { background: var(--card); }
+.dias-form { display: grid; gap: 8px; }
+.dias-form .field { grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 10px; }
+.dias-form .field > :first-child { line-height: 48px; }
+.dias-form .field .small { display: block; margin: 3px 0 0 14px; font-weight: 400; }
+.salidas { display: grid; gap: 8px; }
+.salidas button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; min-height: 64px; padding: 10px 16px; border: 0; border-radius: 16px; background: var(--sup2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.salidas button:active { background: var(--border); }
+
 /* Agenda */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .week button { display: grid; justify-items: center; gap: 2px; min-height: 68px; padding: 8px 0; border: 0; border-radius: 16px; background: none; color: var(--fg); cursor: pointer; }

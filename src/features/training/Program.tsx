@@ -1,41 +1,36 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, Check, Plus } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { toast } from '../../components/Toast'
 import { db } from '../../data/db'
-import { addProgram, myProgram, PROGRAM, scheduleProgram, unscheduled } from '../../data/programs'
+import { addProgram, myProgram, PROGRAM } from '../../data/programs'
 import { estimateMin } from '../../domain/training'
 import { ExerciseSteps } from './ExerciseSteps'
 
 export const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 export function Program() {
-  const [start, setStart] = useState('18:30')
+  const navigate = useNavigate()
   const data = useLiveQuery(async () => {
-    const [mine, toSchedule, exercises] = await Promise.all([myProgram(), unscheduled(), db.exercises.toArray()])
-    return { mine, toSchedule: toSchedule.length, names: new Map(exercises.map((e) => [e.id, e.name])) }
+    const [mine, exercises] = await Promise.all([myProgram(), db.exercises.toArray()])
+    return { mine, names: new Map(exercises.map((e) => [e.id, e.name])) }
   }, [])
   if (!data) return <p className="muted" data-carga>Cargando…</p>
-  const { mine, toSchedule, names } = data
+  const { mine, names } = data
   const missing = PROGRAM.filter((p) => !mine.has(p.id)).map((p) => p.id)
 
   const add = async (ids: string[]) => {
     const added = await addProgram(ids)
     if (added.length) toast(added.length === 1 ? `Añadida: ${PROGRAM.find((p) => p.id === ids[0])!.name}` : `${added.length} rutinas añadidas`, () => db.routines.bulkDelete(added))
+    if (ids.length === missing.length) navigate('/entrenar') // ahí se elige el día de cada una
   }
-  const schedule = async () => {
-    const added = await scheduleProgram(start)
-    if (added.length) toast(added.length === 1 ? '1 entreno por semana en tu agenda' : `${added.length} entrenos por semana en tu agenda`, () => db.events.bulkDelete(added))
-  }
-
   return (
     <>
       <header className="page-head">
         <h1>Rutinas listas</h1>
       </header>
       <p>
-        Cinco días a la semana, terminando cada serie con 2 repeticiones en reserva. Se copian a tus rutinas y ahí las cambias como quieras.
+        Cinco días a la semana, terminando cada serie con 2 repeticiones en reserva. Al añadirlas eliges qué día va cada una; después cambias lo que quieras.
       </p>
       {missing.length > 0 ? (
         <button className="btn primary block" onClick={() => void add(missing)}>
@@ -45,28 +40,6 @@ export function Program() {
         <Link className="btn primary block" to="/entrenar">
           Ir a entrenar
         </Link>
-      )}
-
-      {toSchedule > 0 && (
-        <section className="card" aria-label="Agenda">
-          <h2>Ponerlas en tu agenda</h2>
-          <p className="muted small">Cada rutina en su día, todas las semanas. Luego puedes mover o quitar cualquiera desde la agenda.</p>
-          <form
-            className="inline-edit alto"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void schedule()
-            }}
-          >
-            <label className="field">
-              Hora de inicio
-              <input type="time" required max="22:00" value={start} onChange={(e) => setStart(e.target.value)} />
-            </label>
-            <button className="btn">
-              <CalendarPlus size={18} aria-hidden /> Añadir a la agenda
-            </button>
-          </form>
-        </section>
       )}
 
       {PROGRAM.map((p) => (

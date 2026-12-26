@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Camera, ChevronUp, MessageSquareText, Plus, ScanBarcode, Search, Trash2, X } from 'lucide-react'
+import { goBack } from '../components/Back'
 import { FavoriteText, SaveFavorite } from '../components/Favorite'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { toast } from '../components/Toast'
@@ -36,7 +37,6 @@ const MODES = [
 export function AddFood() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const fresh = useLocation().key === 'default'
   const [now] = useState(() => new Date()) // fijo: pasada la medianoche el plato sigue siendo de su día
   const date = params.get('fecha') ?? localDate(now)
   const mealType = MEAL_TYPES.find((m) => m.id === params.get('comida'))?.id ?? mealByHour(now.getHours())
@@ -103,7 +103,7 @@ export function AddFood() {
     setParams((p) => (p.set('fecha', localDate(d)), p.set('comida', mealByHour(d.getHours())), p), { replace: true })
     setTime(toHHMM(d.getHours() * 60 + d.getMinutes()))
   }
-  const leave = () => (fresh ? navigate(`/nutricion?fecha=${date}`) : navigate(-1))
+  const leave = () => goBack(navigate, `/nutricion?fecha=${date}`)
   const rows = plate.map((s) => {
     const g = parseNum(s.grams)
     const ok = g != null && g > 0 && g <= 5000

@@ -170,8 +170,10 @@ try {
   // Entrenar
   await go('#/entrenar/programa')
   await tap('^Añadir las 5 rutinas')
-  await tap('Añadir a la agenda')
-  await see('entrenos por semana en tu agenda')
+  await see('Qué entrenas cada día')
+  await look('elegir-dias')
+  await tap('^Guardar mi semana')
+  await see('Semana guardada')
   await go('#/entrenar')
   await see('Empezar')
   await look('entrenar')

@@ -56,8 +56,8 @@ export async function trainingWeek(date: string) {
   const monday = weekStart(date)
   const days = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i))
   const [sessions, list] = await Promise.all([db.sessions.where('status').equals('terminada').filter((s) => days.includes(s.localDate)).toArray(), Promise.all(days.map(occurrencesOn))])
-  const done = sessions.map((s) => ({ key: s.id, date: s.localDate, time: new Date(s.startedAt).toTimeString().slice(0, 5), allDay: false, name: s.name, done: true, sessionId: s.id as string | null, routineId: s.routineId }))
-  const planned = list.flat().flatMap((o) => (o.ev.type !== 'gym' || o.auto || o.status === 'omitido' ? [] : [{ key: `${o.ev.id}-${o.date}`, date: o.date, time: o.start, allDay: !!o.ev.allDay, name: o.ev.title, done: o.status === 'hecho', sessionId: null, routineId: o.ev.routineId }]))
+  const done = sessions.map((s) => ({ key: s.id, date: s.localDate, time: new Date(s.startedAt).toTimeString().slice(0, 5), allDay: false, name: s.name, done: true, sessionId: s.id as string | null, routineId: s.routineId, evId: null as string | null }))
+  const planned = list.flat().flatMap((o) => (o.ev.type !== 'gym' || o.auto || o.status === 'omitido' ? [] : [{ key: `${o.ev.id}-${o.date}`, date: o.date, time: o.start, allDay: !!o.ev.allDay, name: o.ev.title, done: o.status === 'hecho', sessionId: null, routineId: o.ev.routineId, evId: o.ev.id }]))
   return [...done, ...planned].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
 }
 
@@ -69,6 +69,36 @@ export async function nextGym(date: string) {
   }
   return null
 }
+
+/** A qué día pasar un entreno: el primero sin gimnasio de los próximos seis; si no hay, mañana. */
+export async function freeDay(today: string) {
+  for (let i = 1; i <= 6; i++) {
+    const date = shiftDate(today, i)
+    if (!(await occurrencesOn(date)).some((o) => o.ev.type === 'gym' && o.status !== 'omitido')) return { date, free: true }
+  }
+  return { date: shiftDate(today, 1), free: false }
+}
+
+/** Pasa a otro día solo esa vez; los demás días de la serie no cambian. Devuelve cómo deshacerlo. */
+export const moveEvent = (id: string, date: string, to: string) =>
+  db.transaction('rw', db.events, async () => {
+    const ev = await db.events.get(id)
+    if (!ev) return () => undefined
+    const o = ev.overrides[date]
+    const once = { ...ev, start: o?.start ?? ev.start, end: o?.end ?? ev.end, startDate: to, weekdays: [], until: null, overrides: {} }
+    if (!ev.weekdays.length) {
+      await db.events.put(once)
+      return () => db.events.put(ev)
+    }
+    const added = { ...once, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
+    await db.events.add(added)
+    await setOverride(id, date, { status: 'omitido' })
+    return () => db.transaction('rw', db.events, async () => {
+      await db.events.delete(added.id)
+      await setOverride(id, date, null)
+      if (o) await setOverride(id, date, o)
+    })
+  })
 
 /** Cuántos eventos tiene cada día. */
 export async function countsOn(dates: string[]) {

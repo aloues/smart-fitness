@@ -1,58 +1,86 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ChevronRight } from 'lucide-react'
+import { Sheet } from '../../components/Sheet'
 import { trainingWeek } from '../../data/agenda'
+import type { Exercise, Routine } from '../../data/db'
+import type { Days } from '../../domain/week'
+import { weekStart } from '../../domain/progress'
+import { shiftDate } from '../../lib/dates'
+import { focus } from './facts'
+import { NotToday, type Planned } from './NotToday'
 import { DAYS } from './Program'
-import { weekday } from '../../domain/schedule'
+import { WeekForm } from './WeekForm'
 
-/** La semana de entreno en una lista: lo hecho lleva a su resumen, lo que viene a su rutina y lo que pasó sin anotar, a anotarlo. */
-export function Week({ today, busy }: { today: string; /** Con un entreno abierto no se puede anotar otro. */ busy: boolean }) {
+/** De lunes a domingo: qué toca, qué se trabaja y qué ya se hizo. Lo que quedó pendiente ofrece salidas. */
+export function Week({ today, busy, week, routines, byId }: { today: string; /** Con un entreno abierto no se puede empezar ni anotar otro. */ busy: boolean; week: { set: boolean; days: Days; start: string }; routines: Routine[]; byId: Map<string, Exercise> }) {
   const rows = useLiveQuery(() => trainingWeek(today), [today])
+  const [edit, setEdit] = useState(false)
+  const [late, setLate] = useState<Planned | null>(null)
   if (!rows) return null
   return (
     <section className="card" aria-label="Tu semana de entreno">
-      <h2>Tu semana</h2>
-      {rows.length === 0 ? (
-        <p className="muted">Aún no hay entrenos esta semana. Abre una rutina y ponle día: aparecerá aquí, en Hoy y en tu agenda.</p>
-      ) : (
-        <ul className="list">
-          {rows.map((r) => {
-            const missed = !busy && !r.done && r.date < today
-            const to = r.sessionId ? `/entrenar/resumen/${r.sessionId}` : missed ? `/entrenar?anotar=${r.routineId ?? ''}&fecha=${r.date}${r.allDay ? '' : `&hora=${r.time}`}` : r.routineId ? `/entrenar/rutina/${r.routineId}` : `/agenda?fecha=${r.date}`
-            return (
-              <li key={r.key}>
-                <Link className="list-row plano" to={to}>
-                  <span>
-                    <b>{r.name}</b>
-                    <br />
-                    <span className="muted small">
-                      {r.date === today ? 'Hoy' : DAYS[weekday(r.date)]}
-                      {!r.done && r.date >= today && !r.allDay && ` a las ${r.time}`}
-                    </span>
-                  </span>
-                  {r.done ? (
-                    <span className="chip hecho">
-                      <Check size={14} strokeWidth={3} aria-hidden /> Hecho
-                    </span>
-                  ) : missed ? (
-                    <span className="chip">Anotar</span>
-                  ) : (
-                    <ChevronRight size={20} aria-hidden />
-                  )}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <div className="grid2">
-        <Link className="btn" to="/agenda">
-          Ver agenda
-        </Link>
-        <Link className="btn" to="/progreso">
-          Ver progreso
-        </Link>
+      <div className="list-row">
+        <h2>Tu semana</h2>
+        <button className="btn" onClick={() => setEdit(true)}>
+          {week.set ? 'Cambiar días' : 'Elegir días'}
+        </button>
       </div>
+      <ol className="siete">
+        {DAYS.map((name, d) => {
+          const date = shiftDate(weekStart(today), d)
+          const mine = rows.filter((r) => r.date === date)
+          return (
+            <li key={name} aria-current={date === today ? 'date' : undefined}>
+              <span className="dia-n">
+                <span aria-hidden>{name.slice(0, 3)}</span>
+                <span className="sr-only">{name}</span>
+                <b className="num">{Number(date.slice(8))}</b>
+              </span>
+              <div>
+                {!mine.length && <p className="muted">{date === today ? 'Hoy descansas' : 'Descanso'}</p>}
+                {mine.map((r) => {
+                  const routine = routines.find((x) => x.id === r.routineId)
+                  const text = (
+                    <span>
+                      <b>{r.name}</b>
+                      {routine && <span className="muted small">{focus(routine.items, byId)}</span>}
+                    </span>
+                  )
+                  if (!r.done && date < today && !busy)
+                    return (
+                      <button key={r.key} onClick={() => setLate({ ...r, evId: r.evId! })}>
+                        {text}
+                        <span className="chip">Pendiente</span>
+                      </button>
+                    )
+                  return (
+                    <Link key={r.key} to={r.sessionId ? `/entrenar/resumen/${r.sessionId}` : routine ? `/entrenar/rutina/${routine.id}` : `/agenda?fecha=${date}`}>
+                      {text}
+                      {r.done ? (
+                        <span className="chip hecho">
+                          <Check size={14} strokeWidth={3} aria-hidden /> Hecho
+                        </span>
+                      ) : (
+                        <span className="muted small num">
+                          {!r.allDay && r.time} <ChevronRight size={18} aria-hidden />
+                        </span>
+                      )}
+                    </Link>
+                  )
+                })}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      {edit && (
+        <Sheet title="Qué entrenas cada día" onClose={() => setEdit(false)}>
+          {(close) => <WeekForm week={week} routines={routines} byId={byId} onSaved={close} />}
+        </Sheet>
+      )}
+      {late && <NotToday plan={late} today={today} onClose={() => setLate(null)} />}
     </section>
   )
 }

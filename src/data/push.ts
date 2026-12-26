@@ -100,7 +100,7 @@ const plan = async () => {
       })),
     ),
   ])
-  return planReminders({ now: Date.now(), days, lead: p?.pushAgenda === false ? 0 : LEAD, meals: p?.pushMeals ?? true, waterGoal: p?.pushWater ? (goal?.water_ml ?? 0) : 0, weigh: p?.pushWeigh ?? true, quiet: p?.quiet, active })
+  return planReminders({ now: Date.now(), days, lead: p?.pushAgenda === false ? 0 : LEAD, meals: p?.pushMeals ?? true, gym: p?.pushGym ?? true, waterGoal: p?.pushWater ? (goal?.water_ml ?? 0) : 0, weigh: p?.pushWeigh ?? true, quiet: p?.quiet, active })
 }
 
 let last = '' // lo último que subió este teléfono: solo se vuelve a subir si cambió

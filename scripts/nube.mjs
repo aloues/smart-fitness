@@ -77,8 +77,8 @@ async function pushAndCalendar(br) {
   // Una semana de entrenos en la agenda
   await page.goto('http://localhost:4175/#/entrenar/programa')
   await page.getByRole('button', { name: 'Añadir las 5 rutinas' }).click()
-  await page.getByRole('button', { name: 'Añadir a la agenda' }).click()
-  await page.getByText('5 entrenos por semana en tu agenda').waitFor()
+  await page.getByRole('button', { name: 'Guardar mi semana' }).click()
+  await page.getByText('Semana guardada, también').waitFor()
   assert.equal(jobs.size, 0, 'sin activar los avisos no sube nada')
 
   await page.goto('http://localhost:4175/#/ajustes')

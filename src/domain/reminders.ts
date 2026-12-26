@@ -34,8 +34,11 @@ export const MAX_REMINDERS = 98
 /** ¿Cae en las horas de silencio? Pueden cruzar la medianoche. */
 export const isQuiet = (hhmm: string, [from, to]: [string, string]) => (from <= to ? hhmm >= from && hhmm < to : hhmm >= from || hhmm < to)
 
+/** Media hora después de la hora prevista de fin. */
+const AFTER = 30
+
 /** `lead`: minutos antes de cada evento; 0 = sin avisos de agenda. Solo devuelve lo que aún no pasa, por hora. */
-export function planReminders(o: { now: number; days: ReminderDay[]; lead: number; meals: boolean; waterGoal?: number; weigh?: boolean; quiet?: [string, string]; active?: Session }): Reminder[] {
+export function planReminders(o: { now: number; days: ReminderDay[]; lead: number; meals: boolean; gym?: boolean; waterGoal?: number; weigh?: boolean; quiet?: [string, string]; active?: Session }): Reminder[] {
   const out: Reminder[] = []
   const when = (date: string, hhmm: string) => new Date(`${date}T${hhmm}`).getTime()
   // El silencio no calla lo que la persona puso a una hora: su agenda.
@@ -46,8 +49,12 @@ export function planReminders(o: { now: number; days: ReminderDay[]; lead: numbe
         if (ev.allDay || status !== 'planificado') continue
         const mins = Math.min(o.lead, toMin(start)) // uno de las 00:05 no avisa el día anterior
         const url = ev.type === 'gym' ? '#/entrenar' : ev.mealType ? `#/nutricion/agregar?comida=${ev.mealType}&fecha=${date}` : '#/agenda'
-        out.push({ at: when(date, start) - mins * 60_000, title: ev.title.slice(0, 120) || 'Evento', body: mins ? `Empieza a las ${start}, en ${mins} min` : `Empieza a las ${start}`, url })
+        out.push({ at: when(date, start) - mins * 60_000, title: ev.title.slice(0, 120) || 'Evento', body: mins ? `Empieza a las ${start}, en ${mins} min${ev.type === 'gym' ? '. ¿Poco tiempo? Tienes una versión corta.' : ''}` : `Empieza a las ${start}`, url })
       }
+    // Un entreno que quedó sin anotar: una sola pregunta, y no si ya hay uno abierto (ese tiene su aviso).
+    if (o.gym && i < 2 && !(o.active && !o.active.endedAt && o.active.localDate === date))
+      for (const { ev, end, status } of occurrences)
+        if (ev.type === 'gym' && !ev.allDay && status === 'planificado') ask(date, toHHMM(Math.min(1439, toMin(end) + AFTER)), { title: `¿Hiciste ${ev.title}?`.slice(0, 120), body: 'Anótalo, haz la versión corta o pásalo a otro día.', url: '#/entrenar' })
     // Solo hoy y mañana: a quien dejó de abrir la app no se le insiste.
     if (o.meals && i < 2) for (const [meal, time, title] of ASK) if (!eaten.includes(meal)) ask(date, time, { title, body: 'Tócame para anotarla en un momento.', url: `#/nutricion/agregar?comida=${meal}&fecha=${date}` })
     if (o.waterGoal && i < 2) for (const [time, part] of DRINK) if (water < o.waterGoal * part) ask(date, time, { title: '¿Un vaso de agua?', body: 'Vas por debajo de tu meta de hoy. Tócame para anotarlo.', url: '#/' })

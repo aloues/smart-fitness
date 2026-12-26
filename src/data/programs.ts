@@ -1,6 +1,7 @@
 import type { GeneratedDay } from '../domain/generator'
 import { estimateMin } from '../domain/training'
 import { toHHMM, toMin, weekday } from '../domain/schedule'
+import { proposeWeek, replan, weekOf, type Days } from '../domain/week'
 import { localDate, shiftDate } from '../lib/dates'
 import { db, type CalendarEvent, type Routine, type RoutineItem } from './db'
 
@@ -103,19 +104,8 @@ export const addProgram = (ids: string[]) =>
     return added.map((r) => r.id)
   })
 
-/** Rutinas del programa que todavía no se repiten en la agenda. */
-export async function unscheduled() {
-  const today = localDate()
-  const [mine, events] = await Promise.all([myProgram(), db.events.toArray()])
-  return PROGRAM.flatMap((p) => {
-    const r = mine.get(p.id)
-    return r && !events.some((e) => e.routineId === r.id && e.weekdays.length && (!e.until || e.until >= today)) ? { routine: r, weekday: p.weekday } : []
-  })
-}
-
 /** Cada rutina en su día, todas las semanas, desde la primera fecha que cae en ese día. */
-const weekly = async (list: { routine: Routine; weekday: number }[], start: string): Promise<CalendarEvent[]> => {
-  const today = localDate()
+const weekly = async (list: { routine: Routine; weekday: number }[], start: string, today = localDate()): Promise<CalendarEvent[]> => {
   const sides = new Set((await db.exercises.toArray()).flatMap((e) => (e.perSide ? [e.id] : []))) // un lado a la vez tarda el doble
   return list.map(({ routine, weekday: wd }) => ({
     id: crypto.randomUUID(),
@@ -133,11 +123,28 @@ const weekly = async (list: { routine: Routine; weekday: number }[], start: stri
   }))
 }
 
-export const scheduleProgram = (start: string) =>
-  db.transaction('rw', db.routines, db.events, db.exercises, async () => {
-    const added = await weekly(await unscheduled(), start)
-    await db.events.bulkAdd(added)
-    return added.map((e) => e.id)
+/** La semana de entreno: la de la agenda o, si ninguna rutina tiene día todavía, una propuesta. */
+export async function myWeek() {
+  const [routines, events] = await Promise.all([db.routines.toArray(), db.events.toArray()])
+  const saved = weekOf(events, new Set(routines.map((r) => r.id)), localDate())
+  return { set: !!saved, ...(saved ?? { days: proposeWeek(routines, (id) => PROGRAM.find((p) => p.id === id)?.weekday), start: '18:30' }) }
+}
+
+/** Pone cada rutina en su día, todas las semanas. Si hoy ya se entrenó, cambia desde mañana. Devuelve cómo deshacerlo. */
+export const saveWeek = (want: Days, start: string, retime: boolean) =>
+  db.transaction('rw', db.routines, db.events, db.exercises, db.sessions, async () => {
+    const today = localDate()
+    const [routines, events, trained] = await Promise.all([db.routines.toArray(), db.events.toArray(), db.sessions.filter((s) => s.localDate === today && s.status !== 'cancelada').count()])
+    const from = trained ? shiftDate(today, 1) : today
+    const fresh = await weekly(want.flatMap((id, d) => routines.filter((r) => r.id === id).map((routine) => ({ routine, weekday: d }))), start, from)
+    const { put, add, remove } = replan(events, want, { from, start: retime ? start : undefined, routines: new Set(routines.map((r) => r.id)), make: (d) => fresh.find((e) => e.weekdays[0] === d)! })
+    await db.events.bulkPut([...put, ...add])
+    await db.events.bulkDelete(remove)
+    return () =>
+      db.transaction('rw', db.events, async () => {
+        await db.events.bulkDelete(add.map((e) => e.id))
+        await db.events.bulkPut(events.filter((e) => remove.includes(e.id) || put.some((p) => p.id === e.id)))
+      })
   })
 
 /** Guarda rutinas hechas a medida y, con `start`, las pone en la agenda. Devuelve cómo deshacerlo. */

@@ -27,7 +27,7 @@ Archivo variable, guardada en la app para que funcione sin conexión (licencia O
 
 1. **Hoy**: cuánto queda, qué sigue y la línea del día.
 2. **Nutrición**: lo mismo con detalle para corregir.
-3. **Entrenar**: qué toca y sus ejercicios en orden, la semana, las otras rutinas y el historial.
+3. **Entrenar**: qué toca hoy y qué se trabaja, la semana de lunes a domingo, las rutinas sin día y el historial.
 4. **Agenda** y **Progreso**.
 
 ### El plato del día
@@ -40,6 +40,8 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 
 - **Comer**: se juntan alimentos en «Tu plato» desde cualquier modo y se guarda una vez. La cantidad propuesta es la última usada y lo habitual de esa comida sale primero. Se ve cómo quedaría la meta antes de guardar.
 - **Entrenar**: un ejercicio a la vez. La reserva (RIR) se pregunta después de la serie, que es cuando se sabe.
+- **La semana manda**: cada rutina tiene su día. Al añadir rutinas se propone una semana ya repartida y se guarda con un botón; de ahí salen Hoy, la agenda y los avisos. Si hoy se descansa, se dice, y no hay botón de empezar.
+- **Siempre hay una salida**: un entreno que cuesta se hace corto, se pasa al primer día libre o se salta, con «Deshacer». Lo que quedó pendiente sale en la semana sin reproches.
 - **Mirar antes de editar**: tocar una rutina la enseña (orden, músculos, días y último peso); «Editar» es un botón dentro.
 - **Un ejercicio se reconoce por sus dos posiciones**: donde se va a entrenar, inicio y final van juntos, con número y nombre al lado. La biblioteca es una cuadrícula de dibujos grandes. El fondo del dibujo es blanco en claro, para que se distinga.
 - **La técnica no saca de donde estás**: tocar un dibujo abre una hoja encima. Desde el entreno, el historial es un enlace dentro de ella.
