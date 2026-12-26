@@ -16,15 +16,15 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### En la rama `s16/semana` (2026-12-25), sin publicar: tu semana de entreno
+### Publicado el 2026-12-25 (PR #14 y #15): tu semana de entreno, avisos y fluidez
 
 - **Causa**: el dueño añadió las 5 rutinas y no supo qué día iba cada una. Ponerlas en la agenda era un segundo paso y sin él tampoco había avisos de entreno.
 - **Semana**: al añadir rutinas se propone una semana; «Guardar mi semana» la pone en Entrenar, Hoy, la agenda y los avisos. «Cambiar días» no toca lo ya pasado. Lógica en `src/domain/week.ts`.
 - **Sin tiempo o sin ganas**: versión corta (4 ejercicios, 2 series), pasarlo al primer día libre o saltarlo. Lo pendiente de la semana ofrece lo mismo.
 - **Aviso nuevo**: media hora después de la hora de fin, si el entreno sigue sin anotar. Se apaga en Ajustes.
 - **Pantalla negra al cerrar «Agregar comida»**: abierta desde un aviso y tras cambiar de modo, la X retrocedía fuera de la app. Reproducido en WebKit 3 de 3 y corregido en todos los «volver» (`goBack`).
-- **Codex, 1 ronda:** 8 hallazgos, 6 corregidos. Se aceptan 2: «Deshacer» puede pisar lo que otro teléfono cambie en esos 8 segundos.
-- **Avisos de la app**: arriba, y se quitan con un toque o deslizando. Las hojas se arrastran para cerrar.
+- **Codex, 2 rondas:** 14 hallazgos, 11 corregidos. Se aceptan 3: «Deshacer» puede pisar lo que otro teléfono cambie en esos 8 segundos (2), y al cambiar de día se ve un instante lo del anterior (1).
+- **Avisos de la app**: arriba, y se quitan con un toque o deslizando. Las hojas se arrastran para cerrar. Probado con ratón en WebKit; con el dedo falta en un iPhone real, porque el simulador de GitHub no entrega los gestos.
 - **Fluidez**: con 6 meses de datos y un procesador 6 veces más lento, volver a Entrenar pasa de 0,7 s a 0,2 s, y ninguna pestaña ya vista se queda en blanco. La base local pasa a la versión 10 (índice por día en `sessions`); Supabase no cambia.
 - **Cuenta equivocada**: si se entra con una cuenta sin datos, la app dice con qué correo y ofrece entrar con otro.
 
