@@ -51,26 +51,42 @@ export function goalOn<T extends Swinging>(goal: T, date: string, gym: string[],
 // ---- Plan de comidas ----
 
 export type PlanFood = Macros & { id: string; name: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number }
-/** Rol en la comida: P/C/F se ajustan para cubrir proteína, carbohidratos y grasa; 'fijo' usa g. `max`: tope en gramos. `extra`: completa lo que falta y se omite si la persona no lo come. */
-export type Slot = { food: string; role: 'P' | 'C' | 'F' | 'fijo'; g?: number; max?: number; extra?: boolean }
+/**
+ * Rol en la comida: P/C/F se ajustan para cubrir proteína, carbohidratos y grasa; 'fijo' usa g. Con dos del mismo rol, el segundo pone lo que no alcanza el primero.
+ * `step`: lo mínimo que se puede servir de más o de menos (un huevo, una rebanada). `min` y `max`: lo normal en un plato. `extra`: completa lo que falta y se omite si es poco o si la persona no lo come.
+ */
+export type Slot = { food: string; role: 'P' | 'C' | 'F' | 'fijo'; g?: number; step?: number; min?: number; max?: number; extra?: boolean }
 export type PlanItem = { food: PlanFood; grams: number }
 
 export const MEAL_SHARE = { desayuno: 0.25, almuerzo: 0.35, cena: 0.25, snack: 0.15 } as const
 
 const KEY = { P: 'protein_g', C: 'carbs_g', F: 'fat_g' } as const
 
-/** Gramos de cada alimento para acercarse a la meta de la comida (ajuste iterativo, redondeado a 5 g). */
+/** Cantidad de cada alimento para acercarse a la meta de la comida, en porciones que se pueden servir. */
 export function solveMeal(slots: Slot[], catalog: Record<string, PlanFood>, target: { protein_g: number; carbs_g: number; fat_g: number }): PlanItem[] {
-  const g = slots.map((s) => (s.role === 'fijo' ? (s.g ?? 100) : 0))
-  for (let it = 0; it < 6; it++) {
-    slots.forEach((s, i) => {
-      if (s.role === 'fijo') return
-      const k = KEY[s.role]
-      const others = slots.reduce((a, o, j) => (j === i ? a : a + (catalog[o.food][k] * g[j]) / 100), 0)
-      g[i] = Math.min(s.max ?? 600, Math.max(0, ((target[k] - others) * 100) / catalog[s.food][k]))
-    })
+  const step = (s: Slot) => s.step ?? 5
+  const g = slots.map((s) => (s.role === 'fijo' ? Math.round((s.g ?? 100) / step(s)) * step(s) : 0))
+  const fixed = slots.map((s) => s.role === 'fijo')
+  const solve = () => {
+    for (let it = 0; it < 6; it++) {
+      slots.forEach((s, i) => {
+        if (s.role === 'fijo' || fixed[i]) return
+        const k = KEY[s.role]
+        const others = slots.reduce((a, o, j) => (j === i || (j > i && o.role === s.role && !fixed[j]) ? a : a + (catalog[o.food][k] * g[j]) / 100), 0)
+        g[i] = Math.min(s.max ?? 600, Math.max(s.extra ? 0 : (s.min ?? 0), ((target[k] - others) * 100) / catalog[s.food][k]))
+      })
+    }
   }
-  return slots.map((s, i) => ({ food: catalog[s.food], grams: Math.round(g[i] / 5) * 5 })).filter((x) => x.grams >= 5)
+  // Primero se redondea lo que va por piezas grandes; lo que se sirve a gusto corrige después la diferencia.
+  const order = slots.map((_, i) => i).filter((i) => !fixed[i]).sort((a, b) => step(slots[b]) * catalog[slots[b].food].kcal - step(slots[a]) * catalog[slots[a].food].kcal)
+  for (const i of order) {
+    solve()
+    const s = slots[i]
+    g[i] = Math.round(g[i] / step(s)) * step(s)
+    if (s.extra && g[i] < (s.min ?? 0)) g[i] = 0
+    fixed[i] = true
+  }
+  return slots.map((s, i) => ({ food: catalog[s.food], grams: Math.round(g[i] * 10) / 10 })).filter((x) => x.grams > 0)
 }
 
 export function totals(items: PlanItem[]) {

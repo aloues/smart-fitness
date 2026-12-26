@@ -54,6 +54,8 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 - **Volver a una pestaña es instantáneo**: se muestra lo último que se vio y se corrige al leer la base (`useKept`).
 - **La agenda es un calendario** (Google Calendar en el teléfono como referencia): Día y Semana por horas, Mes con nombres. Se ven los huecos y lo que se cruza va lado a lado. Tocar un hueco crea ahí, tocar un evento abre su ficha, deslizar de lado cambia de día. La vista elegida se recuerda.
 - **Color por tipo de evento** (`.ev-*`): solo en la agenda y siempre con el nombre. No son los colores de los macros.
+- **El plan se sirve, no se calcula**: huevos, rebanadas, cucharaditas y medias piezas, con el peso al lado. Cada alimento tiene un mínimo y un máximo normales en un plato.
+- **Progreso en tres partes** (Cuerpo, Comida, Entreno). La revisión semanal enseña los números y el botón; el porqué va plegado.
 - **Una acción a la vista**: la ficha de un evento pone arriba lo que casi siempre se hace (Iniciar, Registrar o Hecho) y debajo lo demás, con «Deshacer» en el aviso.
 - **Deshacer antes que confirmar**: solo se pregunta cuando se pierde algo que no se puede recuperar.
 - **Lo desconocido se dice**: gris en el aro y «sin dato» en el texto, nunca cero.

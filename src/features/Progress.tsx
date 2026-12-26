@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useKept } from '../lib/useKept'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Camera, Trash2 } from 'lucide-react'
 import { BodyMap, MuscleList, RecoveryMap } from '../components/BodyMap'
 import { BarChart, TrendChart } from '../components/Charts'
@@ -19,6 +19,7 @@ import { useNow } from '../lib/clock'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { parseNum } from '../lib/parseNum'
 
+const PARTS = { cuerpo: 'Cuerpo', comida: 'Comida', entreno: 'Entreno' }
 const r = (n: number | null) => (n == null ? '—' : Math.round(n).toLocaleString('es-PE'))
 const short = (date: string) => `${+date.slice(8)}/${+date.slice(5, 7)}`
 
@@ -47,6 +48,9 @@ export function Progress() {
       goal,
     }
   }, [today, half])
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('ver') ?? ''
+  const part = asked in PARTS ? asked : 'cuerpo'
   const [table, setTable] = useState(false)
   const [days, setDays] = useState<7 | 28 | 'recuperacion'>(7)
 
@@ -59,7 +63,16 @@ export function Progress() {
       <header className="page-head">
         <h1>Progreso</h1>
       </header>
+      <div className="segmented" role="group" aria-label="Qué ver">
+        {Object.entries(PARTS).map(([id, label]) => (
+          <button key={id} aria-pressed={id === part} onClick={() => setParams({ ver: id }, { replace: true })}>
+            {label}
+          </button>
+        ))}
+      </div>
 
+      {part === 'cuerpo' && (
+      <>
       <WeeklyReview today={today} />
 
       <section className="card">
@@ -110,6 +123,11 @@ export function Progress() {
       <Link className="btn block" to="/progreso/fotos">
         <Camera size={18} aria-hidden /> Fotos de progreso
       </Link>
+      </>
+      )}
+
+      {part === 'comida' && (
+      <>
 
       <section className="card">
         <h2>Nutrición en los últimos 7 días</h2>
@@ -139,6 +157,12 @@ export function Progress() {
         )}
       </section>
 
+      <PlanReport today={today} only="comida" />
+      </>
+      )}
+
+      {part === 'entreno' && (
+      <>
       <section className="card">
         <h2>Kilos movidos por semana</h2>
         {data.weeks.every((w) => w.sessions === 0) ? (
@@ -171,7 +195,7 @@ export function Progress() {
         )}
       </section>
 
-      <PlanReport today={today} />
+      <PlanReport today={today} only="gym" />
 
       <Attendance grid={data.grid} />
 
@@ -229,6 +253,8 @@ export function Progress() {
           </>
         )}
       </section>
+      </>
+      )}
     </>
   )
 }
@@ -287,92 +313,101 @@ function WeeklyReview({ today }: { today: string }) {
   }
 
   if (!data) return null
-  const { result, goal, answer } = data
+  const { result, goal, answer, spend } = data
   return (
-    <>
     <section className="card" aria-label="Revisión semanal">
       <h2>Revisión semanal</h2>
       {answer ? (
         <p>{answer.accepted ? `Esta semana cambiaste tu meta en ${answer.delta > 0 ? '+' : '−'}${Math.abs(answer.delta)} kcal al día. La volvemos a mirar en 2 semanas.` : 'Esta semana decidiste mantener tu meta.'}</p>
       ) : (
-        <>
-          <p>
-            <b>{TITLE[result.kind]}.</b> {result.kind === 'faltan-datos' ? result.need : result.why}
-          </p>
-          {result.kind === 'ajuste' && (
-            <>
-              <p className="num">
-                {r(goal!.kcal)} → <b>{r(result.kcal)} kcal</b> al día. El cambio sale de los carbohidratos.
-              </p>
-              <div className="actions">
-                <button className="btn ghost" onClick={() => void decide(result, goal!, false)}>
-                  Mantener mi meta
-                </button>
-                <button className="btn primary" onClick={() => void decide(result, goal!, true)}>
-                  Usar la meta nueva
-                </button>
-              </div>
-            </>
-          )}
-        </>
+        <p>
+          <b>{TITLE[result.kind]}.</b>
+          {result.kind === 'faltan-datos' && ` ${result.need}`}
+          {result.kind === 'ajuste' && ` ${r(goal!.kcal)} → ${r(result.kcal)} kcal al día. El cambio sale de los carbohidratos.`}
+        </p>
       )}
+      {spend.kind === 'gasto' && (
+        <div className="stats" role="group" aria-label="Tu gasto real">
+          <div>
+            <span className="muted small">Gastas al día</span>
+            <strong className="num">{r(spend.kcal)} kcal</strong>
+            <span className="muted small">
+              entre {r(spend.kcal - spend.margin)} y {r(spend.kcal + spend.margin)}
+            </span>
+          </div>
+          <div>
+            <span className="muted small">Comes al día</span>
+            <strong className="num">{r(spend.eaten)} kcal</strong>
+            {goal?.kcal ? <span className="muted small">meta {r(goal.kcal)}</span> : null}
+          </div>
+          <div>
+            <span className="muted small">Tu peso</span>
+            <strong className="num">{Math.abs(spend.perWeek) < 0.1 ? 'Igual' : `${spend.perWeek < 0 ? '−' : '+'}${Math.abs(spend.perWeek).toLocaleString('es-PE')} kg`}</strong>
+            <span className="muted small">por semana</span>
+          </div>
+        </div>
+      )}
+      {!answer && result.kind === 'ajuste' && (
+        <div className="actions">
+          <button className="btn ghost" onClick={() => void decide(result, goal!, false)}>
+            Mantener mi meta
+          </button>
+          <button className="btn primary" onClick={() => void decide(result, goal!, true)}>
+            Usar la meta nueva
+          </button>
+        </div>
+      )}
+      <details>
+        <summary>Por qué</summary>
+        <div className="pila">
+          {result.kind !== 'faltan-datos' && <p>{result.why}</p>}
+          <SpendWhy spend={spend} formula={data.formula} goal={goal?.kcal} objective={data.objective} />
+        </div>
+      </details>
     </section>
-    <SpendCard spend={data.spend} formula={data.formula} goal={goal?.kcal} objective={data.objective} />
-    </>
   )
 }
 
-/** Cuánto gasta de verdad, según su peso y lo que anotó. Informa; quien propone cambiar la meta es la revisión semanal. */
-function SpendCard({ spend: s, formula, goal, objective }: { spend: Spend; formula?: number; goal?: number | null; objective: Objective }) {
-  const week = s.kind === 'gasto' ? Math.abs(s.perWeek) : 0
+/** De dónde sale lo que gasta. Informa; quien propone cambiar la meta es la revisión. */
+function SpendWhy({ spend: s, formula, goal, objective }: { spend: Spend; formula?: number; goal?: number | null; objective: Objective }) {
+  if (s.kind === 'faltan-datos')
+    return (
+      <>
+        <p>Para calcular cuánto gastas: {s.need}</p>
+        <p className="muted small">
+          En las últimas 4 semanas llevas {s.weighed} {s.weighed === 1 ? 'día' : 'días'} con pesaje y {s.logged} con la comida completa entre el primero y el último.
+        </p>
+      </>
+    )
+  if (s.kind === 'no-cuadra') return <p>Lo que anotas no cuadra con tu peso: saldría un gasto imposible. Casi siempre faltan comidas, aceite o bebidas por anotar.</p>
   // Solo se avisa si la meta queda al otro lado de todo el margen: dentro de él no se sabe.
-  const against = s.kind !== 'gasto' || !goal ? null : objective === 'perder' && goal >= s.kcal + s.margin ? 'bajes' : objective === 'ganar' && goal <= s.kcal - s.margin ? 'subas' : null
+  const against = !goal ? null : objective === 'perder' && goal >= s.kcal + s.margin ? 'bajes' : objective === 'ganar' && goal <= s.kcal - s.margin ? 'subas' : null
   return (
-    <section className="card" aria-label="Tu gasto real">
-      <h2>Tu gasto real</h2>
-      {s.kind === 'faltan-datos' ? (
-        <>
-          <p>{s.need}</p>
-          <p className="muted small">
-            En las últimas 4 semanas llevas {s.weighed} {s.weighed === 1 ? 'día' : 'días'} con pesaje y {s.logged} con la comida completa entre el primero y el último.
-          </p>
-        </>
-      ) : s.kind === 'no-cuadra' ? (
-        <p>Lo que anotas no cuadra con tu peso: saldría un gasto imposible. Casi siempre faltan comidas, aceite o bebidas por anotar.</p>
-      ) : (
-        <>
-          <p className="num">
-            Gastas unas <b>{r(s.kcal)} kcal</b> al día (entre {r(s.kcal - s.margin)} y {r(s.kcal + s.margin)}).
-          </p>
-          <p>
-            Comes unas {r(s.eaten)} kcal y tu peso {week < 0.1 ? 'se mantiene' : `${s.perWeek < 0 ? 'baja' : 'sube'} ${week.toLocaleString('es-PE')} kg por semana`}.
-          </p>
-          {against && (
-            <p>
-              <b>Tu meta de {r(goal!)} kcal está por {against === 'bajes' ? 'encima' : 'debajo'} de tu gasto:</b> con ella es difícil que {against}. La revisión semanal la mueve poco a poco; si quieres, <Link to="/ajustes">cámbiala tú</Link>.
-            </p>
-          )}
-          <p className="muted small">
-            Sale de tus últimas 4 semanas, no de una fórmula{formula ? ` (la del cuestionario da ${r(Math.round(formula / 50) * 50)})` : ''}. Si se te olvida anotar comidas, sale más bajo de lo real.
-          </p>
-        </>
+    <>
+      {against && (
+        <p>
+          <b>Tu meta de {r(goal!)} kcal está por {against === 'bajes' ? 'encima' : 'debajo'} de tu gasto:</b> con ella es difícil que {against}. La revisión semanal la mueve poco a poco; si quieres, <Link to="/ajustes">cámbiala tú</Link>.
+        </p>
       )}
-    </section>
+      <p className="muted small">
+        Tu gasto sale de tus últimas 4 semanas, no de una fórmula{formula ? ` (la del cuestionario da ${r(Math.round(formula / 50) * 50)})` : ''}. Si se te olvida anotar comidas, sale más bajo de lo real.
+      </p>
+    </>
   )
 }
 
 const hm = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`)
 
 /** Lo que la agenda tenía hasta ahora frente a lo que se hizo. */
-function PlanReport({ today }: { today: string }) {
+function PlanReport({ today, only }: { today: string; only: 'comida' | 'gym' }) {
   const [last, setLast] = useState(false)
   const rows = useLiveQuery(async () => {
     const monday = shiftDate(weekStart(today), last ? -7 : 0)
     const dates = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter((d) => d <= today)
     const now = new Date().toTimeString().slice(0, 5)
     // De hoy solo cuenta lo que ya terminó o ya se hizo: lo de la noche todavía no se ha fallado.
-    return planVsDone((await Promise.all(dates.map(occurrencesOn))).flat().filter((o) => o.date < today || o.status !== 'planificado' || (!o.ev.allDay && o.end <= now)))
-  }, [today, last])
+    return planVsDone((await Promise.all(dates.map(occurrencesOn))).flat().filter((o) => o.date < today || o.status !== 'planificado' || (!o.ev.allDay && o.end <= now))).filter((row) => row.type === only)
+  }, [today, last, only])
   if (!rows) return null
   return (
     <section className="card" aria-label="Lo planeado y lo hecho">
@@ -387,7 +422,7 @@ function PlanReport({ today }: { today: string }) {
       </div>
       {rows.length === 0 ? (
         <p className="muted">
-          Todavía no hay entrenos ni comidas de tu agenda que contar. <Link to="/agenda">Ir a la agenda</Link>
+          Todavía no hay {only === 'gym' ? 'entrenos' : 'comidas'} de tu agenda que contar. <Link to="/agenda">Ir a la agenda</Link>
         </p>
       ) : (
         <ul className="list">

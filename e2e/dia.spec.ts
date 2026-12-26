@@ -135,10 +135,11 @@ test('un día completo: desayuno, plan, entreno con descansos, olvidos y la mañ
   // ---- 21:00: no anota la cena y cierra. Progreso
   await at('2027-01-04T21:00', '/progreso')
   await look('progreso')
+  for (const part of ['Comida', 'Entreno']) (await button(part).click(), await look(`progreso-${part.toLowerCase()}`))
 
   // ---- Martes 8:00: día nuevo, con los olvidos de ayer
   await at('2027-01-05T08:00', '/')
-  await expect(page.getByText('¿Se te pasó anotar algo ayer?')).toBeVisible()
+  await page.getByText('¿Se te pasó anotar algo ayer?').click()
   await expect(page.getByText(/Sin registrar: .*cena/i)).toBeVisible()
   await look('olvidos')
   await page.getByRole('link', { name: 'Añadir cena de ayer' }).click()

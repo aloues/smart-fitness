@@ -614,6 +614,9 @@ main:has(> .agenda) { display: flex; flex-direction: column; min-height: 0; padd
 .todo-dia > .small { padding-left: 10px; font-size: .75rem; line-height: 1.15; }
 .todo-dia > div { display: grid; gap: 2px; padding-right: 2px; }
 
+/* Plan: el peso y la medida casera. */
+.sirve { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 10px; flex: none; }
+
 /* Un color por tipo de evento, siempre con su nombre. Lo hecho se aclara y lleva su marca; lo omitido se tacha. */
 .ev-gym { --ev: #d42a20; } .ev-comida { --ev: #14804a; } .ev-agua { --ev: #0b7285; } .ev-descanso { --ev: #6b4fbb; } .ev-trabajo { --ev: #1f5fe0; } .ev-otro { --ev: #565d68; }
 .ev { display: block; min-width: 0; overflow: clip; border: 0; border-radius: 8px; padding: 2px 8px; background: var(--ev); color: #fff; font-size: .9rem; line-height: 1.2; text-align: left; cursor: pointer; }

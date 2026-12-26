@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { X } from 'lucide-react'
 import type { MealItem } from '../data/db'
 import { forgotten } from '../domain/day'
 import { mealLabel, useDayLine } from './DayLine'
@@ -9,7 +8,7 @@ import { NotToday } from './training/NotToday'
 
 const SEEN = 'sf-olvidos'
 
-/** Lo que ayer quedó sin anotar, para completarlo con un toque. Se pregunta una vez por día. */
+/** Lo que ayer quedó sin anotar, en una línea que se abre para completarlo. Se pregunta una vez por día. */
 export function Forgot({ yesterday, meals }: { yesterday: string; meals: MealItem[] | undefined }) {
   const plan = useDayLine(yesterday, meals, null)
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN))
@@ -19,13 +18,10 @@ export function Forgot({ yesterday, meals }: { yesterday: string; meals: MealIte
   if (!gym && !missing.length) return null
   const list = missing.map((m) => mealLabel(m).toLowerCase()).join(' y ')
   return (
-    <section className="card" aria-label="Quedó sin anotar">
-      <div className="list-row">
+    <details className="card dia ayer" aria-label="Quedó sin anotar">
+      <summary>
         <h2>¿Se te pasó anotar algo ayer?</h2>
-        <button className="icon-btn" aria-label="No, nada más" onClick={() => (localStorage.setItem(SEEN, yesterday), setSeen(yesterday))}>
-          <X size={20} aria-hidden />
-        </button>
-      </div>
+      </summary>
       {gym && (
         <div className="list-row">
           <span>
@@ -52,6 +48,9 @@ export function Forgot({ yesterday, meals }: { yesterday: string; meals: MealIte
           </Link>
         </div>
       )}
-    </section>
+      <button className="btn ghost" onClick={() => (localStorage.setItem(SEEN, yesterday), setSeen(yesterday))}>
+        No, nada más
+      </button>
+    </details>
   )
 }

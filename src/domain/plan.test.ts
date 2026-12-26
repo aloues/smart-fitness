@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { goalsFor, MEAL_SHARE, goalOn, planMeal, shopping, solveMeal, totals } from './plan'
-import { AISLES, CATALOG, CATALOG_BY_ID, TEMPLATES } from '../data/foodCatalog'
+import { AISLES, CATALOG, CATALOG_BY_ID, serving, TEMPLATES } from '../data/foodCatalog'
 import type { MealType } from '../data/db'
 
 const base = { c: 5 as const, age: 30, heightCm: 180, weightKg: 80, activity: 1.55 }
@@ -36,6 +36,25 @@ describe('plan de comidas', () => {
       }
     }
   })
+})
+
+it('porciones que se pueden servir, para cuerpos y metas muy distintos', () => {
+  for (const weightKg of [48, 75, 110]) for (const activity of [1.2, 1.725]) for (const objective of ['perder', 'ganar'] as const) {
+    const g = goalsFor({ ...base, weightKg, activity, objective })!
+    for (const [meal, share] of Object.entries(MEAL_SHARE) as [MealType, number][])
+      for (const slots of TEMPLATES[meal]) {
+        const items = solveMeal(slots, CATALOG_BY_ID, { protein_g: g.protein_g * share, carbs_g: g.carbs_g * share, fat_g: g.fat_g * share })
+        const what = `${g.kcal} ${meal}: ${items.map((i) => `${i.food.name} ${i.grams}`).join(', ')}`
+        for (const i of items) {
+          const s = slots.find((x) => x.food === i.food.id)!
+          expect(Math.abs(i.grams / s.step! - Math.round(i.grams / s.step!)), what).toBeLessThan(0.01)
+          expect(i.grams, what).toBeLessThanOrEqual(s.max ?? 600)
+          if (s.min) expect(i.grams, what).toBeGreaterThanOrEqual(s.min)
+        }
+        expect(Math.abs(totals(items).kcal / (g.kcal * share) - 1), what).toBeLessThan(0.25)
+      }
+  }
+  expect(['cat-huevo:150', 'cat-pan:32', 'cat-palta:50', 'cat-platano:177', 'cat-aceite:13.5', 'cat-leche:257.5', 'cat-pollo:190'].map((x) => serving(x.split(':')[0], +x.split(':')[1]))).toEqual(['3 unidades', '1 rebanada', '¼ unidad', '1½ unidades', '3 cucharaditas', '250 ml', '190 g'])
 })
 
 describe('desayunos con huevo', () => {

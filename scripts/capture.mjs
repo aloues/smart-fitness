@@ -118,7 +118,7 @@ if (!process.env.ROUTES) {
   await shot('flujo8b-compartir')
   await page.keyboard.press('Escape')
   delete process.env.FOLD
-  await page.goto(`${base}#/progreso`)
+  await page.goto(`${base}#/progreso?ver=entreno`)
   await tap('button', 'Recuperación')
   await page.waitForTimeout(300)
   await shot('flujo8c-recuperacion')

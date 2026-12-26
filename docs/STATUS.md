@@ -16,12 +16,18 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### En la rama `s17/agenda` (2026-12-25), sin publicar: la agenda como calendario
+### En la rama `s18/mejoras` (2026-12-25), sin publicar: plan servible, Hoy y Progreso
+
+- **Plan**: porciones reales (`UNITS` y `TEMPLATES` en `src/data/foodCatalog.ts`, reparto en `solveMeal`). En 12 perfiles de prueba cada comida queda a menos del 25 % de sus kcal, y casi siempre a menos del 15 %.
+- **Hoy**: lo que toca va justo bajo el resumen, y lo olvidado de ayer es una línea que se abre.
+- **Progreso**: Cuerpo, Comida y Entreno. «Revisión semanal» y «Tu gasto real» son una sola tarjeta.
+
+### Publicado el 2026-12-25 (PR #16): la agenda como calendario
 
 - **Vistas**: Día, Semana (por horas, con la línea de ahora) y Mes. Gestos y ficha de evento: ver [DESIGN](DESIGN.md).
 - **Crear es más corto**: el título es opcional, mover el inicio conserva la duración y «Buscar hueco libre» vive en el formulario.
 - **Otros calendarios** (Google, exportar, importar) están en los tres puntos.
-- **Auditoría de interfaz** de 14 pantallas, con mejoras propuestas por orden: [UI_2026-12](audit/UI_2026-12.md). Nada de esa lista está hecho.
+- **Auditoría de interfaz** de 14 pantallas, con mejoras propuestas por orden: [UI_2026-12](audit/UI_2026-12.md).
 - **Codex, 1 ronda:** 6 hallazgos, 5 corregidos. Se acepta 1: «Deshacer» puede pisar un cambio hecho a la vez en otra pantalla.
 - **Google Calendar** sigue de ida y a mano. Falta que el dueño habilite la API y el permiso.
 
