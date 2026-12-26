@@ -82,8 +82,9 @@ export function solveMeal(slots: Slot[], catalog: Record<string, PlanFood>, targ
   for (const i of order) {
     solve()
     const s = slots[i]
-    g[i] = Math.round(g[i] / step(s)) * step(s)
-    if (s.extra && g[i] < (s.min ?? 0)) g[i] = 0
+    const least = s.extra ? (s.min ?? 0) : 0
+    // Un extra pequeño se sirve entero o no se sirve: lo que quede más cerca.
+    g[i] = g[i] < least ? (g[i] >= least / 2 ? least : 0) : Math.round(g[i] / step(s)) * step(s)
     fixed[i] = true
   }
   return slots.map((s, i) => ({ food: catalog[s.food], grams: Math.round(g[i] * 10) / 10 })).filter((x) => x.grams > 0)

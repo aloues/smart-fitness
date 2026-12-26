@@ -50,7 +50,7 @@ export function Progress() {
   }, [today, half])
   const [params, setParams] = useSearchParams()
   const asked = params.get('ver') ?? ''
-  const part = asked in PARTS ? asked : 'cuerpo'
+  const part = Object.hasOwn(PARTS, asked) ? asked : 'cuerpo'
   const [table, setTable] = useState(false)
   const [days, setDays] = useState<7 | 28 | 'recuperacion'>(7)
 
@@ -360,7 +360,7 @@ function WeeklyReview({ today }: { today: string }) {
       <details>
         <summary>Por qué</summary>
         <div className="pila">
-          {result.kind !== 'faltan-datos' && <p>{result.why}</p>}
+          {!answer && result.kind !== 'faltan-datos' && <p>{result.why}</p>}
           <SpendWhy spend={spend} formula={data.formula} goal={goal?.kcal} objective={data.objective} />
         </div>
       </details>

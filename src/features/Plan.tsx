@@ -204,7 +204,7 @@ export function Plan() {
                     <span>
                       <b>{m.label}</b>
                       <br />
-                      {m.plan ? <span className="muted small">{m.plan.items.map(({ food, grams }) => `${food.name.replace(/ \(.*/, '')} ${serving(food.id, grams)}`).join(', ')}</span> : <NoOption />}
+                      {m.plan ? <span className="muted small">{m.plan.items.map(({ food, grams }) => `${food.name} ${serving(food.id, grams)}`).join(', ')}</span> : <NoOption />}
                     </span>
                     {m.plan && (
                       <button className="icon-btn" onClick={() => another(date, m.id, m.plan!.v)} aria-label={`Otra opción de ${m.label}, ${longDate(date)}`}>

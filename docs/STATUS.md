@@ -20,6 +20,7 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 
 - **Plan**: porciones reales (`UNITS` y `TEMPLATES` en `src/data/foodCatalog.ts`, reparto en `solveMeal`). En 12 perfiles de prueba cada comida queda a menos del 25 % de sus kcal, y casi siempre a menos del 15 %.
 - **Hoy**: lo que toca va justo bajo el resumen, y lo olvidado de ayer es una línea que se abre.
+- **Codex, 1 ronda:** 4 hallazgos, los 4 corregidos.
 - **Progreso**: Cuerpo, Comida y Entreno. «Revisión semanal» y «Tu gasto real» son una sola tarjeta.
 
 ### Publicado el 2026-12-25 (PR #16): la agenda como calendario

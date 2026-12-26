@@ -57,6 +57,11 @@ it('porciones que se pueden servir, para cuerpos y metas muy distintos', () => {
   expect(['cat-huevo:150', 'cat-pan:32', 'cat-palta:50', 'cat-platano:177', 'cat-aceite:13.5', 'cat-leche:257.5', 'cat-pollo:190'].map((x) => serving(x.split(':')[0], +x.split(':')[1]))).toEqual(['3 unidades', '1 rebanada', '¼ unidad', '1½ unidades', '3 cucharaditas', '250 ml', '190 g'])
 })
 
+it('un extra se sirve entero si queda más cerca de la meta que quitarlo', () => {
+  const rice = (carbs_g: number) => solveMeal([{ food: 'cat-papa', role: 'C', step: 25, max: 400 }, { food: 'cat-arroz', role: 'C', step: 10, min: 20, extra: true }], CATALOG_BY_ID, { protein_g: 0, carbs_g, fat_g: 0 }).find((i) => i.food.id === 'cat-arroz')?.grams
+  expect([rice(81), rice(75)]).toEqual([20, undefined]) // 400 g de papa dan 70 g
+})
+
 describe('desayunos con huevo', () => {
   const g = goalsFor({ ...base, weightKg: 110, activity: 1.375, objective: 'perder' })!
   const eat = (v: number, avoid?: string[]) => planMeal('desayuno', '2026-12-25', g, TEMPLATES, CATALOG_BY_ID, v, avoid)!
