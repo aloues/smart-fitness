@@ -168,6 +168,8 @@ try {
   else {
     warnings.push('deslizar para borrar: SIN PROBAR; se borró desde su hoja')
     await tap('^Editar ')
+    // La hoja tarda 0,3 s en subir: antes, el botón está fuera de la pantalla.
+    await until('hoja quieta', () => js('const d = document.querySelector("dialog[open]"); return !!d && !d.getAnimations().length && d.getBoundingClientRect().bottom <= innerHeight + 1'))
     await tap('^Borrar', 'dialog[open] button')
   }
   await until('borrado', async () => (await count()) === before - 1)
