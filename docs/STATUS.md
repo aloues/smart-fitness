@@ -16,6 +16,13 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### Publicado el 2026-12-26 (PR #20): alimentos básicos, corregir recetas y entreno
+
+- **Buscador**: 38 alimentos básicos (`withBasics` en `src/data/foodCatalog.ts`), también como ingredientes. Busca sin tildes.
+- **Tus alimentos** (`/nutricion/alimentos`): corregir y borrar alimentos y recetas. Antes no se podía borrar ninguno ni corregir una receta. Lo ya registrado no cambia.
+- **Entreno**: la sugerencia de peso desaparece al hacer la primera serie; antes proponía bajar a quien ya iba por encima.
+- **Editar rutina**: «Guardar» queda fijo arriba. **Ejercicio**: 5 sesiones y «Ver más».
+
 ### Publicado el 2026-12-26 (PR #19): la agenda llega sola a Google, Apple u Outlook
 
 - **Enlace secreto** en Agenda, tres puntos (`Subscribe.tsx`). El calendario lo relee solo; no necesita la API de Google ni permisos. Es de ida: lo que se cambie allá no vuelve.

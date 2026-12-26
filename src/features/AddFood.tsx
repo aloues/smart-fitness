@@ -8,8 +8,9 @@ import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { toast } from '../components/Toast'
 import { db, favorites, foodLabel, MEAL_TYPES, type Favorite, type Food, type MealItem } from '../data/db'
 import { IDEA, listFavorites, saveIdea } from '../data/favorites'
-import { matchOwnFood, type AiItem } from '../domain/aiMeal'
+import { matchOwnFood, plainText, type AiItem } from '../domain/aiMeal'
 import type { Product } from '../domain/barcode'
+import { withBasics } from '../data/foodCatalog'
 import { mealByHour, rankFoods } from '../domain/day'
 import { progress, scale, sum, times, type Nutrients } from '../domain/nutrition'
 import { toHHMM } from '../domain/schedule'
@@ -62,12 +63,15 @@ export function AddFood() {
   }, [])
   const favs = useLiveQuery(listFavorites, [])
   const foods = data?.foods ?? []
-  const q = query.trim().toLowerCase()
-  const shownFavs = (favs ?? []).filter((f) => `${f.name} ${f.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(q))
-  const matches = data ? rankFoods(foods, data.items, mealType).filter(({ food: f }) => `${f.name} ${f.brand ?? ''}`.toLowerCase().includes(q)).slice(0, 60) : []
+  const all = withBasics(foods)
+  const q = plainText(query)
+  const shownFavs = (favs ?? []).filter((f) => plainText(`${f.name} ${f.items.map((i) => i.name).join(' ')}`).includes(q))
+  const matches = data ? rankFoods(all, data.items, mealType).filter(({ food: f }) => plainText(`${f.name} ${f.brand ?? ''}`).includes(q)) : []
   // Al buscar manda lo escrito: una sola lista.
   const usual = q ? [] : matches.filter((m) => m.usual).slice(0, 5)
-  const rest = matches.filter((m) => !usual.includes(m))
+  const others = matches.filter((m) => !usual.includes(m))
+  const basics = q ? [] : others.filter((m) => !m.used && m.food.source === 'referencia' && !m.food.createdAt)
+  const rest = others.filter((m) => !basics.includes(m)).slice(0, 60)
 
   /** Lo que ya está en el plato suma otra porción a su fila, en vez de repetirse. */
   const add = (food: Food, grams: number) =>
@@ -131,7 +135,8 @@ export function AddFood() {
     leave()
   }
 
-  if (creating === 'receta') return <RecipeForm initialName={query} foods={foods} onCancel={closeForm} onCreated={created} />
+  if (fixing?.recipe) return <RecipeForm food={fixing} foods={all} onCancel={closeForm} onCreated={fixed} />
+  if (creating === 'receta') return <RecipeForm initialName={query} foods={all} onCancel={closeForm} onCreated={created} />
   if (fixing) return <FoodForm food={fixing} onCancel={closeForm} onSaved={fixed} />
   if (creating || draft) return <FoodForm name={query} draft={draft ?? undefined} onCancel={closeForm} onSaved={created} />
 
@@ -193,8 +198,8 @@ export function AddFood() {
       {mode === 'buscar' ? (
         <>
           <label className="field">
-            <span className="sr-only">Buscar en mis alimentos</span>
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en mis alimentos" enterKeyHint="search" style={{ background: 'var(--card)' }} />
+            <span className="sr-only">Buscar un alimento</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar un alimento" enterKeyHint="search" style={{ background: 'var(--card)' }} />
           </label>
           {usual.length > 0 && (
             <section className="favoritas-cab" aria-label="Lo que sueles comer">
@@ -232,17 +237,24 @@ export function AddFood() {
               </ul>
             </section>
           )}
-          {data && matches.length === 0 && <p className="muted">{foods.length ? 'Ningún alimento tuyo se llama así. Puedes crearlo abajo.' : 'Todavía no tienes alimentos guardados. Crea el primero o usa una foto.'}</p>}
+          {data && matches.length === 0 && <p className="muted">Ningún alimento se llama así. Créalo aquí abajo o usa una foto.</p>}
           {rest.length > 0 && (usual.length > 0 || shownFavs.length > 0) && !q && <h2>Tus otros alimentos</h2>}
           {rest.length > 0 && foodList(rest)}
           <div className="grid2">
             <button className="btn" onClick={() => setCreating('alimento')}>
               Crear alimento
             </button>
-            <button className="btn" onClick={() => setCreating('receta')} disabled={!foods.length} title={foods.length ? undefined : 'Primero crea los ingredientes como alimentos'}>
+            <button className="btn" onClick={() => setCreating('receta')}>
               Crear receta
             </button>
           </div>
+          {basics.length > 0 && (
+            <details className="card dia" open={!foods.length}>
+              <summary>Alimentos básicos</summary>
+              <p className="muted small">Valores de referencia. Si tu producto trae etiqueta, crea el tuyo.</p>
+              {foodList(basics)}
+            </details>
+          )}
         </>
       ) : mode === 'codigo' ? (
         <BarcodeScan key={scans} onFood={created} onDraft={(product, fromOff) => setDraft({ product, fromOff })} onBusy={setLooking} />
@@ -269,7 +281,7 @@ export function AddFood() {
             <>
               <ul className="list en-plato">
                 {rows.map(({ s, g, ok, m }) => {
-                  const own = foods.find((f) => f.id === s.foodId)
+                  const own = all.find((f) => f.id === s.foodId)
                   const set = (grams: string) => setPlate(plate.map((x) => (x.key === s.key ? { ...x, grams } : x)))
                   const bump = (d: number) => set(String(Math.max(s.step, Math.round((ok ? g! : 0) + d))))
                   return (
@@ -282,7 +294,7 @@ export function AddFood() {
                           {m ? (m.kcal == null ? 'kcal sin dato' : `${fmt(m.kcal)} kcal`) : 'cantidad no válida'}
                           {s.note && `, ${s.note}`}
                         </span>
-                        {own && !own.recipe && (
+                        {own && (
                           <button className="link small" onClick={() => setFixing(own)} aria-label={`Corregir valores de ${s.name}`}>
                             Corregir valores
                           </button>
