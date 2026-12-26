@@ -10,7 +10,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | Progreso | 0 | 0 | 7 | 2 | 0 | 0 | 0 | 9 |
 | Coach | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 5 |
 | Entrenar | 3 | 0 | 27 | 1 | 0 | 0 | 0 | 31 |
-| Agenda | 2 | 0 | 7 | 3 | 0 | 2 | 0 | 14 |
+| Agenda | 1 | 0 | 8 | 3 | 0 | 2 | 0 | 14 |
 | Avisos | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 3 |
 | QA | 3 | 4 | 14 | 10 | 0 | 1 | 0 | 32 |
 | Hoy | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
@@ -19,7 +19,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | Seguridad | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 4 |
 | Diseño | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 |
 | Legal | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 4 |
-| **Total** | 13 | 5 | 92 | 19 | 0 | 5 | 0 | 134 |
+| **Total** | 12 | 5 | 93 | 19 | 0 | 5 | 0 | 134 |
 
 ## Nutrición
 
@@ -116,7 +116,7 @@ Los IDs llevan su versión porque se repiten: `V2-N-01` es el catálogo funciona
 | V2-A-06 | Google Calendar OAuth, comenzar read-only free/busy, luego importar metadata mínima y calendario dedicado opcional para escritura explícita. | en desarrollo | src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx | gcal.test.ts, scripts/nube.mjs | leer disponibilidad; hoy solo envía la agenda a un calendario aparte | El dueño habilita Google Calendar API y el permiso calendar.app.created | V3-A1, V3-A2, V3-A3 |
 | V2-A-07 | Planner de huecos: conflictos, buffer, prioridades, evitar horas de silencio y proponer alternativas; confirmar antes de mover nada. | en desarrollo | src/domain/schedule.ts | schedule.test.ts | prioridades, margen, horas de silencio | — | V3-A4 |
 | V2-A-08 | Replanificar ante reunión/gym cerrado, proponer entreno más corto y comidas ajustadas sin alterar pasado ni compensaciones extremas. | no iniciado | — | — | replanificar con vista antes/después | — | V3-A4 |
-| V2-A-10 | Outlook/Apple Calendar mediante conectores oficiales si son viables; no prometer acceso directo a EventKit/HealthKit desde PWA. | no iniciado | — | — | Outlook y Apple solo por conectores oficiales; hoy cubre importar y exportar .ics | — | — |
+| V2-A-10 | Outlook/Apple Calendar mediante conectores oficiales si son viables; no prometer acceso directo a EventKit/HealthKit desde PWA. | en desarrollo | src/data/feed.ts, supabase/functions/calendar, src/features/agenda/Subscribe.tsx | ics.test.ts, scripts/rls.mjs, scripts/nube.mjs | probar la suscripción en Google, Apple y Outlook reales | — | — |
 | V3-A2 | Google Calendar con permisos mínimos | en desarrollo | src/data/gcal.ts, src/features/agenda/GoogleCalendar.tsx | gcal.test.ts, scripts/nube.mjs | leer disponibilidad; probar con Google real | El dueño habilita Google Calendar API y el permiso calendar.app.created | V2-A-06 |
 | V3-A3 | OAuth offline en el servidor | bloqueado | — | — | tokens cifrados solo en servidor | Proyecto de Google Cloud del dueño | V2-A-06 |
 | V3-A4 | Agenda tipo línea de tiempo con huecos | en desarrollo | src/features/agenda/Agenda.tsx | agenda.test.tsx | arrastrar, traslados, replanificar | — | V2-A-01..08 |

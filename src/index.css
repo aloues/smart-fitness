@@ -71,6 +71,7 @@ main { flex: 1; min-width: 0; padding: calc(env(safe-area-inset-top) + 14px) 16p
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 46px; padding: 0 4px; }
 .page-head > div { min-width: 0; }
 .page-head.junto { flex-wrap: nowrap; }
+.enlace { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .card.ajustes { padding-block: 6px; }
 .ajuste { justify-content: flex-start; text-decoration: none; padding: 8px 0; }
 .ajuste > svg { flex: none; color: var(--muted); }

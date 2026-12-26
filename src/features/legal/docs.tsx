@@ -121,6 +121,9 @@ function Privacidad() {
           <b>Google LLC</b>, además, si eliges entrar con Google: se entera de que usas la app. Y si pulsas «Enviar a Google Calendar»: recibe el título y el horario de tu agenda en un calendario aparte. La app no lee tus otros calendarios ni usa ese permiso para nada más.
         </li>
         <li>
+          <b>Quien tenga tu enlace de agenda</b>, solo si lo creas en Agenda, «Otros calendarios»: puede leer los títulos y horarios de tu agenda. Lo normal es dárselo a Google, Apple u Outlook. Al desactivarlo o borrar tu cuenta deja de funcionar, pero esos servicios pueden conservar lo que ya leyeron.
+        </li>
+        <li>
           <b>Apple, Google, Mozilla o Microsoft</b>, según tu teléfono, si activas los avisos: entregan el aviso, que va cifrado hasta tu teléfono.
         </li>
         <li>

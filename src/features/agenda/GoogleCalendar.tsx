@@ -35,7 +35,7 @@ export function GoogleCalendar() {
   if (!session) return null
   return (
     <section className="card">
-      <h2>Google Calendar</h2>
+      <h2>Enviar una copia a Google Calendar</h2>
       {google ? (
         <>
           <p className="muted small">

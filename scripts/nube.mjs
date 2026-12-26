@@ -20,7 +20,7 @@ async function pushAndCalendar(br) {
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
   const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
   const jobs = new Map(), subs = [], consents = [], csp = [], google = new Map()
-  let grant = false, calendars = 0
+  let grant = false, calendars = 0, feed = null
   const googleUser = { ...user('ana'), app_metadata: { providers: ['google'] } }
   await ctx.route('https://nube.prueba/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname
@@ -40,6 +40,12 @@ async function pushAndCalendar(br) {
       return send(201, null)
     }
     if (p.endsWith('/consents')) return q.method() === 'POST' ? (consents.push(...JSON.parse(q.postData())), send(201, null)) : send(200, consents.map(({ user_id, ...c }) => c))
+    if (p.endsWith('/calendar_feeds')) {
+      if (q.method() === 'POST') return (feed = { key: 'a'.repeat(64), ...JSON.parse(q.postData()) }), send(201, feed)
+      if (q.method() === 'PATCH') return assert(u.searchParams.get('seen')?.startsWith('lte.')), Object.assign(feed, JSON.parse(q.postData())), send(200, null)
+      if (q.method() === 'DELETE') return (feed = null), send(200, null)
+      return send(200, feed ? [{ key: feed.key, tz: feed.tz }] : [])
+    }
     return send(q.method() === 'POST' ? 201 : 200, q.method() === 'POST' ? null : [])
   })
   await ctx.route('https://www.googleapis.com/**', (r) => {
@@ -120,6 +126,23 @@ async function pushAndCalendar(br) {
   await until('repetir no duplica y quita lo que sobra', () => !google.has('0sobra'))
   assert(google.delete('0cita'), 'no borra lo que la persona puso a mano')
   assert(google.size === 5 && calendars === 1)
+  // Enlace para suscribirse: se crea con la agenda, se actualiza solo al cambiarla y se desactiva
+  await page.getByRole('button', { name: 'Crear mi enlace' }).click()
+  assert.equal(await page.getByRole('link', { name: 'Añadir al calendario del iPhone' }).getAttribute('href'), `webcal://nube.prueba/functions/v1/calendar/${'a'.repeat(64)}.ics`)
+  assert.equal(feed.ics.match(/BEGIN:VEVENT/g).length, 5)
+  assert.equal(feed.user_id, 'ana')
+  await page.screenshot({ path: `.playwright-mcp/e2e-shots/enlace-${br.browserType().name()}.png` })
+  csp.splice(0)
+  await page.goto('http://localhost:4175/#/agenda/evento/nuevo')
+  await page.getByLabel('Título').fill('Clase nueva')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await until('el cambio llega solo al enlace', () => feed.ics.includes('SUMMARY:Clase nueva'))
+  await page.goto('http://localhost:4175/#/agenda')
+  await page.getByRole('button', { name: 'Google Calendar y otros calendarios' }).click()
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Desactivar enlace' }).click()
+  await page.getByRole('button', { name: 'Crear mi enlace' }).waitFor()
+  assert.equal(feed, null)
   assert.deepEqual(csp, [])
   await ctx.close()
 }
