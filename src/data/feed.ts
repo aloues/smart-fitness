@@ -2,7 +2,7 @@
 import { liveQuery } from 'dexie'
 import { toIcs } from '../lib/ics'
 import { db } from './db'
-import { cloud, currentUid, seenUntil, syncNow, syncState } from './sync'
+import { cloud, currentUid, OWNER, seenUntil, syncNow, syncState } from './sync'
 
 export const feedUrl = (key: string) => `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/calendar/${key}.ics`
 
@@ -11,7 +11,8 @@ type Feed = { key: string; tz: string }
 async function mine() {
   await syncNow()
   const uid = await currentUid()
-  if (!uid || syncState().status !== 'al-dia') throw new Error('Tu agenda no está sincronizada. Revisa la conexión e inténtalo otra vez.')
+  // El estado puede ser aún el de la cuenta anterior: se mira de quién son los datos.
+  if (!uid || localStorage.getItem(OWNER) !== uid || syncState().status !== 'al-dia') throw new Error('Tu agenda no está sincronizada. Revisa la conexión e inténtalo otra vez.')
   const seen = seenUntil(uid) // antes que la agenda: si entra algo entre medias, la marca se queda corta, nunca larga
   return { uid, seen, events: await db.events.toArray() }
 }
@@ -43,20 +44,23 @@ export async function removeFeed() {
 
 let last = '' // lo último que subió este teléfono
 let turn = Promise.resolve()
+let retry: ReturnType<typeof setTimeout> | undefined
 /** Sube la agenda si hay enlace. En fila, para que un cambio viejo no pise al nuevo. Sin señal se reintenta al volver. */
 const refresh = () =>
   (turn = turn.then(async () => {
+    clearTimeout(retry)
     try {
       const feed = (await currentUid()) && (await readFeed())
       if (!feed) return
       const { uid, seen, events } = await mine()
       const now = JSON.stringify([feed.key, events])
       if (now === last) return
-      const { error } = await cloud!.from('calendar_feeds').update({ seen, ics: toIcs(events, new Date(), null, feed.tz) }).eq('user_id', uid).lte('seen', seen)
+      const { error } = await cloud!.from('calendar_feeds').update({ seen, ics: toIcs(events, new Date(), null, feed.tz) }).eq('user_id', uid).eq('key', feed.key).lte('seen', seen)
       if (error) throw error
       last = now
     } catch {
       last = ''
+      retry = setTimeout(refresh, 5 * 60_000)
     }
   }))
 

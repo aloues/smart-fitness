@@ -22,7 +22,7 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Cómo**: la app sube el .ics a `calendar_feeds` cuando cambia la agenda (`src/data/feed.ts`) y la función `calendar` lo entrega a quien trae la clave. Solo títulos y horarios.
 - **Dos teléfonos**: uno atrasado no pisa al que va al día (`seen`). La zona horaria queda fija al crear el enlace.
 - **Probado**: `scripts/rls.mjs` (94), `scripts/nube.mjs` y la función real con una fila inventada, ya borrada. **Falta**: suscribirse desde Google y desde un iPhone reales.
-- **Codex:** 6 hallazgos, 5 corregidos. Se acepta 1: las zonas con horario de verano van sin su definición (Perú sí la lleva).
+- **Codex, 2 rondas:** 9 hallazgos, 8 corregidos; los arreglos de la segunda no tuvieron otra revisión. Se acepta 1: las zonas con horario de verano van sin su definición (Perú sí la lleva).
 - **Política de privacidad**: cambia, así que la app pide aceptarla otra vez.
 
 ### Publicado el 2026-12-25 (PR #18): rutinas, añadir comida, Nutrición y Ajustes más cortos
