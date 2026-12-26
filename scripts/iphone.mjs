@@ -166,8 +166,9 @@ try {
   // Si la herramienta no levanta el dedo, un arrastre la deja colgada.
   if (finger) await swipe('main .desliza-fila', -260)
   else {
-    warnings.push('deslizar para borrar: SIN PROBAR; se borró con el botón')
-    await tap('^Eliminar ')
+    warnings.push('deslizar para borrar: SIN PROBAR; se borró desde su hoja')
+    await tap('^Editar ')
+    await tap('^Borrar', 'dialog[open] button')
   }
   await until('borrado', async () => (await count()) === before - 1)
   await tap('^Deshacer')

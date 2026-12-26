@@ -118,5 +118,5 @@ export function rankFoods(foods: Food[], history: MealItem[], mealType: MealType
   return foods
     .map((food) => ({ food, use: use.get(food.id) }))
     .sort((a, b) => (b.use?.here ?? 0) - (a.use?.here ?? 0) || (b.use?.last ?? '').localeCompare(a.use?.last ?? '') || a.food.name.localeCompare(b.food.name))
-    .map(({ food, use }) => ({ food, grams: use?.grams ?? Math.round(food.servingG ?? 100), used: !!use }))
+    .map(({ food, use }) => ({ food, grams: use?.grams ?? Math.round(food.servingG ?? 100), used: !!use, usual: (use?.here ?? 0) > 1 }))
 }

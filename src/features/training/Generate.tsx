@@ -83,21 +83,6 @@ export function Generate() {
           <input type="checkbox" checked={a.beginner} onChange={(e) => set({ beginner: e.target.checked })} /> Estoy empezando
         </label>
         {a.beginner && <p className="muted small">Menos series, sin repeticiones muy pesadas y con 3 en reserva, para aprender la técnica.</p>}
-      </section>
-
-      {plan.map((d) => (
-        <section key={d.name} className="card" aria-label={d.name}>
-          <div>
-            <h2>{d.name}</h2>
-            <p className="muted small">
-              {DAYS[d.weekday]}, unos {estimateMin(d.items.map((i) => ({ ...i, perSide: sides.has(i.exerciseId) })))} min
-            </p>
-          </div>
-          <ExerciseSteps items={d.items} names={names} />
-        </section>
-      ))}
-
-      <section className="card" aria-label="Guardar">
         <label className="casilla">
           <input type="checkbox" checked={agenda} onChange={(e) => setAgenda(e.target.checked)} /> Ponerlas también en mi agenda
         </label>
@@ -107,11 +92,28 @@ export function Generate() {
             <input type="time" required max="22:00" value={start} onChange={(e) => setStart(e.target.value)} />
           </label>
         )}
+      </section>
+
+      {plan.map((d) => (
+        <details key={d.name} className="card dia" aria-label={d.name}>
+          <summary>
+            <span>
+              {d.name}
+              <span className="muted small">
+                {DAYS[d.weekday]}, unos {estimateMin(d.items.map((i) => ({ ...i, perSide: sides.has(i.exerciseId) })))} min, {d.items.length} ejercicios
+              </span>
+            </span>
+          </summary>
+          <ExerciseSteps items={d.items} names={names} />
+        </details>
+      ))}
+
+      <p className="muted small">Después puedes cambiar cualquier ejercicio, serie o descanso. Es una guía general: si algo te duele, cámbialo o consulta a un profesional.</p>
+      <div className="panel">
         <button className="btn primary block" disabled={busy || (agenda && !start)} onClick={() => void save()}>
           Añadir las {plan.length} rutinas
         </button>
-        <p className="muted small">Después puedes cambiar cualquier ejercicio, serie o descanso. Es una guía general: si algo te duele, cámbialo o consulta a un profesional.</p>
-      </section>
+      </div>
     </>
   )
 }

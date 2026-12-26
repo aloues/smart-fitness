@@ -16,6 +16,13 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### Publicado el 2026-12-25 (PR #18): rutinas, añadir comida, Nutrición y Ajustes más cortos
+
+- **Rutinas listas y a medida**: plegadas, con «Añadir» fijo al pie. La casilla de la agenda está con las preguntas.
+- **Añadir comida**: «Lo que sueles comer» va primero; sin favoritas, el ejemplo ocupa una fila.
+- **Nutrición**: sin papeleras; se borra desde la hoja del alimento o deslizando.
+- **Ajustes**: siete filas con su estado, cada una con su pantalla.
+
 ### Publicado el 2026-12-25 (PR #17): plan servible, Hoy y Progreso
 
 - **Plan**: porciones reales (`UNITS` y `TEMPLATES` en `src/data/foodCatalog.ts`, reparto en `solveMeal`). En 12 perfiles de prueba cada comida queda a menos del 25 % de sus kcal, y casi siempre a menos del 15 %.

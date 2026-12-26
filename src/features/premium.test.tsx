@@ -115,6 +115,7 @@ it('metas por día: se elige en Ajustes, sube el día de entreno, baja el de des
   const rest = shiftDate(monday, (wd + 1) % 7)
   await db.events.add(event('gym', [wd]))
   const first = open('#/ajustes')
+  await u.click(await screen.findByRole('link', { name: /^Objetivo y metas2,500 kcal, 140 g de proteína/ }))
   await waitFor(() => expect(screen.getByLabelText('Energía (kcal)')).toHaveValue('2500'))
   await u.selectOptions(screen.getByLabelText('Carbohidratos según el día'), '200')
   await u.click(screen.getByRole('button', { name: 'Guardar metas' }))

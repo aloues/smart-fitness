@@ -9,7 +9,7 @@ import { hasConsent, recordConsent, useConsentLog, VERSIONS } from '../data/cons
 import { ConsentBoxes, LegalLink } from './legal/Legal'
 import { cloud, deleteAccount, isolatedSession, onlyGoogle, onSyncState, pendingCount, signInWithGoogle, signOutAndWipe, syncNow, syncState, type SyncState } from '../data/sync'
 
-function useSyncState() {
+export function useSyncState() {
   const [s, set] = useState<SyncState>(syncState)
   useEffect(() => onSyncState(set), [])
   return s
@@ -259,7 +259,6 @@ export function AccountCard() {
   if (!cloud)
     return (
       <section className="card">
-        <h2>Cuenta</h2>
         <p className="muted small">Esta versión no tiene la nube configurada: los datos viven solo en este dispositivo.</p>
       </section>
     )
@@ -267,7 +266,6 @@ export function AccountCard() {
   if (!session)
     return (
       <section className="card" aria-label="Cuenta">
-        <h2>Cuenta</h2>
         <p className="muted small">Con una cuenta, tus datos se respaldan y los ves en otros dispositivos.</p>
         <AuthForm />
       </section>
@@ -275,7 +273,6 @@ export function AccountCard() {
 
   return (
     <section className="card" aria-label="Cuenta">
-      <h2>Cuenta</h2>
       <p>{session.user.email}</p>
       <p className="sync-line" role="status">
         {sync.status === 'error' || sync.status === 'otra-cuenta' ? <CloudOff size={18} aria-hidden /> : <Cloud size={18} aria-hidden />}
@@ -320,7 +317,6 @@ export function PrivacyCard() {
   return (
     <>
       <section className="card" aria-label="Privacidad y documentos">
-        <h2>Privacidad y documentos</h2>
         <nav className="legal-links" aria-label="Documentos">
           <LegalLink id="terminos" />
           <LegalLink id="privacidad" />

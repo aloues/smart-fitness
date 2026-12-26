@@ -81,7 +81,7 @@ async function pushAndCalendar(br) {
   await page.getByText('Semana guardada').waitFor()
   assert.equal(jobs.size, 0, 'sin activar los avisos no sube nada')
 
-  await page.goto('http://localhost:4175/#/ajustes')
+  await page.goto('http://localhost:4175/#/ajustes/avisos')
   await page.getByRole('button', { name: 'Activar avisos' }).click()
   await page.getByText('Avisos activados en este teléfono.').waitFor()
   await until('avisos subidos', () => [...jobs.values()].some((j) => j.title === 'Pechito'))
@@ -104,7 +104,7 @@ async function pushAndCalendar(br) {
   assert([...jobs.values()].some((j) => /Terminaste/.test(j.title)) || (await page.waitForTimeout(2500), [...jobs.values()].some((j) => /Terminaste/.test(j.title))), 'aviso de entreno olvidado')
   await page.getByRole('button', { name: 'Saltar' }).click()
   await until('saltar lo retira', () => !jobs.has(0))
-  await page.goto('http://localhost:4175/#/ajustes')
+  await page.goto('http://localhost:4175/#/ajustes/avisos')
   await page.getByRole('button', { name: 'Apagar' }).click()
   await until('apagar borra el teléfono', () => subs.length === 0)
 
@@ -194,7 +194,7 @@ for (const type of [chromium, webkit]) {
   await page.getByRole('heading', { name: '¿Cuál es tu objetivo?' }).waitFor()
   assert.match(notice, /venció/)
   await page.getByRole('button', { name: 'Omitir' }).click()
-  await page.goto('http://localhost:4175/#/ajustes')
+  await page.goto('http://localhost:4175/#/ajustes/privacidad')
   await page.getByText('Borrar mi cuenta y mis datos').click()
   await page.getByLabel(/Tu contraseña/).fill('mala')
   await page.getByRole('button', { name: 'Borrar para siempre' }).click()

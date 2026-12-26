@@ -30,42 +30,44 @@ export function Program() {
         <h1>Rutinas listas</h1>
       </header>
       <p>
-        Cinco días a la semana, terminando cada serie con 2 repeticiones en reserva. Al añadirlas eliges qué día va cada una; después cambias lo que quieras.
+        Cinco días a la semana, terminando cada serie con 2 repeticiones en reserva. Toca una para ver sus ejercicios o añadir solo esa. Después cambias lo que quieras.
       </p>
-      {missing.length > 0 ? (
-        <button className="btn primary block" onClick={() => void add(missing)}>
-          <Plus size={20} aria-hidden /> {missing.length === PROGRAM.length ? 'Añadir las 5 rutinas' : missing.length === 1 ? 'Añadir la que falta' : `Añadir las ${missing.length} que faltan`}
-        </button>
-      ) : (
-        <Link className="btn primary block" to="/entrenar">
-          Ir a entrenar
-        </Link>
-      )}
-
       {PROGRAM.map((p) => (
-        <section key={p.id} className="card" aria-label={p.name}>
-          <div className="list-row">
-            <div>
-              <h2>{p.name}</h2>
-              <p className="muted small">
-                {DAYS[p.weekday]}, unos {estimateMin(p.items)} min
-              </p>
-            </div>
-            {mine.has(p.id) ? (
-              <span className="muted small ya">
+        <details key={p.id} className="card dia" aria-label={p.name}>
+          <summary>
+            <span>
+              {p.name}
+              <span className="muted small">
+                {DAYS[p.weekday]}, unos {estimateMin(p.items)} min, {p.items.length} ejercicios
+              </span>
+            </span>
+            {mine.has(p.id) && (
+              <span className="muted ya">
                 <Check size={16} aria-hidden /> Ya la tienes
               </span>
-            ) : (
-              <button className="btn" onClick={() => void add([p.id])} aria-label={`Añadir ${p.name}`}>
-                Añadir
-              </button>
             )}
-          </div>
-          <ExerciseSteps items={p.items} names={names} />
+          </summary>
           <p className="muted small">{p.why}</p>
-        </section>
+          <ExerciseSteps items={p.items} names={names} />
+          {!mine.has(p.id) && missing.length > 1 && (
+            <button className="btn block" onClick={() => void add([p.id])}>
+              Añadir solo {p.name}
+            </button>
+          )}
+        </details>
       ))}
       <p className="muted small">Es una guía general. Si algo te duele, cambia ese ejercicio o consulta a un profesional.</p>
+      <div className="panel">
+        {missing.length > 0 ? (
+          <button className="btn primary block" onClick={() => void add(missing)}>
+            <Plus size={20} aria-hidden /> {missing.length === PROGRAM.length ? 'Añadir las 5 rutinas' : missing.length === 1 ? 'Añadir la que falta' : `Añadir las ${missing.length} que faltan`}
+          </button>
+        ) : (
+          <Link className="btn primary block" to="/entrenar">
+            Ir a entrenar
+          </Link>
+        )}
+      </div>
     </>
   )
 }

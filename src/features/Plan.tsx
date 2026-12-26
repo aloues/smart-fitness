@@ -53,7 +53,7 @@ export function Plan() {
         </header>
         <p className="notice">
           Para armar tu plan necesitamos metas de kcal, proteína, carbohidratos y grasas. <Link to="/bienvenida">Responder el cuestionario</Link> o{' '}
-          <Link to="/ajustes">ponerlas a mano</Link>.
+          <Link to="/ajustes/metas">ponerlas a mano</Link>.
         </p>
       </>
     )

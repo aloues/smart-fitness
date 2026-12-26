@@ -38,8 +38,7 @@ export function PushCard() {
   }
 
   return (
-    <section className="card">
-      <h2>Avisos</h2>
+    <section className="card" aria-label="Avisos">
       {!session ? (
         <p className="muted small">Entra con tu cuenta para recibir avisos con la app cerrada.</p>
       ) : state === 'instalar' ? (

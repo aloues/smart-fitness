@@ -64,7 +64,7 @@ export function AiMeal({ mode, onItems, onBusy, onPicked }: { mode: 'foto' | 'te
     return (
       <Gate title="Necesitas tu cuenta para esto">
         <p className="muted">La foto y el texto se reconocen en internet. Inicia sesión una vez y queda listo; mientras tanto, puedes buscar o crear alimentos.</p>
-        <Link className="btn primary" to="/ajustes">
+        <Link className="btn primary" to="/ajustes/cuenta">
           Iniciar sesión
         </Link>
       </Gate>

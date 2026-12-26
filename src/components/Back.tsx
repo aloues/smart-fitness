@@ -15,7 +15,7 @@ export function Back({ unsaved }: { unsaved?: boolean }) {
   const navigate = useNavigate()
   const leave = () => {
     if (unsaved && !confirm('¿Salir sin guardar los cambios?')) return
-    goBack(navigate, TABS.slice(1).find((t) => pathname.startsWith(t)) ?? '/')
+    goBack(navigate, [...TABS.slice(1), '/ajustes/'].find((t) => pathname.startsWith(t))?.replace(/\/$/, '') ?? '/')
   }
   return (
     <button className="volver" onClick={leave}>

@@ -71,9 +71,14 @@ main { flex: 1; min-width: 0; padding: calc(env(safe-area-inset-top) + 14px) 16p
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 46px; padding: 0 4px; }
 .page-head > div { min-width: 0; }
 .page-head.junto { flex-wrap: nowrap; }
+.card.ajustes { padding-block: 6px; }
+.ajuste { justify-content: flex-start; text-decoration: none; padding: 8px 0; }
+.ajuste > svg { flex: none; color: var(--muted); }
+.ajuste > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ajuste b { display: block; }
 .avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--sup2); color: var(--fg); display: grid; place-items: center; }
 
-.volver { justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 -14px -4px; padding: 0 12px 0 0; border: 0; background: none; color: var(--fg); font-weight: 600; cursor: pointer; }
+.volver { place-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 -14px -4px; padding: 0 12px 0 0; border: 0; background: none; color: var(--fg); font-weight: 600; cursor: pointer; }
 .volver:active { opacity: .6; }
 
 .dock { position: sticky; bottom: 0; z-index: 10; background: var(--bg); padding: 0 8px env(safe-area-inset-bottom); }
@@ -262,6 +267,9 @@ input[type='number']::-webkit-inner-spin-button { display: none; }
 .comida-cab { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .comida-cab .plato { justify-self: center; }
 .ing { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 8px 0; }
+/* Toda la fila abre el alimento, también sus macros. */
+.ing > .pick { grid-column: 1 / -1; min-height: 44px; padding: 0; }
+.ing > .pick::after { content: ''; position: absolute; inset: 0; }
 .dos { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .inline-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: end; grid-column: 1 / -1; }
 /* Con un texto largo que escribir: el campo ocupa la fila y los botones van debajo. */
@@ -294,6 +302,7 @@ details.dia { display: block; padding-block: 10px; }
 .plan-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 /* Una tarjeta dentro de otra es solo un apartado. */
 .card .card { padding: 14px 0; border-radius: 0; background: none; border-top: 1px solid var(--border); }
+.dia > summary .small { display: block; font-weight: 400; }
 [open] > summary::after { transform: rotate(225deg); }
 .visor img, .visor video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .marco { position: absolute; inset: 9%; overflow: hidden; background: linear-gradient(#fff, #fff) 0 0 / 46px 4px, linear-gradient(#fff, #fff) 0 0 / 4px 46px, linear-gradient(#fff, #fff) 100% 0 / 46px 4px, linear-gradient(#fff, #fff) 100% 0 / 4px 46px, linear-gradient(#fff, #fff) 0 100% / 46px 4px, linear-gradient(#fff, #fff) 0 100% / 4px 46px, linear-gradient(#fff, #fff) 100% 100% / 46px 4px, linear-gradient(#fff, #fff) 100% 100% / 4px 46px; background-repeat: no-repeat; }
