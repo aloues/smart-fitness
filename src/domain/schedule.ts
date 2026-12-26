@@ -30,6 +30,24 @@ export function conflicts(list: Interval[]) {
   return out
 }
 
+/** Reparto en carriles de lo que se cruza, para dibujarlo lado a lado: en qué carril va cada uno y cuántos comparten el ancho. */
+export function lanes(list: Interval[]) {
+  const out = list.map(() => ({ lane: 0, of: 1 }))
+  let group: number[] = []
+  let ends: number[] = [] // hasta cuándo está ocupado cada carril del grupo
+  const close = () => (group.forEach((i) => (out[i].of = ends.length)), (group = []), (ends = []))
+  for (const i of list.map((_, i) => i).sort((a, b) => list[a].start - list[b].start || list[b].end - list[a].end)) {
+    if (ends.length && list[i].start >= Math.max(...ends)) close()
+    const free = ends.findIndex((e) => e <= list[i].start)
+    const lane = free < 0 ? ends.length : free
+    ends[lane] = list[i].end
+    out[i].lane = lane
+    group.push(i)
+  }
+  close()
+  return out
+}
+
 /**
  * Hasta `max` huecos de `duration` min dentro de [from, to], dejando `buffer` min antes y después
  * de lo ocupado. Prefiere el primero tras `notBefore` (p. ej. la hora actual).

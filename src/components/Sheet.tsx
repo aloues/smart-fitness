@@ -6,12 +6,14 @@ import { useFling } from '../lib/useFling'
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: (close: () => void) => ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    if (!ref.current!.open) ref.current!.showModal()
+    if (ref.current!.open) return
+    ref.current!.showModal()
+    ref.current!.focus() // si no, el foco cae en la «X» y se ve su anillo
   }, [])
   const close = () => ref.current?.close()
   const fling = useFling(ref, 1, close)
   return (
-    <dialog ref={ref} className="hoja" aria-label={title} onClose={() => setTimeout(onClose, 250)} onClick={(e) => e.target === e.currentTarget && close()}>
+    <dialog ref={ref} tabIndex={-1} className="hoja" aria-label={title} onClose={() => setTimeout(onClose, 250)} onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="hoja-cab" {...fling}>
         <h2>{title}</h2>
         <button className="icon-btn lleno" aria-label="Cerrar" onClick={close}>

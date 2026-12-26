@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conflicts, freeSlots, occursOn, toHHMM, toMin, weekday } from './schedule'
+import { conflicts, freeSlots, lanes, occursOn, toHHMM, toMin, weekday } from './schedule'
 
 describe('agenda', () => {
   it('A1: gym 18:30–19:30 choca con reunión 18:00–19:00; alternativa respeta el buffer', () => {
@@ -9,6 +9,12 @@ describe('agenda', () => {
     const slots = freeSlots([reunion], { from: toMin('17:00'), to: toMin('22:00'), duration: 60, buffer: 15 })
     // 17:00–17:45 no alcanza 60 min; después del buffer: 19:15 y 20:15 (21:15 ya pasa de 22:00)
     expect(slots.map((s) => toHHMM(s.start))).toEqual(['19:15', '20:15'])
+  })
+
+  it('lo que se cruza va lado a lado y lo que no, a todo el ancho', () => {
+    const at = (start: number, end: number) => ({ start, end })
+    expect(lanes([at(0, 60), at(30, 90), at(60, 120), at(200, 260)])).toEqual([{ lane: 0, of: 2 }, { lane: 1, of: 2 }, { lane: 0, of: 2 }, { lane: 0, of: 1 }])
+    expect(lanes([])).toEqual([])
   })
 
   it('sin hueco posible → lista vacía, nunca inventa', () => {

@@ -110,7 +110,7 @@ async function pushAndCalendar(br) {
 
   // Google Calendar: va por el permiso, vuelve sola a la agenda y termina
   await page.goto('http://localhost:4175/#/agenda')
-  await page.getByText('Google Calendar y otros calendarios').click()
+  await page.getByRole('button', { name: 'Google Calendar y otros calendarios' }).click()
   await page.getByRole('button', { name: 'Enviar a Google Calendar' }).click()
   await page.getByText('Listo: 5 eventos en Google Calendar.').waitFor()
   assert(grant && google.size === 5 && calendars === 1)

@@ -131,7 +131,7 @@ if (!process.env.ROUTES) {
   await page.goto(`${base}#/agenda`)
   const d = await page.evaluate(() => new Date().toLocaleDateString('en-CA').replaceAll('-', ''))
   const ev = (uid, title, rest) => `BEGIN:VEVENT\nUID:${uid}\nSUMMARY:${title}\n${rest}\nEND:VEVENT\n`
-  await page.getByText('Google Calendar y otros calendarios').click()
+  await page.getByRole('button', { name: 'Google Calendar y otros calendarios' }).click()
   await page.getByLabel('Elegir archivo .ics').setInputFiles({ name: 'c.ics', mimeType: 'text/calendar', buffer: Buffer.from(`BEGIN:VCALENDAR\n${ev(1, 'Feriado', `DTSTART;VALUE=DATE:${d}`)}${ev(2, 'Clase de inglés', `DTSTART:${d}T073000\nDTEND:${d}T083000\nRRULE:FREQ=WEEKLY`)}${ev(3, 'Pago de tarjeta', `DTSTART:${d}T100000\nRRULE:FREQ=MONTHLY`)}END:VCALENDAR`) })
   await page.getByText('2 eventos nuevos.').waitFor()
   await shot('flujo11-importar')

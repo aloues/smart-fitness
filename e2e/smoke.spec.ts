@@ -272,7 +272,7 @@ test('fotos de progreso, rutinas a medida y vista de mes en un navegador real', 
 
   await page.goto('./#/agenda')
   await page.getByRole('button', { name: 'Mes', exact: true }).click()
-  await expect(page.getByRole('navigation', { name: 'Días del mes' }).getByRole('button', { name: /, 1 eventos/ }).first()).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Días del mes' }).getByRole('button', { name: /, 1 evento$/ }).first()).toBeVisible()
   await noHorizontalScroll(page)
   expect(blocked).toEqual([]) // antes de la captura: en WebKit, Playwright inyecta un estilo al hacerla
   await page.screenshot({ path: `.playwright-mcp/e2e-shots/mes-${info.project.name}.png`, fullPage: true })

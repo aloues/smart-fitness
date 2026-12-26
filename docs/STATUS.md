@@ -16,6 +16,15 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### En la rama `s17/agenda` (2026-12-25), sin publicar: la agenda como calendario
+
+- **Vistas**: Día, Semana (por horas, con la línea de ahora) y Mes. Gestos y ficha de evento: ver [DESIGN](DESIGN.md).
+- **Crear es más corto**: el título es opcional, mover el inicio conserva la duración y «Buscar hueco libre» vive en el formulario.
+- **Otros calendarios** (Google, exportar, importar) están en los tres puntos.
+- **Auditoría de interfaz** de 14 pantallas, con mejoras propuestas por orden: [UI_2026-12](audit/UI_2026-12.md). Nada de esa lista está hecho.
+- **Codex, 1 ronda:** 6 hallazgos, 5 corregidos. Se acepta 1: «Deshacer» puede pisar un cambio hecho a la vez en otra pantalla.
+- **Google Calendar** sigue de ida y a mano. Falta que el dueño habilite la API y el permiso.
+
 ### Publicado el 2026-12-25 (PR #14 y #15): tu semana de entreno, avisos y fluidez
 
 - **Causa**: el dueño añadió las 5 rutinas y no supo qué día iba cada una. Ponerlas en la agenda era un segundo paso y sin él tampoco había avisos de entreno.
