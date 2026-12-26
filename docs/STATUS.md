@@ -22,6 +22,7 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Añadir comida**: «Lo que sueles comer» va primero; sin favoritas, el ejemplo ocupa una fila.
 - **Nutrición**: sin papeleras; se borra desde la hoja del alimento o deslizando.
 - **Ajustes**: siete filas con su estado, cada una con su pantalla.
+- **Codex, 1 ronda:** sin fallos en la app; 2 pruebas afinadas. Una dirección de Ajustes que no existe muestra la lista, a propósito.
 
 ### Publicado el 2026-12-25 (PR #17): plan servible, Hoy y Progreso
 
