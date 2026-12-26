@@ -16,7 +16,7 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
-### En la rama `s18/mejoras` (2026-12-25), sin publicar: plan servible, Hoy y Progreso
+### Publicado el 2026-12-25 (PR #17): plan servible, Hoy y Progreso
 
 - **Plan**: porciones reales (`UNITS` y `TEMPLATES` en `src/data/foodCatalog.ts`, reparto en `solveMeal`). En 12 perfiles de prueba cada comida queda a menos del 25 % de sus kcal, y casi siempre a menos del 15 %.
 - **Hoy**: lo que toca va justo bajo el resumen, y lo olvidado de ayer es una línea que se abre.
