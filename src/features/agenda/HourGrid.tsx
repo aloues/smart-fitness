@@ -34,7 +34,7 @@ export function HourGrid({ days, today, byDay, onOpen, onMove }: { days: string[
   const create = (e: MouseEvent<HTMLElement>, date: string) => {
     if (e.target !== e.currentTarget) return
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top
-    const start = Math.min(Math.max(0, Math.floor((y / HOUR) * 2) * 30), 23 * 60)
+    const start = Math.min(Math.max(0, Math.floor((y / HOUR) * 2) * 30), 23.5 * 60)
     navigate(`/agenda/evento/nuevo?fecha=${date}&inicio=${toHHMM(start)}&fin=${toHHMM(Math.min(start + 60, 1439))}`)
   }
 

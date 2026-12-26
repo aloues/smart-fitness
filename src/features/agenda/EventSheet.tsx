@@ -5,7 +5,7 @@ import { toast } from '../../components/Toast'
 import { changeDay, moveEvent, postpone, type Occurrence } from '../../data/agenda'
 import { db } from '../../data/db'
 import { startSession } from '../../data/training'
-import { conflicts, toMin } from '../../domain/schedule'
+import { conflicts, occursOn, toMin } from '../../domain/schedule'
 import { localDate, longDate, shiftDate } from '../../lib/dates'
 import { EVENT_TYPES } from './types'
 
@@ -79,12 +79,13 @@ export function EventSheet({ o, list, canStart, onClose }: { o: Occurrence; list
                   Hecho
                 </button>
               )}
-              {todo && !ev.allDay && (
+              {todo && !ev.allDay && toMin(o.end) + 30 < 1440 && (
                 <button className="btn" onClick={() => void act(`${ev.title}: 30 min más tarde`, postpone(o, 30))} aria-label={`Posponer ${ev.title} 30 minutos`}>
                   +30 min
                 </button>
               )}
-              {todo && (
+              {/* Si mañana ya toca, moverlo lo pondría dos veces. */}
+              {todo && !occursOn(ev, shiftDate(o.date, 1)) && (
                 <button className="btn" onClick={() => void act(`${ev.title}: pasado al día siguiente`, moveEvent(ev.id, o.date, shiftDate(o.date, 1)))}>
                   Al día siguiente
                 </button>

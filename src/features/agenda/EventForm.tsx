@@ -36,7 +36,13 @@ export function EventForm() {
   )
   const [wasAllDay, setWasAllDay] = useState(false)
   useEffect(() => {
-    if (!isNew) db.events.get(id!).then((e) => (setEv(e ?? null), setWasAllDay(!!e?.allDay)))
+    if (isNew) return
+    void db.events.get(id!).then((e) => {
+      // Uno suelto que se pospuso: se edita la hora que se ve, y lo guardado ya no queda tapado por ella.
+      const o = e && !e.weekdays.length ? e.overrides[e.startDate] : undefined
+      setEv(e ? { ...e, ...(o && { start: o.start ?? e.start, end: o.end ?? e.end, overrides: { [e.startDate]: { status: o.status } } }) } : null)
+      setWasAllDay(!!e?.allDay)
+    })
   }, [id, isNew])
 
   if (!ev) return <p className="muted">{isNew ? 'Cargando…' : 'Cargando… (si no aparece, el evento ya no existe)'}</p>

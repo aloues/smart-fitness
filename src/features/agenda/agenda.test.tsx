@@ -78,6 +78,21 @@ it('evento semanal de gym → conflicto → posponer/omitir/deshacer → iniciar
   await waitFor(async () => expect(await db.events.toArray()).toContainEqual(expect.objectContaining({ title: 'Trabajo', start: '20:15', end: '21:15' })))
 })
 
+it('un evento suelto pospuesto se edita con la hora que se ve, y la hora nueva manda', async () => {
+  const u = userEvent.setup()
+  const today = localDate()
+  await db.events.add({ id: 'c', title: 'Cita', type: 'otro', startDate: today, start: '18:00', end: '19:00', weekdays: [], until: null, routineId: null, mealType: null, overrides: {}, createdAt: '' })
+  render(<App />)
+  await u.click(await screen.findByRole('button', { name: /^Cita/ }))
+  await u.click(await screen.findByRole('button', { name: 'Posponer Cita 30 minutos' }))
+  await u.click(await screen.findByRole('button', { name: /^Cita.*18:30 a 19:30/ }))
+  await u.click(await screen.findByRole('link', { name: 'Editar Cita' }))
+  expect(await screen.findByLabelText('Inicio')).toHaveValue('18:30')
+  fireEvent.change(screen.getByLabelText('Inicio'), { target: { value: '20:00' } })
+  await u.click(screen.getByRole('button', { name: 'Guardar' }))
+  expect(await screen.findByRole('button', { name: /^Cita.*20:00 a 21:00/ })).toBeInTheDocument()
+})
+
 it('importa un .ics: avisa lo nuevo, lo guarda una sola vez y un día entero no cruza con nada', async () => {
   const u = userEvent.setup()
   const today = localDate()
