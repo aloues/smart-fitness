@@ -21,7 +21,7 @@ function fixedZone(tz: string, year: number) {
 /**
  * Exporta eventos propios a iCalendar (RFC 5545). Solo título y tipo: nada sensible.
  * Con `alarmMin`, cada evento con hora lleva un aviso: suena desde el calendario del teléfono aunque la app esté cerrada.
- * Con `tz` es un calendario para suscribirse: horas de esa zona y también los días movidos de hora.
+ * Con `tz` es un calendario para suscribirse: sin el tipo, con horas de esa zona y también los días movidos de hora.
  * shortcut: sin `tz`, horas "flotantes" (las del dispositivo que importa) y los días movidos no se exportan: al importarlos aquí se duplicarían.
  */
 export function toIcs(events: CalendarEvent[], now = new Date(), alarmMin: number | null = null, tz?: string) {
@@ -30,7 +30,7 @@ export function toIcs(events: CalendarEvent[], now = new Date(), alarmMin: numbe
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Smart Fitness//ES', 'CALSCALE:GREGORIAN']
   if (tz) lines.push('X-WR-CALNAME:Smart Fitness', `X-WR-TIMEZONE:${tz}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H', ...fixedZone(tz, now.getUTCFullYear()))
   const add = (ev: CalendarEvent, date: string, start: string, end: string, extra: string[]) => {
-    lines.push('BEGIN:VEVENT', `UID:${ev.id}${OWN}`, `DTSTAMP:${utc(now)}`, at('DTSTART', ev, date, start), ...(ev.allDay ? [] : [at('DTEND', ev, date, end)]), `SUMMARY:${esc(ev.title)}`, `CATEGORIES:${ev.type}`, ...extra)
+    lines.push('BEGIN:VEVENT', `UID:${ev.id}${OWN}`, `DTSTAMP:${utc(now)}`, at('DTSTART', ev, date, start), ...(ev.allDay ? [] : [at('DTEND', ev, date, end)]), `SUMMARY:${esc(ev.title)}`, ...(tz ? [] : [`CATEGORIES:${ev.type}`]), ...extra)
     if (alarmMin != null && !ev.allDay) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(ev.title)}`, `TRIGGER:-PT${alarmMin}M`, 'END:VALARM')
     lines.push('END:VEVENT')
   }
@@ -242,8 +242,10 @@ export async function fromIcs(text: string, today = localDate()): Promise<IcsImp
       weekdays = [0, 1, 2, 3, 4, 5, 6]
       until = shiftDate(start.date, days - 1)
     }
+    // Un día movido de una serie nuestra (el enlace propio) es un cambio de ese día, no otro evento.
+    const own = original && uid.endsWith(OWN) && byId.get(await idFor(uid))
     // Un día cambiado llega como evento aparte: en la serie ese día se omite, aunque el nuevo día ya haya pasado.
-    await omit()
+    if (!own) await omit()
     const last = weekdays.length ? until : start.date
     if (last && last < today) {
       out.past++
@@ -260,6 +262,10 @@ export async function fromIcs(text: string, today = localDate()): Promise<IcsImp
       end: allDay ? '23:59' : toTime(Math.min(end - dayStart, 1439)),
       routineId: null, mealType: null, overrides, createdAt: new Date().toISOString(),
       ...(allDay && { allDay }),
+    }
+    if (own) {
+      own.overrides[original.date] = { start: ev.start, end: ev.end }
+      continue
     }
     if (!original) byId.set(ev.id, ev)
     if (guessed) out.noEnd++

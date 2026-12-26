@@ -97,6 +97,8 @@ export function syncNow(): Promise<void> {
 }
 
 class AccountChanged extends Error {}
+/** Último cambio de la nube que este teléfono ya tiene. */
+export const seenUntil = (uid: string) => localStorage.getItem(pullKey(uid)) ?? '1970-01-01T00:00:00Z'
 export async function currentUid(client = cloud!) {
   const { data } = await client.auth.getSession()
   return data.session?.user.id

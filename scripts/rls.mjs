@@ -59,7 +59,7 @@ for (const u of [ana, beto]) {
   await as('authenticated', u, rec, [u])
   await as('authenticated', u, job, [u, 1])
   await as('authenticated', u, sub('web.push.apple.com'), [u])
-  await as('authenticated', u, `insert into calendar_feeds (ics) values ('BEGIN:VCALENDAR')`)
+  await as('authenticated', u, `insert into calendar_feeds (ics, tz, seen) values ('BEGIN:VCALENDAR', 'America/Lima', now())`)
 }
 await denied('datos a nombre de otro', 'authenticated', beto, rec.replace("'x'", "'y'"), [ana])
 await denied('aceptación a nombre de otro', 'authenticated', beto, accept, [ana])
@@ -72,8 +72,9 @@ for (const t of ['records', 'consents', 'push_subs', 'push_jobs', 'calendar_feed
 }
 ok((await as('authenticated', beto, `update records set data = '{"robo":1}' where user_id = $1`, [ana])).affectedRows === 0)
 for (const t of ['push_subs', 'push_jobs', 'calendar_feeds']) ok((await as('authenticated', beto, `delete from ${t} where user_id = $1`, [ana])).affectedRows === 0)
-for (const u of ['key', 'user_id']) await denied(`calendario: cambiar ${u}`, 'authenticated', beto, `update calendar_feeds set ${u} = ${u}`)
-await denied('calendario a nombre de otro o con clave elegida', 'authenticated', beto, `insert into calendar_feeds (user_id, key, ics) values ($1, repeat('a', 64), '')`, [ana])
+for (const u of ['key', 'user_id', 'tz']) await denied(`calendario: cambiar ${u}`, 'authenticated', beto, `update calendar_feeds set ${u} = ${u}`)
+await denied('calendario a nombre de otro', 'authenticated', beto, `insert into calendar_feeds (user_id, ics, tz, seen) values ($1, '', 'UTC', now())`, [ana])
+await denied('calendario con clave elegida', 'authenticated', beto, `insert into calendar_feeds (key, ics, tz, seen) values (repeat('a', 64), '', 'UTC', now())`)
 ok((await as('authenticated', beto, `update calendar_feeds set ics = 'x' where user_id = $1`, [ana])).affectedRows === 0)
 await denied('el servidor solo lee calendarios', 'service_role', null, `update calendar_feeds set ics = 'x'`)
 const keys = (await db.query('select key from calendar_feeds')).rows.map((r) => r.key)

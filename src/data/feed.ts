@@ -2,34 +2,37 @@
 import { liveQuery } from 'dexie'
 import { toIcs } from '../lib/ics'
 import { db } from './db'
-import { cloud, currentUid, syncNow, syncState } from './sync'
+import { cloud, currentUid, seenUntil, syncNow, syncState } from './sync'
 
 export const feedUrl = (key: string) => `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/calendar/${key}.ics`
 
-const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+type Feed = { key: string; tz: string }
 /** La agenda de esta cuenta, ya al día: ni la de otra cuenta que use este teléfono, ni una a medio bajar. */
 async function mine() {
   await syncNow()
   const uid = await currentUid()
   if (!uid || syncState().status !== 'al-dia') throw new Error('Tu agenda no está sincronizada. Revisa la conexión e inténtalo otra vez.')
-  return { uid, events: await db.events.toArray() }
+  const seen = seenUntil(uid) // antes que la agenda: si entra algo entre medias, la marca se queda corta, nunca larga
+  return { uid, seen, events: await db.events.toArray() }
 }
 
-export async function readFeed(): Promise<string | null> {
-  const { data, error } = await cloud!.from('calendar_feeds').select('key').maybeSingle()
+export async function readFeed(): Promise<Feed | null> {
+  const { data, error } = await cloud!.from('calendar_feeds').select('key,tz').maybeSingle()
   if (error) throw error
-  return data?.key ?? null
+  return data
 }
 
-export async function createFeed(): Promise<string> {
-  const { events } = await mine()
-  const { data, error } = await cloud!.from('calendar_feeds').insert({ ics: toIcs(events, new Date(), null, zone()) }).select('key').single()
+export async function createFeed(): Promise<Feed> {
+  const { uid, seen, events } = await mine()
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  // Con el dueño escrito: si la sesión cambió a otra cuenta, la base lo rechaza.
+  const { data, error } = await cloud!.from('calendar_feeds').insert({ user_id: uid, seen, tz, ics: toIcs(events, new Date(), null, tz) }).select('key,tz').single()
   if (error?.code === '23505') { // otro teléfono lo creó antes
-    const key = await readFeed()
-    if (key) return key
+    const other = await readFeed()
+    if (other) return other
   }
   if (error) throw error
-  return data.key
+  return data
 }
 
 export async function removeFeed() {
@@ -44,11 +47,12 @@ let turn = Promise.resolve()
 const refresh = () =>
   (turn = turn.then(async () => {
     try {
-      if (!(await currentUid()) || !(await readFeed())) return
-      const { uid, events } = await mine()
-      const now = JSON.stringify([uid, zone(), events])
+      const feed = (await currentUid()) && (await readFeed())
+      if (!feed) return
+      const { uid, seen, events } = await mine()
+      const now = JSON.stringify([feed.key, events])
       if (now === last) return
-      const { error } = await cloud!.from('calendar_feeds').update({ ics: toIcs(events, new Date(), null, zone()) }).eq('user_id', uid)
+      const { error } = await cloud!.from('calendar_feeds').update({ seen, ics: toIcs(events, new Date(), null, feed.tz) }).eq('user_id', uid).lte('seen', seen)
       if (error) throw error
       last = now
     } catch {
@@ -62,5 +66,5 @@ export function startFeed() {
   const soon = () => (clearTimeout(t), (t = setTimeout(refresh, 3000)))
   liveQuery(() => db.events.toArray()).subscribe({ next: soon, error: () => undefined })
   addEventListener('online', soon)
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && soon())
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && ((last = ''), soon())) // otro teléfono pudo cambiarlo
 }

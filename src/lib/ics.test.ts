@@ -31,7 +31,7 @@ it('exporta evento semanal con RRULE, EXDATE y texto escapado', () => {
   expect(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
 })
 
-it('para suscribirse: zona, primer día que toca, días omitidos y movidos', () => {
+it('para suscribirse: zona, primer día que toca, días omitidos y movidos', async () => {
   const base = { id: 's', title: 'Gym', type: 'gym' as const, startDate: '2026-12-08', start: '18:30', end: '19:30', weekdays: [0, 2], until: '2026-12-30', routineId: null, mealType: null, createdAt: '' }
   const ics = toIcs([
     { ...base, overrides: { '2026-12-14': { status: 'omitido' }, '2026-12-16': { start: '20:00', end: '21:00' }, '2026-12-21': { status: 'hecho' }, '2026-12-15': { start: '07:00' } } },
@@ -42,6 +42,12 @@ it('para suscribirse: zona, primer día que toca, días omitidos y movidos', () 
   expect(ics).toContain('BYDAY=MO,WE;UNTIL=20261231T045900Z\r\nEXDATE;TZID=America/Lima:20261214T183000\r\n')
   expect(ics).toMatch(/DTSTART;TZID=America\/Lima:20261216T200000\r\n[^]*RECURRENCE-ID;TZID=America\/Lima:20261216T183000\r\n/)
   expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2)
+  expect(ics).not.toContain('CATEGORIES')
+  // Volver a importarlo no convierte el día movido en otro evento.
+  const mine = toIcs([{ ...base, overrides: { '2026-12-16': { start: '20:00', end: '21:00' } } }], new Date(), null, Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const { events } = await fromIcs(mine, '2026-12-01')
+  expect(events).toHaveLength(1)
+  expect(events[0].overrides).toEqual({ '2026-12-16': { start: '20:00', end: '21:00' } })
   expect(toIcs([], new Date(), null, 'Europe/Madrid')).not.toContain('VTIMEZONE')
   expect(toIcs([], new Date(), null, 'Asia/Kolkata')).toContain('TZOFFSETTO:+0530')
 })

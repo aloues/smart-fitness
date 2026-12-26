@@ -42,9 +42,9 @@ async function pushAndCalendar(br) {
     if (p.endsWith('/consents')) return q.method() === 'POST' ? (consents.push(...JSON.parse(q.postData())), send(201, null)) : send(200, consents.map(({ user_id, ...c }) => c))
     if (p.endsWith('/calendar_feeds')) {
       if (q.method() === 'POST') return (feed = { key: 'a'.repeat(64), ...JSON.parse(q.postData()) }), send(201, feed)
-      if (q.method() === 'PATCH') return Object.assign(feed, JSON.parse(q.postData())), send(200, null)
+      if (q.method() === 'PATCH') return assert(u.searchParams.get('seen')?.startsWith('lte.')), Object.assign(feed, JSON.parse(q.postData())), send(200, null)
       if (q.method() === 'DELETE') return (feed = null), send(200, null)
-      return send(200, feed ? [{ key: feed.key }] : [])
+      return send(200, feed ? [{ key: feed.key, tz: feed.tz }] : [])
     }
     return send(q.method() === 'POST' ? 201 : 200, q.method() === 'POST' ? null : [])
   })
@@ -130,6 +130,9 @@ async function pushAndCalendar(br) {
   await page.getByRole('button', { name: 'Crear mi enlace' }).click()
   assert.equal(await page.getByRole('link', { name: 'Añadir al calendario del iPhone' }).getAttribute('href'), `webcal://nube.prueba/functions/v1/calendar/${'a'.repeat(64)}.ics`)
   assert.equal(feed.ics.match(/BEGIN:VEVENT/g).length, 5)
+  assert.equal(feed.user_id, 'ana')
+  await page.screenshot({ path: `.playwright-mcp/e2e-shots/enlace-${br.browserType().name()}.png` })
+  csp.splice(0)
   await page.goto('http://localhost:4175/#/agenda/evento/nuevo')
   await page.getByLabel('Título').fill('Clase nueva')
   await page.getByRole('button', { name: 'Guardar', exact: true }).click()

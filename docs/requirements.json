@@ -520,11 +520,11 @@
     "id": "V2-A-10",
     "dominio": "Agenda",
     "texto": "Outlook/Apple Calendar mediante conectores oficiales si son viables; no prometer acceso directo a EventKit/HealthKit desde PWA.",
-    "estado": "no iniciado",
+    "estado": "en desarrollo",
     "relacionado": "",
-    "codigo": "",
-    "prueba": "",
-    "falta": "Outlook y Apple solo por conectores oficiales; hoy cubre importar y exportar .ics",
+    "codigo": "src/data/feed.ts, supabase/functions/calendar, src/features/agenda/Subscribe.tsx",
+    "prueba": "ics.test.ts, scripts/rls.mjs, scripts/nube.mjs",
+    "falta": "probar la suscripción en Google, Apple y Outlook reales",
     "dependencia": ""
   },
   {
