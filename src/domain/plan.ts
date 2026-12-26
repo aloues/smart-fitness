@@ -73,7 +73,7 @@ export function solveMeal(slots: Slot[], catalog: Record<string, PlanFood>, targ
         if (s.role === 'fijo' || fixed[i]) return
         const k = KEY[s.role]
         const others = slots.reduce((a, o, j) => (j === i || (j > i && o.role === s.role && !fixed[j]) ? a : a + (catalog[o.food][k] * g[j]) / 100), 0)
-        g[i] = Math.min(s.max ?? 600, Math.max(s.extra ? 0 : (s.min ?? 0), ((target[k] - others) * 100) / catalog[s.food][k] || 0)) // 0/0 si la persona puso un cero
+        g[i] = Math.min(s.max ?? 600, Math.max(s.extra ? 0 : (s.min ?? 0), catalog[s.food][k] > 0 ? ((target[k] - others) * 100) / catalog[s.food][k] : 0)) // corregido a cero no cubre nada
       })
     }
   }

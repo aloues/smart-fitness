@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 import App from '../App'
 import { db } from '../data/db'
+import { solveMeal } from '../domain/plan'
 import { deleteFood, listFavorites, saveFavorite } from '../data/favorites'
 import { BASICS, planCatalog, withBasics } from '../data/foodCatalog'
 import { localDate, shiftDate } from '../lib/dates'
@@ -114,6 +115,10 @@ it('borrar o corregir un alimento no cambia a escondidas las favoritas, el plan 
   // El plan prevé con el valor corregido, y un dato borrado no pasa a cero.
   const arroz = { ...BASICS.find((f) => f.id === 'cat-arroz')!, kcal: 300, fat_g: null }
   expect(planCatalog([arroz])['cat-arroz']).toMatchObject({ kcal: 300, fat_g: planCatalog([])['cat-arroz'].fat_g })
+
+  // Corregido a cero: no se pide el máximo de algo que no aporta.
+  const sinCarbos = planCatalog([{ ...arroz, carbs_g: 0 }])
+  expect(solveMeal([{ food: 'cat-arroz', role: 'C' }], sinCarbos, { protein_g: 0, carbs_g: 80, fat_g: 0 })).toEqual([])
 
   // Receta con un básico tapado por otro del mismo nombre, y peso cocido igual a la suma.
   const u = userEvent.setup()
