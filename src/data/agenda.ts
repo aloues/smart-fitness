@@ -21,7 +21,7 @@ export interface Occurrence {
 export async function occurrencesOn(date: string): Promise<Occurrence[]> {
   const [events, sessions, meals] = await Promise.all([
     db.events.toArray(),
-    db.sessions.where('status').equals('terminada').filter((s) => s.localDate === date).toArray(),
+    db.sessions.where('localDate').equals(date).filter((s) => s.status === 'terminada').toArray(),
     db.mealItems.where('localDate').equals(date).toArray(),
   ])
   const today = events.filter((ev) => occursOn(ev, date))
@@ -42,7 +42,7 @@ export async function dayGoal(date: string) {
   const goal = await goalFor(date)
   if (!goal?.swing) return goal && { ...goal, shift: 0 }
   const monday = weekStart(date)
-  const [events, sessions, me] = await Promise.all([db.events.toArray(), db.sessions.where('status').anyOf('terminada', 'activa').toArray(), db.profile.get('me')])
+  const [events, sessions, me] = await Promise.all([db.events.toArray(), db.sessions.where('localDate').between(monday, shiftDate(monday, 6), true, true).filter((s) => s.status !== 'cancelada').toArray(), db.profile.get('me')])
   const gym = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter(
     (d) => sessions.some((s) => s.localDate === d) || events.some((ev) => ev.type === 'gym' && occursOn(ev, d) && ev.overrides[d]?.status !== 'omitido'),
   )
@@ -55,7 +55,7 @@ export async function dayGoal(date: string) {
 export async function trainingWeek(date: string) {
   const monday = weekStart(date)
   const days = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i))
-  const [sessions, list] = await Promise.all([db.sessions.where('status').equals('terminada').filter((s) => days.includes(s.localDate)).toArray(), Promise.all(days.map(occurrencesOn))])
+  const [sessions, list] = await Promise.all([db.sessions.where('localDate').between(monday, days[6], true, true).filter((s) => s.status === 'terminada').toArray(), Promise.all(days.map(occurrencesOn))])
   const done = sessions.map((s) => ({ key: s.id, date: s.localDate, time: new Date(s.startedAt).toTimeString().slice(0, 5), allDay: false, name: s.name, done: true, sessionId: s.id as string | null, routineId: s.routineId, evId: null as string | null }))
   const planned = list.flat().flatMap((o) => (o.ev.type !== 'gym' || o.auto || o.status === 'omitido' ? [] : [{ key: `${o.ev.id}-${o.date}`, date: o.date, time: o.start, allDay: !!o.ev.allDay, name: o.ev.title, done: o.status === 'hecho', sessionId: null, routineId: o.ev.routineId, evId: o.ev.id }]))
   return [...done, ...planned].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))

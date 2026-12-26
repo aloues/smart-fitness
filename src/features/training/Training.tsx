@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../../lib/useKept'
 import { ChevronRight, ClipboardList, Play, Plus, SlidersHorizontal } from 'lucide-react'
 import { ExerciseThumb } from '../../components/ExerciseArt'
 import { fmt } from '../../components/Plate'
@@ -37,7 +37,7 @@ export function Training() {
   const [noWeek, setNoWeek] = useState(() => !!localStorage.getItem(NO_WEEK))
   const today = localDate()
   const half = Math.floor(useNow(true, 60_000) / 1_800_000) // la recuperación avanza aunque no se registre nada
-  const data = useLiveQuery(async () => {
+  const data = useKept('entrenar', async () => {
     const [active, routines, done, exercises, days, after, week, p] = await Promise.all([activeSession(), db.routines.orderBy('name').toArray(), finishedSessions(), db.exercises.toArray(), trainingWeek(today), nextGym(today), myWeek(), prefs.get('prefs')])
     const byId = new Map(exercises.map((e) => [e.id, e]))
     return { active, routines, done, days, after, week, byId, easy: p?.easyWeek, tired: recovery(done, (id) => byId.get(id)).filter((m) => m.pct < TIRED) }

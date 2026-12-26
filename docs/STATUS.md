@@ -24,6 +24,8 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Aviso nuevo**: media hora después de la hora de fin, si el entreno sigue sin anotar. Se apaga en Ajustes.
 - **Pantalla negra al cerrar «Agregar comida»**: abierta desde un aviso y tras cambiar de modo, la X retrocedía fuera de la app. Reproducido en WebKit 3 de 3 y corregido en todos los «volver» (`goBack`).
 - **Codex, 1 ronda:** 8 hallazgos, 6 corregidos. Se aceptan 2: «Deshacer» puede pisar lo que otro teléfono cambie en esos 8 segundos.
+- **Avisos de la app**: arriba, y se quitan con un toque o deslizando. Las hojas se arrastran para cerrar.
+- **Fluidez**: con 6 meses de datos y un procesador 6 veces más lento, volver a Entrenar pasa de 0,7 s a 0,2 s, y ninguna pestaña ya vista se queda en blanco. La base local pasa a la versión 10 (índice por día en `sessions`); Supabase no cambia.
 - **Cuenta equivocada**: si se entra con una cuenta sin datos, la app dice con qué correo y ofrece entrar con otro.
 
 ### Publicado el 2026-12-25 (PR #13): Entrenar en orden y conectado

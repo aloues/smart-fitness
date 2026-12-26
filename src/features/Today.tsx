@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../lib/useKept'
 import { GlassWater, Minus, User } from 'lucide-react'
 import { DayPlate } from '../components/DayPlate'
 import { fmt, MACRO_UI } from '../components/Plate'
@@ -27,11 +27,11 @@ export function Today() {
   const nowMin = date === today ? now.getHours() * 60 + now.getMinutes() : null
   const day = useDay(date)
   const plan = useDayLine(date, day?.items, nowMin)
-  const history = useLiveQuery(() => db.mealItems.where('localDate').between(shiftDate(today, -45), today, true, true).toArray(), [today])
+  const history = useKept('historial', () => db.mealItems.where('localDate').between(shiftDate(today, -45), today, true, true).toArray(), [today])
   const before = useDay(shiftDate(today, -1))
   const start = useStart()
   const [skip, setSkip] = useState(false)
-  const loose = useLiveQuery(async () => (await db.routines.count()) > 0 && !(await myWeek()).set)
+  const loose = useKept('sin-dia', async () => (await db.routines.count()) > 0 && !(await myWeek()).set)
   if (!day || !plan) return <p className="muted" data-carga>Cargando…</p>
 
   const { totals, goal } = day

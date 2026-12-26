@@ -1,11 +1,11 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../lib/useKept'
 import { dayGoal } from '../data/agenda'
 import { db } from '../data/db'
 import { sum } from '../domain/nutrition'
 
 /** Todo lo registrado un día + la meta vigente ese día. undefined mientras carga. */
 export function useDay(date: string) {
-  return useLiveQuery(async () => {
+  return useKept('dia', async () => {
     const [items, water, goal] = await Promise.all([
       db.mealItems.where('localDate').equals(date).sortBy('createdAt'),
       db.waterLogs.where('localDate').equals(date).toArray(),

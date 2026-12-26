@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../../lib/useKept'
 import { CalendarPlus, ChevronRight, Pencil, Play } from 'lucide-react'
 import { BodyMap } from '../../components/BodyMap'
 import { db } from '../../data/db'
@@ -16,7 +16,7 @@ export function RoutineView() {
   const { id } = useParams()
   const navigate = useNavigate()
   const today = localDate()
-  const data = useLiveQuery(async () => {
+  const data = useKept('rutina', async () => {
     const [r, active, done, exercises, events] = await Promise.all([db.routines.get(id!), activeSession(), finishedSessions(), db.exercises.toArray(), db.events.toArray()])
     return { r, active, done, byId: new Map(exercises.map((e) => [e.id, e])), events: events.filter((e) => e.routineId === id && (e.weekdays.length ? !e.until || e.until >= today : e.startDate >= today)) }
   }, [id, today])

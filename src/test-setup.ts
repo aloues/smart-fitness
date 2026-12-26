@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom/vitest'
 import { recordConsent } from './data/consent'
+import { forgetKept } from './lib/useKept'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
@@ -8,7 +9,7 @@ import { afterEach } from 'vitest'
 HTMLDialogElement.prototype.showModal = function () { this.open = true }
 HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')) }
 
-afterEach(cleanup)
+afterEach(() => (cleanup(), forgetKept()))
 
 // Las pruebas de flujo empiezan con el registro inicial omitido; onboarding.test.tsx lo limpia.
 localStorage.setItem('sf-onboarding', 'omitido')

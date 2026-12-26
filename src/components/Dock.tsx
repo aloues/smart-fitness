@@ -13,11 +13,12 @@ import { db, prefs, type Favorite } from '../data/db'
 import { useRestBell } from '../lib/bell'
 import { clock, useNow } from '../lib/clock'
 import { localDate } from '../lib/dates'
+import { useFling } from '../lib/useFling'
 import { drinkWater } from '../features/water'
 import { mealLabel } from '../features/DayLine'
 import { ExerciseThumb } from './ExerciseArt'
 import { FavoriteText } from './Favorite'
-import { Toast, toast } from './Toast'
+import { toast } from './Toast'
 
 const TABS = [
   { to: '/', label: 'Hoy', Icon: House },
@@ -27,14 +28,13 @@ const TABS = [
   { to: '/progreso', label: 'Progreso', Icon: TrendingUp },
 ]
 
-/** Base de la app: aviso, sesión en curso, pestañas y registro rápido, siempre al alcance del pulgar. */
+/** Base de la app: sesión en curso, pestañas y registro rápido, siempre al alcance del pulgar. */
 export function Dock() {
   const sheet = useRef<HTMLDialogElement>(null)
   // La base vuelve al salir del plato: una foto que quedó sin analizar no debe aparecer en el siguiente.
   useEffect(() => void takePhoto(), [])
   return (
     <div className="dock">
-      <Toast />
       <MiniSession />
       <div className="dock-row">
         <nav className="tabs" aria-label="Principal">
@@ -56,6 +56,7 @@ export function Dock() {
 
 function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | null> }) {
   const navigate = useNavigate()
+  const fling = useFling(sheet, 1, () => sheet.current?.close())
   const training = useLiveQuery(() => activeSession().then((s) => !!s)) ?? false
   const favs = useLiveQuery(listFavorites, []) ?? []
   const close = () => sheet.current?.close()
@@ -72,7 +73,7 @@ function RegisterSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | n
   return (
     // Tocar fuera cierra: el clic en el fondo llega al propio <dialog>.
     <dialog ref={sheet} className="hoja" aria-labelledby="hoja-t" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="hoja-cab">
+      <div className="hoja-cab" {...fling}>
         <h2 id="hoja-t">Registrar</h2>
         <button className="icon-btn lleno" aria-label="Cerrar" onClick={close}>
           <X size={20} aria-hidden />

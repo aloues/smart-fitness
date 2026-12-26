@@ -163,13 +163,8 @@ function Screens() {
         </Routes>
         </Guard>
       </main>
-      {focus ? (
-        <div className="avisos">
-          <Toast />
-        </div>
-      ) : (
-        <Dock />
-      )}
+      <Toast />
+      {!focus && <Dock />}
     </div>
   )
 }

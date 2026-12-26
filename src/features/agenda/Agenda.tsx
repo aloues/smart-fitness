@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../../lib/useKept'
 import { AlertTriangle, ChevronLeft, ChevronRight, EllipsisVertical, Pencil, Plus } from 'lucide-react'
 import { countsOn, occurrencesOn, postpone, setOverride, type Occurrence } from '../../data/agenda'
 import { db } from '../../data/db'
@@ -30,7 +30,7 @@ export function Agenda() {
   const move = (n: number) => go(month ? shiftMonth(date, n) : shiftDate(date, n * 7))
   const unit = month ? 'Mes' : 'Semana'
 
-  const data = useLiveQuery(async () => {
+  const data = useKept('agenda', async () => {
     const [day, counts, active] = await Promise.all([occurrencesOn(date), countsOn(days), activeSession()])
     return { day, counts, active }
   }, [date, month])

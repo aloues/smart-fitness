@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../../lib/useKept'
 import { Check, ChevronRight } from 'lucide-react'
 import { Sheet } from '../../components/Sheet'
 import { trainingWeek } from '../../data/agenda'
@@ -15,7 +15,7 @@ import { WeekForm } from './WeekForm'
 
 /** De lunes a domingo: qué toca, qué se trabaja y qué ya se hizo. Lo que quedó pendiente ofrece salidas. */
 export function Week({ today, busy, week, routines, byId }: { today: string; /** Con un entreno abierto no se puede empezar ni anotar otro. */ busy: boolean; week: { set: boolean; days: Days; start: string }; routines: Routine[]; byId: Map<string, Exercise> }) {
-  const rows = useLiveQuery(() => trainingWeek(today), [today])
+  const rows = useKept('semana', () => trainingWeek(today), [today])
   const [edit, setEdit] = useState(false)
   const [late, setLate] = useState<Planned | null>(null)
   if (!rows) return null

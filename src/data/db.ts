@@ -273,6 +273,7 @@ export function createDb() {
   db.version(7).upgrade((tx) => tx.table('exercises').bulkPut(SEED_EXERCISES))
   db.version(8).upgrade((tx) => tx.table('exercises').bulkPut(SEED_EXERCISES)) // 60 → 114 ejercicios
   db.version(9).stores({ photos: 'id, localDate' })
+  db.version(10).stores({ sessions: 'id, status, startedAt, localDate' }) // buscar por día sin leer todos los entrenos
   db.on('populate', (tx) => tx.table('exercises').bulkAdd(SEED_EXERCISES))
 
   db.use({

@@ -50,6 +50,8 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 - **Durante el entreno, manos libres**: la pantalla sigue encendida, el final del descanso suena sin cortar la música y la nota del ejercicio está a la vista.
 - **Compartir es opcional y se ve antes**: la imagen del entreno usa siempre los colores oscuros y el mapa muscular propio, nunca los dibujos con licencia.
 - **Moverse solo si orienta**: al entrar en un detalle la pantalla llega desde la derecha. Las pestañas cambian al instante y «atrás» no se anima, porque el gesto del teléfono ya lo hace. No se usa `startViewTransition`: WebKit 27.2 se cierra con la lista de ejercicios (2026-12-11).
+- **El aviso es una notificación**: entra por arriba, no tapa los botones del pulgar y se quita tocándolo o deslizándolo hacia arriba. Las hojas se cierran arrastrando su cabecera hacia abajo. El gesto es uno (`useFling`): sigue al dedo y cuenta la distancia o la rapidez.
+- **Volver a una pestaña es instantáneo**: se muestra lo último que se vio y se corrige al leer la base (`useKept`).
 - **Una acción a la vista**: en la agenda, cada evento muestra lo que casi siempre se hace y lo demás se abre con los tres puntos.
 - **Deshacer antes que confirmar**: solo se pregunta cuando se pierde algo que no se puede recuperar.
 - **Lo desconocido se dice**: gris en el aro y «sin dato» en el texto, nunca cero.
