@@ -17,25 +17,27 @@ export interface Occurrence {
   auto: boolean
 }
 
-/** Eventos de un día con su estado. Gym y comidas se marcan hechos por lo registrado, nunca por estar planificados. */
-export async function occurrencesOn(date: string): Promise<Occurrence[]> {
-  const [events, sessions, meals] = await Promise.all([
+/** Eventos de varios días seguidos con su estado, por fecha. Gym y comidas se marcan hechos por lo registrado, nunca por estar planificados. */
+export async function occurrencesIn(dates: string[]): Promise<Map<string, Occurrence[]>> {
+  const span = [dates[0], dates[dates.length - 1], true, true] as const
+  const [events, allSessions, allMeals] = await Promise.all([
     db.events.toArray(),
-    db.sessions.where('localDate').equals(date).filter((s) => s.status === 'terminada').toArray(),
-    db.mealItems.where('localDate').equals(date).toArray(),
+    db.sessions.where('localDate').between(...span).filter((s) => s.status === 'terminada').toArray(),
+    db.mealItems.where('localDate').between(...span).toArray(),
   ])
-  const today = events.filter((ev) => occursOn(ev, date))
-  const eaten = mealsDone(today.flatMap((ev) => (ev.type === 'comida' && ev.mealType ? [{ id: ev.id, start: ev.overrides[date]?.start ?? ev.start, mealType: ev.mealType }] : [])), meals)
-  return today
-    .map((ev) => {
+  return new Map(dates.map((date) => {
+    const sessions = allSessions.filter((s) => s.localDate === date)
+    const today = events.filter((ev) => occursOn(ev, date))
+    const eaten = mealsDone(today.flatMap((ev) => (ev.type === 'comida' && ev.mealType ? [{ id: ev.id, start: ev.overrides[date]?.start ?? ev.start, mealType: ev.mealType }] : [])), allMeals.filter((m) => m.localDate === date))
+    const list = today.map((ev) => {
       const o = ev.overrides[date] ?? {}
-      const auto =
-        (ev.type === 'gym' && sessions.some((s) => !ev.routineId || s.routineId === ev.routineId)) ||
-        eaten.has(ev.id)
+      const auto = (ev.type === 'gym' && sessions.some((s) => !ev.routineId || s.routineId === ev.routineId)) || eaten.has(ev.id)
       return { ev, date, start: o.start ?? ev.start, end: o.end ?? ev.end, status: auto ? 'hecho' : (o.status ?? 'planificado'), auto } as Occurrence
     })
-    .sort((a, b) => a.start.localeCompare(b.start))
+    return [date, list.sort((a, b) => a.start.localeCompare(b.start))]
+  }))
 }
+export const occurrencesOn = async (date: string) => (await occurrencesIn([date])).get(date)!
 
 /** Meta de un día, con los carbohidratos repartidos según los días de entreno de su semana: los de la agenda que no se omitieron y los que se entrenó. */
 export async function dayGoal(date: string) {
@@ -101,12 +103,6 @@ export const moveEvent = (id: string, date: string, to: string) =>
     })
   })
 
-/** Cuántos eventos tiene cada día. */
-export async function countsOn(dates: string[]) {
-  const events = await db.events.toArray()
-  return new Map(dates.map((d) => [d, events.filter((ev) => occursOn(ev, d)).length]))
-}
-
 export async function setOverride(id: string, date: string, patch: EventOverride | null) {
   const ev = await db.events.get(id)
   if (!ev) return
@@ -120,5 +116,15 @@ export async function setOverride(id: string, date: string, patch: EventOverride
 export function postpone(o: Occurrence, minutes: number) {
   const len = toMin(o.end) - toMin(o.start)
   const start = Math.min(toMin(o.start) + minutes, 1439 - len)
-  return setOverride(o.ev.id, o.date, { start: toHHMM(start), end: toHHMM(start + len) })
+  return changeDay(o, { start: toHHMM(start), end: toHHMM(start + len) })
+}
+
+/** Cambia solo ese día y devuelve cómo dejarlo igual que estaba. */
+export async function changeDay(o: Occurrence, patch: EventOverride) {
+  const before = (await db.events.get(o.ev.id))?.overrides[o.date]
+  await setOverride(o.ev.id, o.date, patch)
+  return async () => {
+    await setOverride(o.ev.id, o.date, null)
+    if (before) await setOverride(o.ev.id, o.date, before)
+  }
 }

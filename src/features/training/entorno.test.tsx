@@ -52,7 +52,8 @@ it('una rutina se mira en orden, enseña cómo se hace cada ejercicio y se pone 
   await u.click(screen.getByRole('button', { name: /Guardar/ }))
   await waitFor(async () => expect(await db.events.toArray()).toMatchObject([{ title: 'Empuje', type: 'gym', routineId: 'r', start: '18:30' }]))
   // La agenda lleva de vuelta a la rutina.
-  expect(await screen.findByRole('link', { name: 'Empuje' })).toHaveAttribute('href', '#/entrenar/rutina/r')
+  await u.click(await screen.findByRole('button', { name: /^Empuje/ }))
+  expect(await screen.findByRole('link', { name: 'Ver rutina' })).toHaveAttribute('href', '#/entrenar/rutina/r')
 })
 
 it('al editar una rutina se vuelve a ella', async () => {

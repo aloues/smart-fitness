@@ -3,7 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { goBack } from '../../components/Back'
 import { db, MEAL_TYPES, type CalendarEvent, type EventType, type MealType } from '../../data/db'
-import { toMin } from '../../domain/schedule'
+import { occurrencesOn } from '../../data/agenda'
+import { freeSlots, toHHMM, toMin } from '../../domain/schedule'
 import { localDate } from '../../lib/dates'
 import { EVENT_TYPES } from './types'
 
@@ -43,12 +44,16 @@ export function EventForm() {
   const set = (patch: Partial<CalendarEvent>) => setEv({ ...ev, ...patch })
   const badTime = !ev.allDay && toMin(ev.end) <= toMin(ev.start)
   const badUntil = !!ev.until && ev.until < ev.startDate
-  const valid = ev.title.trim() && !badTime && !badUntil
+  const valid = !badTime && !badUntil
+  // Sin título, el nombre sale de lo elegido: escribir es opcional.
+  const name = (ev.type === 'gym' && routines?.find((r) => r.id === ev.routineId)?.name) || (ev.type === 'comida' && MEAL_TYPES.find((m) => m.id === ev.mealType)?.label) || EVENT_TYPES[ev.type]
+  // Cambiar el inicio mueve el fin: la duración se conserva.
+  const startAt = (start: string) => set({ start, end: badTime ? toHHMM(Math.min(toMin(start) + 60, 1439)) : toHHMM(Math.min(toMin(start) + toMin(ev.end) - toMin(ev.start), 1439)) })
 
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    await db.events.put({ ...ev!, title: ev!.title.trim(), ...(ev!.allDay && { start: '00:00', end: '23:59' }), until: ev!.weekdays.length ? ev!.until : null })
+    await db.events.put({ ...ev!, title: ev!.title.trim() || name, ...(ev!.allDay && { start: '00:00', end: '23:59' }), until: ev!.weekdays.length ? ev!.until : null })
     navigate(`/agenda?fecha=${ev!.startDate}`)
   }
 
@@ -61,19 +66,16 @@ export function EventForm() {
   return (
     <form className="card" onSubmit={save}>
       <h1>{isNew ? 'Nuevo evento' : 'Editar evento'}</h1>
+      <div className="tipos" role="group" aria-label="Tipo">
+        {(Object.keys(EVENT_TYPES) as EventType[]).map((k) => (
+          <button type="button" key={k} className={`ev-${k}`} aria-pressed={ev.type === k} onClick={() => ev.type !== k && set({ type: k, routineId: null, mealType: null })}>
+            {EVENT_TYPES[k]}
+          </button>
+        ))}
+      </div>
       <label className="field">
         Título
-        <input value={ev.title} onChange={(e) => set({ title: e.target.value })} required autoFocus={isNew} placeholder="Ej.: Gym, Almuerzo, Reunión" />
-      </label>
-      <label className="field">
-        Tipo
-        <select value={ev.type} onChange={(e) => set({ type: e.target.value as EventType, routineId: null, mealType: null })}>
-          {Object.entries(EVENT_TYPES).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <input value={ev.title} onChange={(e) => set({ title: e.target.value })} placeholder={name} />
       </label>
       {ev.type === 'gym' && (
         <label className="field">
@@ -111,7 +113,7 @@ export function EventForm() {
       {!ev.allDay && <div className="grid2">
         <label className="field">
           Inicio
-          <input type="time" value={ev.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
+          <input type="time" value={ev.start} onChange={(e) => e.target.value && startAt(e.target.value)} />
         </label>
         <label className="field">
           Fin
@@ -119,6 +121,8 @@ export function EventForm() {
         </label>
       </div>}
       {badTime && <p className="error">El fin debe ser después del inicio (mismo día).</p>}
+
+      {!ev.allDay && <SlotFinder key={ev.startDate} date={ev.startDate} skip={ev.id} onPick={(start, end) => set({ start, end })} />}
 
       <fieldset className="days">
         <legend>Repetir cada semana</legend>
@@ -140,7 +144,7 @@ export function EventForm() {
         </label>
       )}
       {badUntil && <p className="error">La fecha final debe ser igual o posterior a la de inicio.</p>}
-      {!isNew && ev.weekdays.length > 0 && <p className="muted small">Los cambios se aplican a todas las repeticiones. Para cambiar un solo día, usa "+30 min" u "Omitir" en la agenda.</p>}
+      {!isNew && ev.weekdays.length > 0 && <p className="muted small">Los cambios se aplican a todas las repeticiones. Para cambiar un solo día, toca el evento en la agenda.</p>}
 
       <div className="actions">
         {!isNew && (
@@ -156,5 +160,57 @@ export function EventForm() {
         </button>
       </div>
     </form>
+  )
+}
+
+/** Propone horas libres de ese día y las pone en el formulario. */
+function SlotFinder({ date, skip, onPick }: { date: string; skip: string; onPick: (start: string, end: string) => void }) {
+  const [duration, setDuration] = useState(60)
+  const [slots, setSlots] = useState<{ start: number; end: number }[] | null>(null)
+
+  async function find() {
+    const busy = (await occurrencesOn(date)).filter((o) => o.ev.id !== skip && o.status !== 'omitido' && !o.ev.allDay).map((o) => ({ start: toMin(o.start), end: toMin(o.end) }))
+    const now = new Date()
+    const notBefore = date === localDate() ? now.getHours() * 60 + now.getMinutes() : undefined
+    setSlots(freeSlots(busy, { from: toMin('06:00'), to: toMin('22:00'), duration, buffer: 15, notBefore }))
+  }
+
+  return (
+    <details className="hueco">
+      <summary>Buscar hueco libre</summary>
+      <div className="pila">
+        <p className="muted small">Entre 06:00 y 22:00, con 15 min de margen con lo demás.</p>
+        <div className="row-actions wrap">
+          <label className="field inline">
+            Duración
+            <select value={duration} onChange={(e) => (setDuration(Number(e.target.value)), setSlots(null))}>
+              {[30, 45, 60, 90].map((m) => (
+                <option key={m} value={m}>
+                  {m} min
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="btn" onClick={() => void find()}>
+            Buscar
+          </button>
+        </div>
+        {slots && (
+          <div role="status">
+            {slots.length === 0 ? (
+              <p className="muted">{date === localDate() ? `No queda un hueco de ${duration} min hoy desde ahora hasta las 22:00.` : `No hay un hueco de ${duration} min este día.`}</p>
+            ) : (
+              <div className="row-actions wrap">
+                {slots.map((s) => (
+                  <button type="button" key={s.start} className="btn num" onClick={() => onPick(toHHMM(s.start), toHHMM(s.end))}>
+                    {toHHMM(s.start)}–{toHHMM(s.end)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </details>
   )
 }

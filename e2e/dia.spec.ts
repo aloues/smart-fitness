@@ -129,7 +129,7 @@ test('un día completo: desayuno, plan, entreno con descansos, olvidos y la mañ
   await expect(button('Compartir')).toBeVisible()
   await look('resumen')
   await tab('Agenda')
-  await expect(page.getByText('Hecho').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /, hecho$/ }).first()).toBeVisible()
   await look('agenda')
 
   // ---- 21:00: no anota la cena y cierra. Progreso
