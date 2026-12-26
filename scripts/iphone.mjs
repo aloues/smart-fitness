@@ -177,6 +177,8 @@ try {
   await go('#/entrenar')
   await see('Tu semana')
   await look('entrenar')
+  // Lejos de las pestañas y del aviso, que tapan el borde de abajo.
+  await js('arguments[0].scrollIntoView({ block: "center" })', await until('otra rutina', () => find('^Hacer otra rutina', 'summary')))
   await tap('^Hacer otra rutina', 'summary')
   await tap('^Iniciar Pechito')
   await tap('^Marcar serie 1 como hecha')

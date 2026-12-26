@@ -107,7 +107,7 @@ export function Training() {
         <section className="card" aria-label="Elige tus días">
           <h2>¿Qué entrenas cada día?</h2>
           <p className="muted">Te proponemos este orden. Cambia lo que quieras: luego verás aquí, en Hoy y en tu agenda qué toca cada día.</p>
-          <WeekForm key={data.routines.length} week={data.week} routines={data.routines} byId={byId} />
+          <WeekForm key={data.routines.length} week={data.week} routines={data.routines} byId={byId} onSaved={() => (document.documentElement.scrollTop = 0)} />
           <button className="link" onClick={() => (localStorage.setItem(NO_WEEK, '1'), setNoWeek(true))}>
             Prefiero sin días fijos
           </button>
