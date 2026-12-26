@@ -24,6 +24,7 @@ it('el aviso se quita al tocarlo o deslizarlo hacia arriba, y un arrastre corto 
     fireEvent.pointerDown(el, at(100))
     fireEvent.pointerMove(el, at(100 + dy))
     fireEvent.pointerUp(el, at(100 + dy))
+    fireEvent.click(el) // el navegador lo lanza al soltar
   }
   toast('Tocar', undo)
   await userEvent.click(await box('Tocar'))

@@ -28,6 +28,13 @@ export function RoutineView() {
         Esa rutina ya no existe. <Link to="/entrenar">Ir a Entrenar</Link>
       </p>
     )
+  // Lo que se ve puede ser lo recordado: se empieza con la rutina como está guardada ahora.
+  const start = async () => {
+    const now = await db.routines.get(r.id)
+    if (!now) return
+    await startSession(now)
+    navigate('/entrenar/sesion')
+  }
   const last = done.find((s) => s.routineId === r.id)
   // Las series previstas, contadas como si ya estuvieran hechas, dan el mismo mapa que el resumen.
   const planned = r.items.map((i) => ({ exerciseId: i.exerciseId, workSets: Array.from({ length: i.sets }, () => ({ type: 'efectiva' as const, weightKg: null, reps: i.repMin, rir: null, completedAt: today })) }))
@@ -50,7 +57,7 @@ export function RoutineView() {
           Continuar {active.name}
         </Link>
       ) : (
-        <button className="btn primary block" onClick={() => void startSession(r).then(() => navigate('/entrenar/sesion'))} aria-label={`Iniciar ${r.name}`}>
+        <button className="btn primary block" onClick={() => void start()} aria-label={`Iniciar ${r.name}`}>
           <Play size={20} fill="currentColor" aria-hidden /> Empezar
         </button>
       )}

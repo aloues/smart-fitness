@@ -100,10 +100,10 @@ async function look(name) {
 }
 const go = async (hash) => (await js('location.hash = arguments[0]', hash), await sleep(600))
 /** Arrastre real del dedo sobre un elemento. */
-async function swipe(selector, dx) {
+async function swipe(selector, dx, dy = 0) {
   const b = await js('const e = document.querySelector(arguments[0]); e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }', selector)
   const x = Math.round(b.x + b.w * 0.8), y = Math.round(b.y + b.h / 2)
-  await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 250, x: x + dx, y }, { type: 'pointerUp', button: 0 }] }] })
+  await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 250, x: x + dx, y: y + dy }, { type: 'pointerUp', button: 0 }] }] })
 }
 
 try {
@@ -135,6 +135,17 @@ try {
   await tap('^Empezar')
   await see('kcal te quedan')
   await look('hoy')
+
+  // El aviso se quita con el dedo hacia arriba, mucho antes de sus 8 segundos
+  await tap('^Añadir 250 ml de agua')
+  const notice = () => js('return document.querySelectorAll(".aviso").length')
+  await until('aviso', notice)
+  if (finger) {
+    await sleep(400)
+    await swipe('.aviso', 0, -30)
+    await sleep(700)
+    assert((await notice()) === 0, 'el aviso no se quitó al deslizarlo')
+  } else warnings.push('deslizar el aviso: SIN PROBAR')
 
   // La hoja de «+» se abre y se cierra
   await tap('^Registrar$', '.mas')
@@ -177,7 +188,7 @@ try {
   await go('#/entrenar')
   await see('Tu semana')
   await look('entrenar')
-  // Lejos de las pestañas y del aviso, que tapan el borde de abajo.
+  // Lejos de las pestañas y del aviso, que tapan los bordes.
   await js('arguments[0].scrollIntoView({ block: "center" })', await until('otra rutina', () => find('^Hacer otra rutina', 'summary')))
   await tap('^Hacer otra rutina', 'summary')
   await tap('^Iniciar Pechito')

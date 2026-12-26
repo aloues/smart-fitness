@@ -5,9 +5,12 @@ type Msg = { text: string; undo?: () => unknown; plural?: string; n: number; out
 let msg: Msg | null = null
 const subs = new Set<() => void>()
 let timer: ReturnType<typeof setTimeout>
+let ends = 0
+let left = 0
 const put = (m: Msg | null) => ((msg = m), subs.forEach((f) => f()))
 const wait = (ms: number) => {
   clearTimeout(timer)
+  ends = Date.now() + ms
   timer = setTimeout(hide, ms)
 }
 const set = (m: Msg) => {
@@ -36,8 +39,12 @@ export function toast(text: string, undo?: () => unknown, plural?: string) {
 export function Toast() {
   const m = useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => msg)
   const box = useRef<HTMLDivElement>(null)
-  // Con el dedo encima no se va solo.
-  const fling = useFling(box, -1, hide, (held) => (held ? clearTimeout(timer) : wait(3000)))
+  // Con el dedo encima no se va solo; al soltar le queda el tiempo que tenía.
+  const fling = useFling(box, -1, hide, (held) => {
+    if (!held) return wait(Math.max(left, 3000))
+    left = ends - Date.now()
+    clearTimeout(timer)
+  })
   return (
     // La región existe siempre: así el lector de pantalla anuncia lo que aparece dentro.
     <div role="status" className="avisos">
