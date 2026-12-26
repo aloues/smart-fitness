@@ -5,6 +5,7 @@ import { Back } from '../components/Back'
 import { fmt } from '../components/Plate'
 import { toast } from '../components/Toast'
 import { db, type Food } from '../data/db'
+import { deleteFood } from '../data/favorites'
 import { withBasics } from '../data/foodCatalog'
 import { plainText } from '../domain/aiMeal'
 import { FoodForm } from './FoodForm'
@@ -22,7 +23,7 @@ export function MyFoods() {
   const close = () => setEdit(null)
   const saved = (f: Food) => (close(), toast(`Guardado: ${f.name}`))
   const remove = async (f: Food) => {
-    await db.foods.delete(f.id)
+    await deleteFood(f.id)
     close()
     toast(`Borrado: ${f.name}`, () => db.foods.put(f))
   }
@@ -39,7 +40,7 @@ export function MyFoods() {
       <header className="page-head">
         <h1>Tus alimentos</h1>
       </header>
-      {foods.length > 8 && (
+      {(foods.length > 8 || query) && (
         <label className="field">
           <span className="sr-only">Buscar en tus alimentos</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en tus alimentos" enterKeyHint="search" style={{ background: 'var(--card)' }} />

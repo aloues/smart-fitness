@@ -82,11 +82,22 @@ const COOKED = ([
 ] as const).map(([id, name, kcal, protein_g, carbs_g, fat_g, servingG]) => ({ id: `ref-${id}`, name, kcal, protein_g, carbs_g, fat_g, servingG }))
 
 /** Alimentos básicos que se pueden buscar sin crearlos. */
-const BASICS: Food[] = [...COOKED, ...CATALOG.map((x) => ({ ...x, servingG: UNITS[x.id]?.g }))].map((x) => ({ ...x, source: 'referencia', createdAt: '' }))
+export const BASICS: Food[] = [...COOKED, ...CATALOG.map((x) => ({ ...x, servingG: UNITS[x.id]?.g }))].map((x) => ({ ...x, source: 'referencia', createdAt: '' }))
 /** Los propios y, detrás, los básicos que la persona no tenga ya: si corrigió uno o tiene otro con ese nombre, manda el suyo. */
 export function withBasics(own: Food[]): Food[] {
   const mine = new Set(own.flatMap((x) => [x.id, plainText(x.name)]))
   return [...own, ...BASICS.filter((x) => !mine.has(x.id) && !mine.has(plainText(x.name)))]
+}
+
+/** El catálogo del plan con los valores que la persona corrigió, para prever lo mismo que se registra. shortcut: si borró un dato, el plan usa el de referencia. */
+export function planCatalog(own: Food[]): typeof CATALOG_BY_ID {
+  const mine = new Map(own.map((f) => [f.id, f]))
+  return Object.fromEntries(
+    CATALOG.map((x) => {
+      const f = mine.get(x.id)
+      return [x.id, f ? { ...x, kcal: f.kcal ?? x.kcal, protein_g: f.protein_g ?? x.protein_g, carbs_g: f.carbs_g ?? x.carbs_g, fat_g: f.fat_g ?? x.fat_g } : x]
+    }),
+  )
 }
 
 const FRACTION: Record<string, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' }

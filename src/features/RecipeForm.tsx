@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Trash2 } from 'lucide-react'
 import { db, type Food } from '../data/db'
+import { BASICS } from '../data/foodCatalog'
 import { recipePer100, scale } from '../domain/nutrition'
 import { parseNum } from '../lib/parseNum'
 
@@ -12,12 +13,14 @@ const gr = (n: number | null | undefined) => (n == null ? 'sin dato' : `${Math.r
 
 /** Receta casera: ingredientes en gramos crudos, peso final cocido opcional y número de porciones. */
 export function RecipeForm({ initialName = '', food, foods, onCreated, onCancel, onDelete }: { initialName?: string; food?: Food; foods: Food[]; onCreated: (f: Food) => void; onCancel: () => void; onDelete?: () => void }) {
-  const options = foods.filter((f) => !f.recipe).sort((a, b) => a.name.localeCompare(b.name, 'es')) // sin recetas dentro de recetas: evita ciclos
   const old = food?.recipe
+  // Un básico que la receta ya usa sigue disponible aunque la persona tenga otro con el mismo nombre.
+  const kept = BASICS.filter((b) => old?.items.some((i) => i.foodId === b.id) && !foods.some((f) => f.id === b.id))
+  const options = [...foods, ...kept].filter((f) => !f.recipe).sort((a, b) => a.name.localeCompare(b.name, 'es')) // sin recetas dentro de recetas: evita ciclos
   const [name, setName] = useState(food?.name ?? initialName)
   const [rows, setRows] = useState<Row[]>(old ? old.items.map((i) => ({ foodId: i.foodId, grams: String(i.grams) })) : [EMPTY])
-  // Sin peso cocido se guardó la suma de los ingredientes: ese caso vuelve en blanco, para que siga a los cambios.
-  const [yieldStr, setYield] = useState(old && Math.abs(old.yieldG - old.items.reduce((a, i) => a + i.grams, 0)) > 0.01 ? String(old.yieldG) : '')
+  // Sin peso cocido se guardó la suma de los ingredientes: ese caso vuelve en blanco, para que siga a los cambios. Las recetas antiguas no traen `weighed`.
+  const [yieldStr, setYield] = useState(old && (old.weighed ?? Math.abs(old.yieldG - old.items.reduce((a, i) => a + i.grams, 0)) > 0.01) ? String(old.yieldG) : '')
   const [servingsStr, setServings] = useState(String(old?.servings ?? 1))
   const gone = rows.flatMap((row) => (row.foodId && !options.some((f) => f.id === row.foodId) ? [old?.items.find((i) => i.foodId === row.foodId)?.name ?? 'Un ingrediente'] : []))
 
@@ -41,7 +44,7 @@ export function RecipeForm({ initialName = '', food, foods, onCreated, onCancel,
       createdAt: food?.createdAt ?? new Date().toISOString(),
       ...result!.per100,
       servingG: result!.yieldG / servings!,
-      recipe: { items: parsed.map((p) => ({ foodId: p.food!.id, name: p.food!.name, grams: p.grams! })), yieldG: result!.yieldG, servings: servings! },
+      recipe: { items: parsed.map((p) => ({ foodId: p.food!.id, name: p.food!.name, grams: p.grams! })), yieldG: result!.yieldG, servings: servings!, weighed: yieldG != null },
     }
     await db.foods.put(saved)
     onCreated(saved)

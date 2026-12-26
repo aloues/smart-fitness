@@ -27,6 +27,9 @@ import { useDay } from './useDay'
 /** Un alimento en el plato, todavía sin guardar. */
 type Staged = { key: string; foodId: string; name: string; per100: Nutrients; grams: string; step: number; note?: string; batch?: string }
 
+/** De cuánto en cuánto suma un alimento y qué lo explica. */
+const portion = (f: Food) => ({ step: f.servingG ? Math.round(f.servingG) || 1 : 10, note: f.servingG ? `1 porción son ${Math.round(f.servingG)} g` : undefined })
+
 const MODES = [
   { id: 'foto', label: 'Foto', Icon: Camera },
   { id: 'codigo', label: 'Código', Icon: ScanBarcode },
@@ -75,7 +78,7 @@ export function AddFood() {
 
   /** Lo que ya está en el plato suma otra porción a su fila, en vez de repetirse. */
   const add = (food: Food, grams: number) =>
-    setPlate((p) => p.some((x) => x.foodId === food.id) ? p.map((x, i) => (i === p.findIndex((y) => y.foodId === food.id) ? { ...x, grams: String((parseNum(x.grams) || 0) + grams) } : x)) : [...p, { key: crypto.randomUUID(), foodId: food.id, name: foodLabel(food), per100: food, grams: String(grams), step: food.servingG ? Math.round(food.servingG) : 10, note: food.servingG ? `1 porción son ${Math.round(food.servingG)} g` : undefined }])
+    setPlate((p) => p.some((x) => x.foodId === food.id) ? p.map((x, i) => (i === p.findIndex((y) => y.foodId === food.id) ? { ...x, grams: String((parseNum(x.grams) || 0) + grams) } : x)) : [...p, { key: crypto.randomUUID(), foodId: food.id, name: foodLabel(food), per100: food, grams: String(grams), ...portion(food) }])
   const drop = (key: string) => {
     const gone = plate.find((x) => x.key === key)
     if (!gone) return
@@ -103,7 +106,7 @@ export function AddFood() {
   const keepIdea = async () => toast(`Favorita guardada: ${IDEA.name}`, await saveIdea())
   const closeForm = () => (setCreating(null), setDraft(null), setFixing(null))
   const created = (f: Food) => (closeForm(), setQuery(''), setScans((n) => n + 1), add(f, Math.round(f.servingG ?? 100)), setOpen(true))
-  const fixed = (f: Food) => (closeForm(), setPlate((p) => p.map((s) => (s.foodId === f.id ? { ...s, per100: f, name: foodLabel(f) } : s))))
+  const fixed = (f: Food) => (closeForm(), setPlate((p) => p.map((s) => (s.foodId === f.id ? { ...s, per100: f, name: foodLabel(f), ...(!s.batch && portion(f)) } : s))))
 
   // Foto de la galería: la comida se pone en el día y la hora en que se tomó (se puede corregir).
   const pickedAt = (d: Date) => {

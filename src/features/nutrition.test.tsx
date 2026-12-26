@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 import App from '../App'
 import { db } from '../data/db'
-import { withBasics } from '../data/foodCatalog'
+import { deleteFood, listFavorites, saveFavorite } from '../data/favorites'
+import { BASICS, planCatalog, withBasics } from '../data/foodCatalog'
 import { localDate, shiftDate } from '../lib/dates'
 
 const food = (id: string, name: string, kcal: number, protein_g: number) => ({ id, name, kcal, protein_g, carbs_g: 0, fat_g: 0, source: 'personal' as const, createdAt: '' })
@@ -100,4 +101,31 @@ it('tus alimentos: corregir una receta con un ingrediente borrado, y borrar con 
   await expect.poll(() => db.foods.get('pollo')).toBeUndefined()
   await u.click(await screen.findByRole('button', { name: 'Deshacer' }))
   expect(await screen.findByRole('button', { name: /^Pollo crudo/ })).toBeInTheDocument()
+})
+
+it('borrar o corregir un alimento no cambia a escondidas las favoritas, el plan ni las recetas', async () => {
+  const pan = { ...food('pan-x', 'Pan', 100, 5), servingG: 30 }
+  await db.foods.add(pan)
+  await saveFavorite('Tostada', [{ foodId: 'pan-x', name: 'Pan', grams: 50, kcal: 100, protein_g: 5, carbs_g: null, fat_g: null }])
+  await db.foods.put({ ...pan, kcal: 200 })
+  await deleteFood('pan-x')
+  expect((await listFavorites())[0].items[0].kcal).toBe(200)
+
+  // El plan prevé con el valor corregido, y un dato borrado no pasa a cero.
+  const arroz = { ...BASICS.find((f) => f.id === 'cat-arroz')!, kcal: 300, fat_g: null }
+  expect(planCatalog([arroz])['cat-arroz']).toMatchObject({ kcal: 300, fat_g: planCatalog([])['cat-arroz'].fat_g })
+
+  // Receta con un básico tapado por otro del mismo nombre, y peso cocido igual a la suma.
+  const u = userEvent.setup()
+  await db.foods.add({ ...food('mia', 'Manzana', 60, 0) })
+  await db.foods.add({ ...food('compota', 'Compota', 52, 0), source: 'receta', servingG: 200, recipe: { items: [{ foodId: 'cat-manzana', name: 'Manzana', grams: 200 }], yieldG: 200, servings: 1, weighed: true } })
+  window.location.hash = '#/nutricion/alimentos'
+  render(<App />)
+  await u.click(await screen.findByRole('button', { name: /^Compota/ }))
+  expect(screen.queryByText(/Ya no tienes guardado/)).not.toBeInTheDocument()
+  const g = screen.getByLabelText('Gramos')
+  await u.clear(g)
+  await u.type(g, '250')
+  await u.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+  await expect.poll(async () => (await db.foods.get('compota'))!.recipe).toMatchObject({ yieldG: 200, weighed: true, items: [{ grams: 250 }] })
 })

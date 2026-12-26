@@ -22,6 +22,14 @@ export async function listFavorites(): Promise<Favorite[]> {
   }))
 }
 
+/** Borra un alimento. Las favoritas que lo llevan se quedan con sus últimos valores, no con los de cuando se guardaron. */
+export const deleteFood = (id: string) =>
+  db.transaction('rw', db.foods, db.profile, async () => {
+    const favs = (await listFavorites()).filter((f) => f.items.some((i) => i.foodId === id))
+    await favorites.bulkPut(favs)
+    await db.foods.delete(id)
+  })
+
 const same = (a: string, b: string) => a.trim().toLocaleLowerCase('es') === b.trim().toLocaleLowerCase('es')
 export const findFavorite = (list: Favorite[], name: string) => list.find((f) => same(f.name, name))
 

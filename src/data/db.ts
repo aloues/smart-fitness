@@ -193,7 +193,7 @@ export interface Food extends Nutrients {
   createdAt: string
   /** Gramos de una porción (recetas). */
   servingG?: number
-  recipe?: { items: { foodId: string; name: string; grams: number }[]; yieldG: number; servings: number }
+  recipe?: { items: { foodId: string; name: string; grams: number }[]; yieldG: number; servings: number; weighed?: boolean }
 }
 
 /** Snapshot: editar el alimento después no cambia lo ya registrado. */
