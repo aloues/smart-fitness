@@ -59,18 +59,26 @@ for (const u of [ana, beto]) {
   await as('authenticated', u, rec, [u])
   await as('authenticated', u, job, [u, 1])
   await as('authenticated', u, sub('web.push.apple.com'), [u])
+  await as('authenticated', u, `insert into calendar_feeds (ics) values ('BEGIN:VCALENDAR')`)
 }
 await denied('datos a nombre de otro', 'authenticated', beto, rec.replace("'x'", "'y'"), [ana])
 await denied('aceptación a nombre de otro', 'authenticated', beto, accept, [ana])
 await denied('aviso a nombre de otro', 'authenticated', beto, job, [ana, 2])
 await denied('quedarse con el teléfono de otra cuenta', 'authenticated', beto, `insert into push_subs (user_id, endpoint, p256dh, auth) select $1, 'https://web.push.apple.com/11111111', repeat('c', 87), repeat('d', 22) on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`, [beto])
 await denied('teléfono a nombre de otro', 'authenticated', beto, sub('fcm.googleapis.com'), [ana])
-for (const t of ['records', 'consents', 'push_subs', 'push_jobs']) {
+for (const t of ['records', 'consents', 'push_subs', 'push_jobs', 'calendar_feeds']) {
   const { rows } = await as('authenticated', beto, `select user_id from ${t}`)
   ok(rows.length && rows.every((r) => r.user_id === beto), `${t}: ve filas ajenas`)
 }
 ok((await as('authenticated', beto, `update records set data = '{"robo":1}' where user_id = $1`, [ana])).affectedRows === 0)
-for (const t of ['push_subs', 'push_jobs']) ok((await as('authenticated', beto, `delete from ${t} where user_id = $1`, [ana])).affectedRows === 0)
+for (const t of ['push_subs', 'push_jobs', 'calendar_feeds']) ok((await as('authenticated', beto, `delete from ${t} where user_id = $1`, [ana])).affectedRows === 0)
+for (const u of ['key', 'user_id']) await denied(`calendario: cambiar ${u}`, 'authenticated', beto, `update calendar_feeds set ${u} = ${u}`)
+await denied('calendario a nombre de otro o con clave elegida', 'authenticated', beto, `insert into calendar_feeds (user_id, key, ics) values ($1, repeat('a', 64), '')`, [ana])
+ok((await as('authenticated', beto, `update calendar_feeds set ics = 'x' where user_id = $1`, [ana])).affectedRows === 0)
+await denied('el servidor solo lee calendarios', 'service_role', null, `update calendar_feeds set ics = 'x'`)
+const keys = (await db.query('select key from calendar_feeds')).rows.map((r) => r.key)
+ok(new Set(keys).size === 2 && keys.every((k) => /^[0-9a-f]{64}$/.test(k)))
+ok((await as('service_role', null, 'select ics from calendar_feeds where key = $1', [keys[0]])).rows.length === 1)
 await denied('regalar una fila', 'authenticated', beto, `update push_jobs set user_id = $1, slot = 5`, [ana])
 await denied('borrar físicamente', 'authenticated', beto, `delete from records`)
 await denied('cambiar una aceptación', 'authenticated', beto, `update consents set action = 'retira'`)
@@ -118,7 +126,7 @@ await db.transaction(async (tx) => {
   await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: ana, amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) }] })])
   await tx.exec('set local role authenticated; select public.delete_my_account()')
 })
-for (const t of ['records', 'consents', 'push_subs', 'push_jobs']) {
+for (const t of ['records', 'consents', 'push_subs', 'push_jobs', 'calendar_feeds']) {
   const { rows } = await db.query(`select distinct user_id from ${t}`)
   ok(rows.length === 1 && rows[0].user_id === beto, `${t}: el borrado no fue exacto`)
 }

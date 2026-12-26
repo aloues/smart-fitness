@@ -16,6 +16,7 @@ import { GoogleCalendar } from './GoogleCalendar'
 import { HourGrid } from './HourGrid'
 import { ImportIcs } from './ImportIcs'
 import { MonthGrid } from './MonthGrid'
+import { Subscribe } from './Subscribe'
 
 const VIEWS = { dia: 'Día', semana: 'Semana', mes: 'Mes' }
 const UNIT = { dia: 'Día', semana: 'Semana', mes: 'Mes' }
@@ -122,6 +123,7 @@ export function Agenda() {
         <Sheet title="Otros calendarios" onClose={() => setOthers(false)}>
           {() => (
             <div className="pila otros-cal">
+              <Subscribe />
               <GoogleCalendar />
               <ExportIcs />
               <ImportIcs />

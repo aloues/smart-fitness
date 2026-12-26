@@ -1,32 +1,55 @@
 import type { CalendarEvent, EventType } from '../data/db'
-import { weekday } from '../domain/schedule'
+import { occursOn, weekday } from '../domain/schedule'
 import { localDate, shiftDate } from './dates'
 
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
-const esc = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
+const esc = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n|\r/g, '\\n')
 const OWN = '@smart-fitness'
 const day = (date: string) => date.replace(/-/g, '')
 const dt = (date: string, hhmm: string) => `${day(date)}T${hhmm.replace(':', '')}00`
 
+/** Zona sin cambio de horario (Perú): se puede describir entera en el archivo. Las demás se nombran, y cada calendario las conoce. */
+function fixedZone(tz: string, year: number) {
+  const offset = (month: number) => (zoned(year, month, 1, 12, 0, tz).getTime() - Date.UTC(year, month - 1, 1, 12)) / -60_000
+  const min = offset(1)
+  if (min !== offset(7)) return []
+  const abs = Math.abs(min)
+  const text = `${min < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}${String(abs % 60).padStart(2, '0')}`
+  return ['BEGIN:VTIMEZONE', `TZID:${tz}`, 'BEGIN:STANDARD', 'DTSTART:19700101T000000', `TZOFFSETFROM:${text}`, `TZOFFSETTO:${text}`, 'END:STANDARD', 'END:VTIMEZONE']
+}
+
 /**
  * Exporta eventos propios a iCalendar (RFC 5545). Solo título y tipo: nada sensible.
  * Con `alarmMin`, cada evento con hora lleva un aviso: suena desde el calendario del teléfono aunque la app esté cerrada.
- * shortcut: horas "flotantes" (hora local del dispositivo que importa) y los cambios de hora de un solo día
- * no se exportan (solo los omitidos, como EXDATE); usar TZID/RECURRENCE-ID si se comparte entre zonas.
+ * Con `tz` es un calendario para suscribirse: horas de esa zona y también los días movidos de hora.
+ * shortcut: sin `tz`, horas "flotantes" (las del dispositivo que importa) y los días movidos no se exportan: al importarlos aquí se duplicarían.
  */
-export function toIcs(events: CalendarEvent[], now = new Date(), alarmMin: number | null = null) {
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+export function toIcs(events: CalendarEvent[], now = new Date(), alarmMin: number | null = null, tz?: string) {
+  const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+  const at = (name: string, ev: CalendarEvent, date: string, time: string) => (ev.allDay ? `${name};VALUE=DATE:${day(date)}` : `${name}${tz ? `;TZID=${tz}` : ''}:${dt(date, time)}`)
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Smart Fitness//ES', 'CALSCALE:GREGORIAN']
-  for (const ev of events) {
-    const when = ev.allDay ? [`DTSTART;VALUE=DATE:${day(ev.startDate)}`] : [`DTSTART:${dt(ev.startDate, ev.start)}`, `DTEND:${dt(ev.startDate, ev.end)}`]
-    lines.push('BEGIN:VEVENT', `UID:${ev.id}${OWN}`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${esc(ev.title)}`, `CATEGORIES:${ev.type}`)
-    if (ev.weekdays.length) {
-      lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${ev.weekdays.map((d) => DAYS[d]).join(',')}${ev.until ? `;UNTIL=${day(ev.until)}${ev.allDay ? '' : 'T235959'}` : ''}`)
-      const skipped = Object.entries(ev.overrides).filter(([, o]) => o.status === 'omitido')
-      for (const [date] of skipped) lines.push(ev.allDay ? `EXDATE;VALUE=DATE:${day(date)}` : `EXDATE:${dt(date, ev.start)}`)
-    }
+  if (tz) lines.push('X-WR-CALNAME:Smart Fitness', `X-WR-TIMEZONE:${tz}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H', ...fixedZone(tz, now.getUTCFullYear()))
+  const add = (ev: CalendarEvent, date: string, start: string, end: string, extra: string[]) => {
+    lines.push('BEGIN:VEVENT', `UID:${ev.id}${OWN}`, `DTSTAMP:${utc(now)}`, at('DTSTART', ev, date, start), ...(ev.allDay ? [] : [at('DTEND', ev, date, end)]), `SUMMARY:${esc(ev.title)}`, `CATEGORIES:${ev.type}`, ...extra)
     if (alarmMin != null && !ev.allDay) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(ev.title)}`, `TRIGGER:-PT${alarmMin}M`, 'END:VALARM')
     lines.push('END:VEVENT')
+  }
+  for (const ev of events) {
+    if (!ev.weekdays.length) {
+      const o = tz ? ev.overrides[ev.startDate] : undefined
+      if (o?.status !== 'omitido') add(ev, ev.startDate, o?.start ?? ev.start, o?.end ?? ev.end, [])
+      continue
+    }
+    // Los calendarios cuentan la fecha de inicio aunque no sea uno de los días elegidos: se empieza en la primera que sí toca.
+    const first = tz ? Array.from({ length: 7 }, (_, i) => shiftDate(ev.startDate, i)).find((d) => occursOn(ev, d)) : ev.startDate
+    if (!first) continue
+    const until = ev.until && `;UNTIL=${ev.allDay ? day(ev.until) : tz ? utc(zoned(...(ev.until.split('-').map(Number) as [number, number, number]), 23, 59, tz)) : `${day(ev.until)}T235959`}`
+    const days = Object.entries(ev.overrides).filter(([d]) => !tz || occursOn(ev, d))
+    add(ev, first, ev.start, ev.end, [
+      `RRULE:FREQ=WEEKLY;BYDAY=${ev.weekdays.map((d) => DAYS[d]).join(',')}${until ?? ''}`,
+      ...days.filter(([, o]) => o.status === 'omitido').map(([d]) => at('EXDATE', ev, d, ev.start)),
+    ])
+    if (tz && !ev.allDay) for (const [d, o] of days) if (o.status !== 'omitido' && (o.start || o.end)) add(ev, d, o.start ?? ev.start, o.end ?? ev.end, [at('RECURRENCE-ID', ev, d, ev.start)])
   }
   lines.push('END:VCALENDAR')
   return lines.join('\r\n') + '\r\n'
