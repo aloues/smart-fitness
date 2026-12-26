@@ -26,8 +26,8 @@ it('rutinas a medida: cambian con las respuestas, se guardan con la agenda y se 
   const shown = toHHMM(toMin('18:30') + min)
   await u.click(screen.getByLabelText('Ponerlas también en mi agenda'))
   await u.click(screen.getByRole('button', { name: 'Añadir las 4 rutinas' }))
-  // Va primero la que la agenda tenga para hoy, así que el orden depende del día
-  expect((await screen.findAllByRole('button', { name: /^Iniciar / })).map((b) => b.getAttribute('aria-label')).sort()).toEqual(['Iniciar Pierna A', 'Iniciar Pierna B', 'Iniciar Torso A', 'Iniciar Torso B'])
+  await screen.findByRole('button', { name: 'Cambiar días' }) // ya tiene semana
+  expect((await db.routines.toArray()).map((r) => r.name).sort()).toEqual(['Pierna A', 'Pierna B', 'Torso A', 'Torso B'])
   const events = await db.events.toArray()
   expect(events.map((e) => e.weekdays[0]).sort()).toEqual([0, 1, 3, 4])
   // Pierna A lleva ejercicios por lado: la agenda reserva lo mismo que se mostró.

@@ -77,8 +77,8 @@ async function pushAndCalendar(br) {
   // Una semana de entrenos en la agenda
   await page.goto('http://localhost:4175/#/entrenar/programa')
   await page.getByRole('button', { name: 'Añadir las 5 rutinas' }).click()
-  await page.getByRole('button', { name: 'Añadir a la agenda' }).click()
-  await page.getByText('5 entrenos por semana en tu agenda').waitFor()
+  await page.getByRole('button', { name: 'Guardar mi semana' }).click()
+  await page.getByText('Semana guardada').waitFor()
   assert.equal(jobs.size, 0, 'sin activar los avisos no sube nada')
 
   await page.goto('http://localhost:4175/#/ajustes')
@@ -96,6 +96,7 @@ async function pushAndCalendar(br) {
   await until('aviso de prueba', () => jobs.has(99))
   // El descanso sube al instante y se retira al saltarlo
   await page.goto('http://localhost:4175/#/entrenar')
+  await page.getByText('Hacer otra rutina').click()
   await page.getByRole('button', { name: 'Iniciar Pechito' }).click()
   await page.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
   await until('descanso', () => jobs.has(0))

@@ -1,4 +1,4 @@
-import type { Routine, Session } from '../../data/db'
+import type { Exercise, Routine, Session } from '../../data/db'
 import { estimateMin, isWarm } from '../../domain/training'
 import { localDate } from '../../lib/dates'
 
@@ -9,7 +9,7 @@ export const ago = (date: string) => {
 }
 
 /** Lo que tardó la última vez; si nunca se hizo, una estimación. */
-export const minutes = (r: Routine, last?: Session) => (last?.endedAt ? Math.max(5, Math.round((Date.parse(last.endedAt) - Date.parse(last.startedAt)) / 3e5) * 5) : estimateMin(r.items))
+export const minutes = (r: Routine, last?: Session) => (last?.endedAt && !last.short ? Math.max(5, Math.round((Date.parse(last.endedAt) - Date.parse(last.startedAt)) / 3e5) * 5) : estimateMin(r.items))
 
 export const facts = (r: Routine, last?: Session) =>
   `${r.items.length === 1 ? '1 ejercicio' : `${r.items.length} ejercicios`}, unos ${minutes(r, last)} min. ${last ? `Última vez, ${ago(last.localDate)}` : 'Aún sin hacer'}`
@@ -23,4 +23,16 @@ export function lastWeights(done: Session[]) {
       if (set && !out.has(i.exerciseId)) out.set(i.exerciseId, set.weightKg)
     }
   return out
+}
+
+/** Los músculos que más trabaja, en palabras: «Pecho, hombros y tríceps». */
+export function focus(items: { exerciseId: string; sets: number }[], byId: Map<string, Exercise>) {
+  const sets = new Map<string, number>()
+  for (const i of items) {
+    const m = byId.get(i.exerciseId)?.muscle
+    if (m) sets.set(m, (sets.get(m) ?? 0) + i.sets)
+  }
+  const top = [...sets].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => m.toLowerCase())
+  const text = new Intl.ListFormat('es').format(top)
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }

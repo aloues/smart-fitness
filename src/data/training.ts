@@ -1,5 +1,6 @@
 import { weekStart } from '../domain/progress'
 import { completeSet, ease, endTime, isWarm, nextInGroup, type WorkSet } from '../domain/training'
+import { shorten } from '../domain/week'
 import { localDate } from '../lib/dates'
 import { db, prefs, type Exercise, type Prefs, type Routine, type RoutineItem, type Session, type SessionItem } from './db'
 
@@ -63,8 +64,9 @@ export async function sessionItem(ex: Exercise, plan: Omit<RoutineItem, 'exercis
 /**
  * Solo una sesión activa: si ya hay una, se devuelve esa. Va en una transacción para que un doble toque no abra dos.
  * Con `past` se anota un entreno ya hecho: nace con su fin y con lo de la última vez marcado como hecho, para solo corregir lo que cambió.
+ * Con `short`, la versión corta.
  */
-export const startSession = (routine: Routine | null, past?: { start: Date; minutes: number }): Promise<Session> =>
+export const startSession = (routine: Routine | null, past?: { start: Date; minutes: number } | null, short = false): Promise<Session> =>
   db.transaction('rw', db.sessions, db.exercises, db.profile, async () => {
     const current = await activeSession()
     if (current) return current
@@ -75,7 +77,8 @@ export const startSession = (routine: Routine | null, past?: { start: Date; minu
     const week = p?.easyWeek
     const easy = !!week?.on && week.monday === weekStart(localDate(start))
     const items: SessionItem[] = []
-    for (const it of routine?.items ?? []) {
+    const list = routine?.items ?? []
+    for (const it of short ? shorten(list, easy ? undefined : 2) : list) {
       const ex = await db.exercises.get(it.exerciseId)
       if (!ex) continue
       const item = await sessionItem(ex, it, done)
@@ -92,6 +95,7 @@ export const startSession = (routine: Routine | null, past?: { start: Date; minu
       items: past ? markAll(items, startedAt) : items,
       restEndAt: null,
       ...(easy && { easy }),
+      ...(short && { short: true as const }),
     }
     await db.sessions.add(session)
     return session

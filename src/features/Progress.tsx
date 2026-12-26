@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../lib/useKept'
 import { Link } from 'react-router'
 import { Camera, Trash2 } from 'lucide-react'
 import { BodyMap, MuscleList, RecoveryMap } from '../components/BodyMap'
@@ -25,7 +26,7 @@ export function Progress() {
   const today = localDate()
   const last7 = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6))
   const half = Math.floor(useNow(true, 60_000) / 1_800_000) // la recuperación avanza aunque no se registre nada
-  const data = useLiveQuery(async () => {
+  const data = useKept('progreso', async () => {
     const [metrics, sessions, items, exercises, goal] = await Promise.all([
       db.bodyMetrics.orderBy('localDate').toArray(),
       finishedSessions(),

@@ -27,7 +27,7 @@ Archivo variable, guardada en la app para que funcione sin conexión (licencia O
 
 1. **Hoy**: cuánto queda, qué sigue y la línea del día.
 2. **Nutrición**: lo mismo con detalle para corregir.
-3. **Entrenar**: qué toca y sus ejercicios en orden, la semana, las otras rutinas y el historial.
+3. **Entrenar**: qué toca hoy y qué se trabaja, la semana de lunes a domingo, las demás rutinas (plegadas) y el historial.
 4. **Agenda** y **Progreso**.
 
 ### El plato del día
@@ -40,6 +40,8 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 
 - **Comer**: se juntan alimentos en «Tu plato» desde cualquier modo y se guarda una vez. La cantidad propuesta es la última usada y lo habitual de esa comida sale primero. Se ve cómo quedaría la meta antes de guardar.
 - **Entrenar**: un ejercicio a la vez. La reserva (RIR) se pregunta después de la serie, que es cuando se sabe.
+- **La semana manda**: cada rutina tiene su día. Al añadir rutinas se propone una semana ya repartida y se guarda con un botón; de ahí salen Hoy, la agenda y los avisos. Si hoy se descansa, se dice, y no hay botón de empezar.
+- **Siempre hay una salida**: un entreno que cuesta se hace corto, se pasa al primer día libre o se salta, con «Deshacer». Lo que quedó pendiente sale en la semana sin reproches.
 - **Mirar antes de editar**: tocar una rutina la enseña (orden, músculos, días y último peso); «Editar» es un botón dentro.
 - **Un ejercicio se reconoce por sus dos posiciones**: donde se va a entrenar, inicio y final van juntos, con número y nombre al lado. La biblioteca es una cuadrícula de dibujos grandes. El fondo del dibujo es blanco en claro, para que se distinga.
 - **La técnica no saca de donde estás**: tocar un dibujo abre una hoja encima. Desde el entreno, el historial es un enlace dentro de ella.
@@ -48,6 +50,8 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 - **Durante el entreno, manos libres**: la pantalla sigue encendida, el final del descanso suena sin cortar la música y la nota del ejercicio está a la vista.
 - **Compartir es opcional y se ve antes**: la imagen del entreno usa siempre los colores oscuros y el mapa muscular propio, nunca los dibujos con licencia.
 - **Moverse solo si orienta**: al entrar en un detalle la pantalla llega desde la derecha. Las pestañas cambian al instante y «atrás» no se anima, porque el gesto del teléfono ya lo hace. No se usa `startViewTransition`: WebKit 27.2 se cierra con la lista de ejercicios (2026-12-11).
+- **El aviso es una notificación**: entra por arriba, no tapa los botones del pulgar y se quita tocándolo o deslizándolo hacia arriba. Las hojas se cierran arrastrando su cabecera hacia abajo. El gesto es uno (`useFling`): sigue al dedo y cuenta la distancia o la rapidez.
+- **Volver a una pestaña es instantáneo**: se muestra lo último que se vio y se corrige al leer la base (`useKept`).
 - **Una acción a la vista**: en la agenda, cada evento muestra lo que casi siempre se hace y lo demás se abre con los tres puntos.
 - **Deshacer antes que confirmar**: solo se pregunta cuando se pierde algo que no se puede recuperar.
 - **Lo desconocido se dice**: gris en el aro y «sin dato» en el texto, nunca cero.

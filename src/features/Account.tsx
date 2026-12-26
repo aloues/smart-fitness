@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useSession } from './useSession'
+import { db } from '../data/db'
 import { setAiConsent } from '../data/ai'
 import { hasConsent, recordConsent, useConsentLog, VERSIONS } from '../data/consent'
 import { ConsentBoxes, LegalLink } from './legal/Legal'
@@ -229,6 +230,24 @@ export function DeleteAccount({ uid, email, google }: { uid: string; email: stri
         </button>
       </form>
     </details>
+  )
+}
+
+/** Una cuenta recién creada está vacía. Si la persona ya tenía datos, entró con otro correo: se dice antes de que empiece de cero. */
+export function NewAccount() {
+  const session = useSession()
+  const sync = useSyncState()
+  const empty = useLiveQuery(async () => !(await Promise.all([db.mealItems.count(), db.sessions.count(), db.routines.count()])).some(Boolean))
+  if (!session || !empty || sync.status !== 'al-dia') return null
+  return (
+    <div className="notice pila">
+      <p>
+        Entraste con <b>{session.user.email}</b> y esta cuenta aún no tiene datos. Si ya usabas la app, es probable que fuera con otro correo.
+      </p>
+      <button className="btn" onClick={() => void signOutAndWipe(() => confirm('Hay cambios de este dispositivo que no se pudieron subir y se perderán. ¿Salir igual?')).catch(() => alert('No se pudo salir. Inténtalo de nuevo.'))}>
+        Entrar con otro correo
+      </button>
+    </div>
   )
 }
 

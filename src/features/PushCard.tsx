@@ -9,6 +9,7 @@ import { useSession } from './useSession'
 const KINDS = [
   ['pushRest', 'Fin del descanso entre series'],
   ['pushAgenda', `Tu agenda, ${LEAD} min antes`],
+  ['pushGym', 'Entreno sin anotar, al acabar su hora'],
   ['pushMeals', 'Comidas sin anotar'],
   ['pushWeigh', 'Pesarte, lunes y jueves a las 7:00'],
   ['pushWater', 'Agua, si vas por debajo de tu meta'],

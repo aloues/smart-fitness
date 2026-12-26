@@ -11,7 +11,7 @@ it('avisa antes de cada evento por hacer, no de lo hecho, lo pasado ni lo de tod
   const days = [day('2026-12-24', [occ({}, {}), occ({ status: 'hecho' }, { title: 'x' }), occ({ start: '08:00' }, { title: 'y' }), occ({}, { title: 'z', allDay: true }), occ({ start: '23:50' }, { type: 'otro', title: 'Dormir' })])]
   const r = planReminders({ now: at('2026-12-24T12:00'), days, lead: 15, meals: false })
   expect(r.map((x) => [x.title, x.at])).toEqual([['Pecho', at('2026-12-24T18:15')], ['Dormir', at('2026-12-24T23:35')]])
-  expect(r[0]).toMatchObject({ body: 'Empieza a las 18:30, en 15 min', url: '#/entrenar' })
+  expect(r[0]).toMatchObject({ body: 'Empieza a las 18:30, en 15 min. ¿Poco tiempo? Tienes una versión corta.', url: '#/entrenar' })
   expect(planReminders({ now: 0, days, lead: 0, meals: false })).toEqual([])
 })
 it('un evento recién pasada la medianoche no avisa el día anterior', () => {
@@ -28,6 +28,16 @@ it('entreno olvidado: 45 min después de la última serie; no si se está corrig
   const o = { now: Date.parse('2026-12-24T18:21:00Z'), days: [], lead: 15, meals: true }
   expect(planReminders({ ...o, active })[0].at).toBe(Date.parse('2026-12-24T19:05:00Z'))
   expect(planReminders({ ...o, active: { ...active, endedAt: '2026-12-24T19:00:00Z' } })).toEqual([])
+})
+it('entreno sin anotar: una pregunta media hora después de acabar, solo hoy y mañana, y no si ya hay uno abierto', () => {
+  const days = ['24', '25', '26'].map((d) => day(`2026-12-${d}`, [occ({ date: `2026-12-${d}` }, {}), occ({ status: 'hecho' }, { title: 'x' })]))
+  const o = { now: at('2026-12-24T12:00'), days, lead: 0, meals: false }
+  expect(planReminders({ ...o, gym: true }).map((x) => [x.title, x.at])).toEqual([['¿Hiciste Pecho?', at('2026-12-24T20:00')], ['¿Hiciste Pecho?', at('2026-12-25T20:00')]])
+  expect(planReminders(o)).toEqual([])
+  // Si acaba casi a medianoche, la pregunta pasa al día siguiente, no se adelanta.
+  expect(planReminders({ ...o, days: [day('2026-12-24', [occ({ end: '23:45' }, {})])], gym: true })[0].at).toBe(at('2026-12-25T00:15'))
+  const active = { startedAt: '2026-12-24T18:40', localDate: '2026-12-24', endedAt: null, items: [] } as unknown as Session
+  expect(planReminders({ ...o, gym: true, active }).map((x) => x.title)).toEqual(['¿Terminaste de entrenar?', '¿Hiciste Pecho?'])
 })
 it('nunca pasa del máximo que admite la base', () => {
   expect(planReminders({ now: 0, days: [day('2026-12-24', Array.from({ length: 300 }, () => occ({}, {})))], lead: 15, meals: true })).toHaveLength(98)

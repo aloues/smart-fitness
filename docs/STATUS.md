@@ -16,6 +16,18 @@
 
 El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134 filas. Se edita `requirements.json` y se regenera con `node scripts/requirements.mjs`, que falla si falta un ID.
 
+### En la rama `s16/semana` (2026-12-25), sin publicar: tu semana de entreno
+
+- **Causa**: el dueño añadió las 5 rutinas y no supo qué día iba cada una. Ponerlas en la agenda era un segundo paso y sin él tampoco había avisos de entreno.
+- **Semana**: al añadir rutinas se propone una semana; «Guardar mi semana» la pone en Entrenar, Hoy, la agenda y los avisos. «Cambiar días» no toca lo ya pasado. Lógica en `src/domain/week.ts`.
+- **Sin tiempo o sin ganas**: versión corta (4 ejercicios, 2 series), pasarlo al primer día libre o saltarlo. Lo pendiente de la semana ofrece lo mismo.
+- **Aviso nuevo**: media hora después de la hora de fin, si el entreno sigue sin anotar. Se apaga en Ajustes.
+- **Pantalla negra al cerrar «Agregar comida»**: abierta desde un aviso y tras cambiar de modo, la X retrocedía fuera de la app. Reproducido en WebKit 3 de 3 y corregido en todos los «volver» (`goBack`).
+- **Codex, 1 ronda:** 8 hallazgos, 6 corregidos. Se aceptan 2: «Deshacer» puede pisar lo que otro teléfono cambie en esos 8 segundos.
+- **Avisos de la app**: arriba, y se quitan con un toque o deslizando. Las hojas se arrastran para cerrar.
+- **Fluidez**: con 6 meses de datos y un procesador 6 veces más lento, volver a Entrenar pasa de 0,7 s a 0,2 s, y ninguna pestaña ya vista se queda en blanco. La base local pasa a la versión 10 (índice por día en `sessions`); Supabase no cambia.
+- **Cuenta equivocada**: si se entra con una cuenta sin datos, la app dice con qué correo y ofrece entrar con otro.
+
 ### Publicado el 2026-12-25 (PR #13): Entrenar en orden y conectado
 
 - **Rutina**: pantalla nueva para mirarla antes de empezar, con los ejercicios numerados, las dos posiciones de cada uno, el último peso, los músculos y los días en que toca. Editar quedó en `/entrenar/rutina/:id/editar`.
@@ -68,7 +80,7 @@ La privacidad pasa a la versión 2026-12-24: la app vuelve a pedir la aceptació
 
 **Ya instalado en Supabase (2026-12-24):** la función `send-push` (versión 1) y la migración `20261224000000_push.sql`. Comprobado allí: el reloj corre cada 10 s, un visitante no lee ninguna tabla ni ejecuta ninguna función, y sin el secreto la función responde que no está configurada.
 
-**Falta, lo hace el dueño:** 1) `node scripts/vapid.mjs` y pegar el secreto `VAPID_KEYS` (sin él no hay avisos); 2) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created` (sin él, enviar la agenda da error).
+**Falta, lo hace el dueño:** 1) `VAPID_KEYS`: hecho el 2026-12-25; 2) en Google Cloud, habilitar Google Calendar API y añadir el permiso `calendar.app.created` (sin él, enviar la agenda da error).
 
 **Sin probar:** iPhone real, un aviso enviado desde la base real y a Apple, Google Calendar real y la precisión de la IA con fotos reales.
 
@@ -229,7 +241,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 - Sincronización: no probada todavía con una cuenta real en dos dispositivos (falta que el usuario cree su cuenta).
 - Prueba de RLS con usuarios A/B dentro de la base: se rechazó ejecutarla (insertaba usuarios temporales); revisado con el asesor de seguridad (0 avisos) y lectura de las políticas.
 - Entrenar: cardio con tiempo y distancia (G-10), perfiles por gimnasio/máquina (G-02 completo).
-- Avisos: el código está publicado, pero no llega ninguno hasta que el dueño ponga `VAPID_KEYS`.
+- Avisos: `VAPID_KEYS` puesta y reconocida por el servidor (2026-12-25). Ningún teléfono los ha activado todavía: falta la prueba en el iPhone.
 - Nutrición con IA (foto, texto y dictado del teclado): la clave está puesta y la función responde (5 análisis correctos el 2026-12-10 y un fallo 502 por saturación de Gemini). El reintento automático ante esa saturación está en el código, **sin desplegar**. Faltan medir la precisión con fotos reales, el analizador local de texto y leer etiquetas con foto.
 - No probado en iPhone físico.
 
@@ -243,7 +255,7 @@ E2E (`npm run test:e2e`, Playwright): primer uso hasta Hoy y pestañas sin desbo
 
 0. Medir la IA con 5 a 10 platos pesados en balanza.
 1. El dueño comprueba que el «correo de asistencia» de Google no sea su correo personal.
-2. Cuando estén las 3 cuentas, cerrar los registros nuevos en Supabase.
-3. El dueño pone `VAPID_KEYS` y habilita Google Calendar API.
+2. Ya hay 3 cuentas y los registros siguen abiertos: el dueño confirma que son las suyas y los cierra en Supabase.
+3. El dueño habilita Google Calendar API (`VAPID_KEYS` ya está).
 4. Probar en iPhone, en dos dispositivos y con un archivo real de Hevy o Strong.
 5. Probar en la nube real, con una cuenta de prueba, el borrado de cuenta y la recuperación de contraseña.

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { X } from 'lucide-react'
-import { setOverride } from '../data/agenda'
 import type { MealItem } from '../data/db'
 import { forgotten } from '../domain/day'
 import { mealLabel, useDayLine } from './DayLine'
+import { localDate } from '../lib/dates'
+import { NotToday } from './training/NotToday'
 
 const SEEN = 'sf-olvidos'
 
@@ -12,6 +13,7 @@ const SEEN = 'sf-olvidos'
 export function Forgot({ yesterday, meals }: { yesterday: string; meals: MealItem[] | undefined }) {
   const plan = useDayLine(yesterday, meals, null)
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN))
+  const [out, setOut] = useState(false)
   if (!plan || seen === yesterday) return null
   const { gym, meals: missing } = forgotten(plan.line)
   if (!gym && !missing.length) return null
@@ -30,7 +32,7 @@ export function Forgot({ yesterday, meals }: { yesterday: string; meals: MealIte
             Tenías <b>{gym.ev.title}</b>
           </span>
           <span className="row-actions">
-            <button className="btn ghost" onClick={() => void setOverride(gym.ev.id, yesterday, { status: 'omitido' })}>
+            <button className="btn ghost" onClick={() => setOut(true)} disabled={plan.active}>
               No fui
             </button>
             {!plan.active && (
@@ -41,6 +43,7 @@ export function Forgot({ yesterday, meals }: { yesterday: string; meals: MealIte
           </span>
         </div>
       )}
+      {out && gym && <NotToday plan={{ evId: gym.ev.id, date: yesterday, time: gym.start, name: gym.ev.title, routineId: gym.ev.routineId }} today={localDate()} onClose={() => setOut(false)} />}
       {missing.length > 0 && (
         <div className="list-row">
           <span>Sin registrar: {list}</span>

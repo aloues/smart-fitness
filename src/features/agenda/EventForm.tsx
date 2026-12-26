@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { goBack } from '../../components/Back'
 import { db, MEAL_TYPES, type CalendarEvent, type EventType, type MealType } from '../../data/db'
 import { toMin } from '../../domain/schedule'
 import { localDate } from '../../lib/dates'
@@ -147,7 +148,7 @@ export function EventForm() {
             Eliminar
           </button>
         )}
-        <button type="button" className="btn ghost" onClick={() => navigate(-1)}>
+        <button type="button" className="btn ghost" onClick={() => goBack(navigate, '/agenda')}>
           Cancelar
         </button>
         <button className="btn primary" disabled={!valid}>

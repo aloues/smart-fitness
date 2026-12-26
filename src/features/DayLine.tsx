@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../lib/useKept'
 import { Briefcase, CalendarDays, ChevronDown, Dumbbell, GlassWater, Moon, Plus, Utensils } from 'lucide-react'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { toast } from '../components/Toast'
@@ -19,8 +19,8 @@ const addTo = (m: MealType, date: string) => `/nutricion/agregar?comida=${m}&fec
 
 /** undefined mientras carga. `nowMin` es null en días que no son hoy. */
 export function useDayLine(date: string, meals: MealItem[] | undefined, nowMin: number | null) {
-  const data = useLiveQuery(async () => {
-    const [sessions, occurrences] = await Promise.all([db.sessions.filter((s) => s.status !== 'cancelada' && (s.localDate === date || s.status === 'activa')).toArray(), occurrencesOn(date)])
+  const data = useKept('linea', async () => {
+    const [sessions, occurrences] = await Promise.all([db.sessions.where('localDate').equals(date).or('status').equals('activa').filter((s) => s.status !== 'cancelada').toArray(), occurrencesOn(date)])
     return { sessions, occurrences }
   }, [date])
   if (!data || !meals) return undefined

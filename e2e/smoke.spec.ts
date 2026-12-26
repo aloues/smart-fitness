@@ -109,8 +109,11 @@ test('rutinas listas y favoritas: se añaden y se registran con un toque', async
   await page.getByRole('button', { name: 'Omitir' }).click()
   await page.goto('./#/entrenar/programa')
   await page.getByRole('button', { name: 'Añadir las 5 rutinas' }).click()
-  await page.getByRole('button', { name: 'Añadir a la agenda' }).click()
-  await page.getByRole('link', { name: 'Ir a entrenar' }).click()
+  await noHorizontalScroll(page)
+  await page.getByRole('button', { name: 'Guardar mi semana' }).click()
+  await expect(page.getByRole('region', { name: 'Tu semana de entreno' }).getByRole('listitem')).toHaveCount(7)
+  await noHorizontalScroll(page)
+  await page.getByText('Hacer otra rutina').click() // si hoy no es su día, está aquí
   await page.getByRole('button', { name: 'Iniciar Pechito' }).click()
   await expect(page.getByLabel('Peso serie 1 (kg)')).toHaveValue('45')
 
@@ -121,6 +124,17 @@ test('rutinas listas y favoritas: se añaden y se registran con un toque', async
   await page.getByRole('button', { name: /^Registrar Batido/ }).click()
   await expect(page.getByRole('button', { name: 'Editar Algarrobina' })).toBeVisible()
   await noHorizontalScroll(page)
+})
+
+test('abierta desde un aviso, cerrar no saca de la app aunque se haya cambiado de modo', async ({ page }) => {
+  await page.goto('./')
+  await accept(page)
+  await page.getByRole('button', { name: 'Omitir' }).click()
+  await page.goto('about:blank') // sin pantalla anterior de la app, como al tocar un aviso
+  await page.goto('./#/nutricion/agregar?comida=cena')
+  await page.getByRole('button', { name: 'Describir' }).click()
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(page.getByRole('heading', { name: 'Nutrición' })).toBeVisible()
 })
 
 test('funciona sin conexión después de la primera visita', async ({ page, context, browserName }) => {
@@ -254,7 +268,7 @@ test('fotos de progreso, rutinas a medida y vista de mes en un navegador real', 
   await page.getByLabel('Ponerlas también en mi agenda').check()
   await noHorizontalScroll(page)
   await page.getByRole('button', { name: 'Añadir las 5 rutinas' }).click()
-  await expect(page.getByRole('button', { name: /^Iniciar / })).toHaveCount(5)
+  await expect(page.getByRole('region', { name: 'Tu semana de entreno' }).getByRole('listitem')).toHaveCount(7)
 
   await page.goto('./#/agenda')
   await page.getByRole('button', { name: 'Mes', exact: true }).click()

@@ -59,8 +59,9 @@ test('un día completo: desayuno, plan, entreno con descansos, olvidos y la mañ
   // Rutinas de la semana, también en la agenda
   await page.goto('./#/entrenar/programa')
   await button('Añadir las 5 rutinas').click()
-  await button('Añadir a la agenda').click()
-  await expect(page.getByText('5 entrenos por semana en tu agenda')).toBeVisible()
+  await look('elegir-dias')
+  await button('Guardar mi semana').click()
+  await expect(page.getByText('Semana guardada')).toBeVisible()
 
   // ---- 7:30: desayuno y agua
   await at('2027-01-04T07:30', '/plan')

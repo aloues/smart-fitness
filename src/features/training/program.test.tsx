@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 import App from '../../App'
@@ -7,6 +7,7 @@ import { db } from '../../data/db'
 import { SEED_EXERCISES } from '../../data/exercises'
 import { weekday } from '../../domain/schedule'
 import { addProgram, PROGRAM } from '../../data/programs'
+import { localDate } from '../../lib/dates'
 import { endSession, patchItems, startSession } from '../../data/training'
 
 beforeEach(async () => {
@@ -30,7 +31,10 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
   render(<App />)
   await u.click(await screen.findByRole('button', { name: 'Añadir Pechito' }))
   await u.click(await screen.findByRole('button', { name: 'Añadir las 4 que faltan' }))
-  await u.click(await screen.findByRole('button', { name: 'Añadir a la agenda' }))
+  // Al añadirlas todas lleva a elegir los días, ya propuestos.
+  expect(await screen.findByLabelText(/^Lunes/)).toHaveDisplayValue('Pechito')
+  expect(screen.getByLabelText(/^Jueves/)).toHaveDisplayValue('Descanso')
+  await u.click(screen.getByRole('button', { name: 'Guardar mi semana' }))
   await expect.poll(() => db.events.count()).toBe(5)
   const next = (wd: number) => Array.from({ length: 14 }, (_, i) => new Date(Date.now() + i * 864e5)).find((d) => (d.getDay() + 6) % 7 === wd)!.toLocaleDateString('en-CA')
   expect((await occurrencesOn(next(0))).map((o) => o.ev.title)).toEqual(['Pechito'])
@@ -38,13 +42,11 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
   // Cada serie arranca en un día suyo: así otros calendarios leen bien el .ics.
   expect((await db.events.toArray()).every((e) => e.weekdays[0] === weekday(e.startDate))).toBe(true)
 
-  await u.click(await screen.findByRole('link', { name: 'Ir a entrenar' }))
-  // Va primero la que toca hoy; el resto, en el orden de la semana.
-  const start = await screen.findAllByRole('button', { name: /^Iniciar / })
-  expect(start.map((b) => b.getAttribute('aria-label')).sort()).toEqual(PROGRAM.map((p) => `Iniciar ${p.name}`).sort())
-  const now = PROGRAM.find((p) => p.weekday === weekday(new Date().toLocaleDateString('en-CA')))
-  if (now) expect(start[0]).toHaveAttribute('aria-label', `Iniciar ${now.name}`)
-  await u.click(screen.getByRole('button', { name: 'Iniciar Pechito' }))
+  // La semana dice qué toca cada día y qué se trabaja.
+  const week = within(await screen.findByRole('region', { name: 'Tu semana de entreno' }))
+  expect(week.getAllByRole('listitem').map((l) => (/Descanso|Hoy descansas|Sin entreno/.test(l.textContent!) ? null : l.querySelector('b:not(.num)')!.textContent))).toEqual([0, 1, 2, 3, 4, 5, 6].map((d) => (d < weekday(localDate()) ? null : (PROGRAM.find((p) => p.weekday === d)?.name ?? null))))
+  await u.click(screen.getByText('Hacer otra rutina'))
+  await u.click(await screen.findByRole('button', { name: 'Iniciar Pechito' }))
   expect(await screen.findByLabelText('Peso serie 1 (kg)')).toHaveValue('45')
   const s = (await db.sessions.toArray())[0]
   expect(s.items.slice(0, 4).map((i) => [i.workSets[0].weightKg, i.workSets[0].reps])).toEqual([[45, 10], [20, 10], [12, 10], [null, PROGRAM[0].items[3].repMax]])

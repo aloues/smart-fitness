@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKept } from '../lib/useKept'
 import { GlassWater, Minus, User } from 'lucide-react'
 import { DayPlate } from '../components/DayPlate'
 import { fmt, MACRO_UI } from '../components/Plate'
@@ -11,6 +11,9 @@ import { toMin } from '../domain/schedule'
 import { useNow } from '../lib/clock'
 import { localDate, longDate, shiftDate } from '../lib/dates'
 import { Forgot } from './Forgot'
+import { myWeek } from '../data/programs'
+import { NotToday } from './training/NotToday'
+import { NO_WEEK } from './training/Training'
 import { DayLine, mealLabel, useDayLine, useStart } from './DayLine'
 import { useDay } from './useDay'
 import { drinkWater } from './water'
@@ -24,9 +27,11 @@ export function Today() {
   const nowMin = date === today ? now.getHours() * 60 + now.getMinutes() : null
   const day = useDay(date)
   const plan = useDayLine(date, day?.items, nowMin)
-  const history = useLiveQuery(() => db.mealItems.where('localDate').between(shiftDate(today, -45), today, true, true).toArray(), [today])
+  const history = useKept('historial', () => db.mealItems.where('localDate').between(shiftDate(today, -45), today, true, true).toArray(), [today])
   const before = useDay(shiftDate(today, -1))
   const start = useStart()
+  const [skip, setSkip] = useState(false)
+  const loose = useKept('sin-dia', async () => (await db.routines.count()) > 0 && !(await myWeek()).set)
   if (!day || !plan) return <p className="muted" data-carga>Cargando…</p>
 
   const { totals, goal } = day
@@ -58,6 +63,12 @@ export function Today() {
       {!goal && (
         <p className="notice">
           Aún no tienes metas. <Link to="/ajustes">Configurar metas</Link>
+        </p>
+      )}
+
+      {loose && date === today && !localStorage.getItem(NO_WEEK) && (
+        <p className="notice">
+          Tus rutinas aún no tienen día. <Link to="/entrenar">Elegir días</Link>
         </p>
       )}
 
@@ -103,6 +114,11 @@ export function Today() {
               </Link>
             )}
           </div>
+          {next.occ.ev.type === 'gym' && (
+            <button className="link" style={{ order: 1 }} onClick={() => setSkip(true)}>
+              ¿Sin tiempo o sin ganas?
+            </button>
+          )}
           {next.occ.ev.type === 'gym' ? (
             <button className="btn primary" onClick={() => void start(next.occ.ev)}>
               Empezar
@@ -114,6 +130,8 @@ export function Today() {
           )}
         </section>
       )}
+
+      {skip && next && <NotToday plan={{ evId: next.occ.ev.id, date, time: next.time, name: next.occ.ev.title, routineId: next.occ.ev.routineId }} today={today} onClose={() => setSkip(false)} />}
 
       <DayLine date={date} line={plan.line} canStart={!plan.active && date === today} card={next?.key} idea={item && { missing, item }} />
     </>
