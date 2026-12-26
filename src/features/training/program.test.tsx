@@ -29,7 +29,8 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
   const u = userEvent.setup()
   window.location.hash = '#/entrenar/programa'
   render(<App />)
-  await u.click(await screen.findByRole('button', { name: 'Añadir Pechito' }))
+  await u.click(await screen.findByText('Pechito', { selector: 'summary span' }))
+  await u.click(await screen.findByRole('button', { name: 'Añadir solo Pechito' }))
   await u.click(await screen.findByRole('button', { name: 'Añadir las 4 que faltan' }))
   // Al añadirlas todas lleva a elegir los días, ya propuestos.
   expect(await screen.findByLabelText(/^Lunes/)).toHaveDisplayValue('Pechito')

@@ -35,9 +35,9 @@ import { cloud, endRecovery, onlyGoogle, onRecovery, OWNER, recoveryUid, wipeLoc
 const AUTH_SKIP = 'sf-auth'
 
 // Pantallas de una sola tarea: ocupan todo, sin pestañas.
-const FOCUS = ['/nutricion/agregar', '/entrenar/sesion']
+const FOCUS = ['/nutricion/agregar', '/entrenar/sesion', '/entrenar/programa', '/entrenar/medida']
 // Preguntas y formularios: traen su propia salida.
-const OWN_BACK = /^\/(bienvenida|agenda\/evento\/|entrenar\/rutina\/(nueva$|.+\/editar$))/
+const OWN_BACK = /^\/(bienvenida|nutricion\/agregar$|entrenar\/sesion$|agenda\/evento\/|entrenar\/rutina\/(nueva$|.+\/editar$))/
 
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
@@ -135,7 +135,7 @@ function Screens() {
     <div className={focus ? 'shell foco' : 'shell'}>
       <main ref={page}>
         {/* Por pantalla: si una falla, las pestañas siguen sirviendo para salir. */}
-        {!focus && !TABS.includes(pathname) && !OWN_BACK.test(pathname) && <Back />}
+        {!TABS.includes(pathname) && !OWN_BACK.test(pathname) && <Back />}
         <Guard key={pathname}>
         <Routes>
           <Route path="/" element={<Today />} />
@@ -156,7 +156,7 @@ function Screens() {
           <Route path="/agenda/evento/:id" element={<EventForm />} />
           <Route path="/progreso" element={<Progress />} />
           <Route path="/progreso/fotos" element={<Photos />} />
-          <Route path="/ajustes" element={<Settings />} />
+          <Route path="/ajustes/:grupo?" element={<Settings />} />
           <Route path="/bienvenida" element={<Onboarding />} />
           <Route path="/plan" element={<Plan />} />
           <Route path="*" element={<p className="notice">Página no encontrada. <Link to="/">Ir a Hoy</Link></p>} />

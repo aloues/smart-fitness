@@ -62,7 +62,7 @@ export function Today() {
 
       {!goal && (
         <p className="notice">
-          Aún no tienes metas. <Link to="/ajustes">Configurar metas</Link>
+          Aún no tienes metas. <Link to="/ajustes/metas">Configurar metas</Link>
         </p>
       )}
 

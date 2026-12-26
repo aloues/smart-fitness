@@ -55,6 +55,21 @@ it('una favorita usa los valores corregidos, conserva lo desconocido y no se dup
   expect((await db.foods.get(id))!.protein_g).toBe(3)
 })
 
+it('al añadir comida sale primero lo que se repite en esa comida; al buscar, una sola lista', async () => {
+  const u = userEvent.setup()
+  const v = { kcal: 100, protein_g: 5, carbs_g: 10, fat_g: 2 }
+  await db.foods.bulkAdd(['Avena', 'Yuca'].map((name) => ({ ...v, id: name, name, source: 'personal' as const, createdAt: '' })))
+  await db.mealItems.bulkAdd([1, 2].map((d) => ({ ...v, id: `m${d}`, foodId: 'Yuca', foodName: 'Yuca', grams: 150, localDate: `2026-12-0${d}`, mealType: 'cena' as const, createdAt: `2026-12-0${d}T20:00:00Z` })))
+  window.location.hash = '#/nutricion/agregar?modo=buscar&comida=cena'
+  render(<App />)
+  const usual = await screen.findByRole('region', { name: 'Lo que sueles comer' })
+  expect(within(usual).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Poner Yuca, 150 g, en el plato'])
+  expect(screen.getAllByRole('button', { name: /^Poner Yuca/ })).toHaveLength(1)
+  await u.type(screen.getByPlaceholderText('Buscar en mis alimentos'), 'a')
+  expect(screen.queryByRole('region', { name: 'Lo que sueles comer' })).toBeNull()
+  expect(screen.getAllByRole('button', { name: /^Poner .* en el plato$/ })).toHaveLength(2)
+})
+
 it('una comida ya registrada se guarda como favorita y al ponerla en el plato trae lo mismo', async () => {
   const u = userEvent.setup()
   const base = { localDate: '2026-12-10', mealType: 'almuerzo' as const, createdAt: '2026-12-10T13:00:00Z', protein_g: 30, carbs_g: 40, fat_g: null }

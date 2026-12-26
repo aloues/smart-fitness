@@ -54,6 +54,7 @@ it('primero lo habitual de esa comida, con su última cantidad', () => {
   const food = (id: string, servingG?: number) => ({ id, name: id, servingG }) as Food
   const r = rankFoods([food('arroz'), food('avena'), food('nuevo', 180.4)], [meal({ foodId: 'avena', mealType: 'desayuno', grams: 60, createdAt: at(7) }), meal({ foodId: 'avena', mealType: 'desayuno', grams: 80, createdAt: at(8) }), meal({ foodId: 'arroz', grams: 200, createdAt: at(13) })], 'desayuno')
   expect(r.map((x) => [x.food.id, x.grams])).toEqual([['avena', 80], ['arroz', 200], ['nuevo', 180]])
+  expect(r.map((x) => x.usual)).toEqual([true, false, false]) // una sola vez no es costumbre
 })
 
 it('un snack registrado cumple solo el planificado más cercano', () => {

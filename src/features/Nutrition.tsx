@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ChevronLeft, ChevronRight, ClipboardList, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ClipboardList, Plus } from 'lucide-react'
 import { DayPlate } from '../components/DayPlate'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { SaveFavorite } from '../components/Favorite'
@@ -78,15 +78,15 @@ export function Nutrition() {
                     {items.map((i) => (
                       <li key={i.id}>
                         <Swipe className="ing" onDelete={() => removeItem(i)}>
-                            <button className="link plain" onClick={() => setEditing(i)} aria-label={`Editar ${i.foodName}`}>
-                              <b>{i.foodName}</b>
-                              <br />
-                              <span className="muted small">
-                                {fmt(i.grams)} g, {i.kcal == null ? 'kcal sin dato' : `${fmt(i.kcal)} kcal`}
+                            <button className="list-row pick" onClick={() => setEditing(i)} aria-label={`Editar ${i.foodName}`}>
+                              <span>
+                                <b>{i.foodName}</b>
+                                <br />
+                                <span className="muted small">
+                                  {fmt(i.grams)} g, {i.kcal == null ? 'kcal sin dato' : `${fmt(i.kcal)} kcal`}
+                                </span>
                               </span>
-                            </button>
-                            <button className="icon-btn" onClick={() => void removeItem(i)} aria-label={`Eliminar ${i.foodName}`}>
-                              <Trash2 size={18} aria-hidden />
+                              <ChevronRight size={18} className="muted" aria-hidden />
                             </button>
                             {items.length > 1 && <MacroLine m={i} />}
                         </Swipe>

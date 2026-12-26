@@ -56,6 +56,10 @@ El «+» está en la fila de las pestañas, nunca encima del contenido. Con una 
 - **Color por tipo de evento** (`.ev-*`): solo en la agenda y siempre con el nombre. No son los colores de los macros.
 - **El plan se sirve, no se calcula**: huevos, rebanadas, cucharaditas y medias piezas, con el peso al lado. Cada alimento tiene un mínimo y un máximo normales en un plato.
 - **Progreso en tres partes** (Cuerpo, Comida, Entreno). La revisión semanal enseña los números y el botón; el porqué va plegado.
+- **Primero lo de siempre**: al añadir comida salen arriba los alimentos que se repiten en esa comida (dos veces o más), con su última cantidad. Al buscar hay una sola lista.
+- **Una fila, un toque**: tocar un alimento registrado abre su hoja, donde está «Borrar». Deslizar es el atajo. Sin papeleras repetidas.
+- **Elegir rutinas**: van plegadas, con el botón de añadir fijo al pie y sin pestañas.
+- **Ajustes es una lista** que dice cómo está cada cosa; cada fila abre su pantalla (`/ajustes/metas`, `/ajustes/avisos`…), y los enlaces llegan directo a ella.
 - **Una acción a la vista**: la ficha de un evento pone arriba lo que casi siempre se hace (Iniciar, Registrar o Hecho) y debajo lo demás, con «Deshacer» en el aviso.
 - **Deshacer antes que confirmar**: solo se pregunta cuando se pierde algo que no se puede recuperar.
 - **Lo desconocido se dice**: gris en el aro y «sin dato» en el texto, nunca cero.

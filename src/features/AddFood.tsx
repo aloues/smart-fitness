@@ -64,7 +64,10 @@ export function AddFood() {
   const foods = data?.foods ?? []
   const q = query.trim().toLowerCase()
   const shownFavs = (favs ?? []).filter((f) => `${f.name} ${f.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(q))
-  const matches = data ? rankFoods(foods, data.items, mealType).filter(({ food: f }) => `${f.name} ${f.brand ?? ''}`.toLowerCase().includes(q)) : []
+  const matches = data ? rankFoods(foods, data.items, mealType).filter(({ food: f }) => `${f.name} ${f.brand ?? ''}`.toLowerCase().includes(q)).slice(0, 60) : []
+  // Al buscar manda lo escrito: una sola lista.
+  const usual = q ? [] : matches.filter((m) => m.usual).slice(0, 5)
+  const rest = matches.filter((m) => !usual.includes(m))
 
   /** Lo que ya está en el plato suma otra porción a su fila, en vez de repetirse. */
   const add = (food: Food, grams: number) =>
@@ -132,6 +135,40 @@ export function AddFood() {
   if (fixing) return <FoodForm food={fixing} onCancel={closeForm} onSaved={fixed} />
   if (creating || draft) return <FoodForm name={query} draft={draft ?? undefined} onCancel={closeForm} onSaved={created} />
 
+  const foodList = (list: typeof matches) => (
+    <ul className="list">
+      {list.map(({ food: f, grams }) => {
+        const here = plate.find((s) => s.foodId === f.id)
+        const m = scale(f, grams)
+        return (
+          <li key={f.id} className={here && 'fila-fav'}>
+            <button className="list-row pick" onClick={() => add(f, grams)} aria-label={`Poner ${f.name}, ${fmt(grams)} g, en el plato`}>
+              <span>
+                <b>{f.name}</b>
+                {f.brand && <span className="muted"> {f.brand}</span>}
+                <br />
+                <span className="muted small">
+                  {here && <b className="puesto-txt">En tu plato: {here.grams} g. </b>}
+                  {here ? 'Toca para sumar ' : ''}
+                  {fmt(grams)} g, {m.kcal == null ? 'kcal sin dato' : `${fmt(m.kcal)} kcal`}
+                  {m.protein_g != null && `, ${fmt(m.protein_g)} g de proteína`}
+                </span>
+              </span>
+              <span className="icon-btn lleno" aria-hidden>
+                <Plus size={20} />
+              </span>
+            </button>
+            {here && (
+              <button className="icon-btn" onClick={() => drop(here.key)} aria-label={`Sacar ${f.name} del plato`}>
+                <Trash2 size={18} aria-hidden />
+              </button>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+
   // Cómo quedaría el día si se guarda este plato.
   const left = (k: 'kcal' | 'protein_g') => day && progress(day.goal?.[k], day.totals[k].value + total[k].value)
   const [k, p] = [left('kcal'), left('protein_g')]
@@ -159,7 +196,21 @@ export function AddFood() {
             <span className="sr-only">Buscar en mis alimentos</span>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en mis alimentos" enterKeyHint="search" style={{ background: 'var(--card)' }} />
           </label>
-          {favs && (favs.length ? shownFavs.length > 0 : !q) && (
+          {usual.length > 0 && (
+            <section className="favoritas-cab" aria-label="Lo que sueles comer">
+              <h2>Lo que sueles comer</h2>
+              {foodList(usual)}
+            </section>
+          )}
+          {favs?.length === 0 && !q && (
+            <div className="list-row">
+              <span className="muted small">Aún sin favoritas. Un ejemplo: {IDEA.name.toLowerCase()}.</span>
+              <button className="btn" onClick={() => void keepIdea()} aria-label={`Guardar ${IDEA.name} como favorita`}>
+                Guardar
+              </button>
+            </div>
+          )}
+          {shownFavs.length > 0 && (
             <section className="favoritas-cab" aria-label="Favoritas">
               <h2>Favoritas</h2>
               <ul className="list">
@@ -179,51 +230,11 @@ export function AddFood() {
                   </li>
                 ))}
               </ul>
-              {favs.length === 0 && (
-                <>
-                  <p className="muted small">Guarda lo que comes seguido y regístralo con un toque desde «+». Arma un plato y pulsa «Guardar como favorita», o empieza con este:</p>
-                  <div className="list-row">
-                    <FavoriteText fav={IDEA} />
-                    <button className="btn" onClick={() => void keepIdea()} aria-label={`Guardar ${IDEA.name} como favorita`}>
-                      Guardar
-                    </button>
-                  </div>
-                </>
-              )}
             </section>
           )}
           {data && matches.length === 0 && <p className="muted">{foods.length ? 'Ningún alimento tuyo se llama así. Puedes crearlo abajo.' : 'Todavía no tienes alimentos guardados. Crea el primero o usa una foto.'}</p>}
-          <ul className="list">
-            {matches.slice(0, 60).map(({ food: f, grams }) => {
-              const here = plate.find((s) => s.foodId === f.id)
-              const m = scale(f, grams)
-              return (
-                <li key={f.id} className={here && 'fila-fav'}>
-                  <button className="list-row pick" onClick={() => add(f, grams)} aria-label={`Poner ${f.name}, ${fmt(grams)} g, en el plato`}>
-                    <span>
-                      <b>{f.name}</b>
-                      {f.brand && <span className="muted"> {f.brand}</span>}
-                      <br />
-                      <span className="muted small">
-                        {here && <b className="puesto-txt">En tu plato: {here.grams} g. </b>}
-                        {here ? 'Toca para sumar ' : ''}
-                        {fmt(grams)} g, {m.kcal == null ? 'kcal sin dato' : `${fmt(m.kcal)} kcal`}
-                        {m.protein_g != null && `, ${fmt(m.protein_g)} g de proteína`}
-                      </span>
-                    </span>
-                    <span className="icon-btn lleno" aria-hidden>
-                      <Plus size={20} />
-                    </span>
-                  </button>
-                  {here && (
-                    <button className="icon-btn" onClick={() => drop(here.key)} aria-label={`Sacar ${f.name} del plato`}>
-                      <Trash2 size={18} aria-hidden />
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          {rest.length > 0 && (usual.length > 0 || shownFavs.length > 0) && !q && <h2>Tus otros alimentos</h2>}
+          {rest.length > 0 && foodList(rest)}
           <div className="grid2">
             <button className="btn" onClick={() => setCreating('alimento')}>
               Crear alimento
