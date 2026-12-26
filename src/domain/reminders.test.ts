@@ -34,6 +34,8 @@ it('entreno sin anotar: una pregunta media hora después de acabar, solo hoy y m
   const o = { now: at('2026-12-24T12:00'), days, lead: 0, meals: false }
   expect(planReminders({ ...o, gym: true }).map((x) => [x.title, x.at])).toEqual([['¿Hiciste Pecho?', at('2026-12-24T20:00')], ['¿Hiciste Pecho?', at('2026-12-25T20:00')]])
   expect(planReminders(o)).toEqual([])
+  // Si acaba casi a medianoche, la pregunta pasa al día siguiente, no se adelanta.
+  expect(planReminders({ ...o, days: [day('2026-12-24', [occ({ end: '23:45' }, {})])], gym: true })[0].at).toBe(at('2026-12-25T00:15'))
   const active = { startedAt: '2026-12-24T18:40', localDate: '2026-12-24', endedAt: null, items: [] } as unknown as Session
   expect(planReminders({ ...o, gym: true, active }).map((x) => x.title)).toEqual(['¿Terminaste de entrenar?', '¿Hiciste Pecho?'])
 })

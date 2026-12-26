@@ -55,6 +55,8 @@ it('lo que quedó pendiente se pasa a un día libre, y deshacer lo devuelve', as
 it('mover respeta la hora cambiada de ese día, y uno suelto se mueve sin duplicarse', async () => {
   await db.events.add({ ...event('lun', 0, 'Pierna', 'Pierna'), overrides: { '2026-12-21': { start: '20:00', end: '21:00' } } })
   const undo = await moveEvent('lun', '2026-12-21', '2026-12-24')
+  await moveEvent('lun', '2026-12-21', '2026-12-24') // doble toque
+  expect(await db.events.count()).toBe(2)
   const [o] = await occurrencesOn('2026-12-24')
   expect([o.start, o.end]).toEqual(['20:00', '21:00'])
   await moveEvent(o.ev.id, '2026-12-24', '2026-12-26')

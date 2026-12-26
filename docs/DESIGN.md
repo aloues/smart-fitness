@@ -27,7 +27,7 @@ Archivo variable, guardada en la app para que funcione sin conexión (licencia O
 
 1. **Hoy**: cuánto queda, qué sigue y la línea del día.
 2. **Nutrición**: lo mismo con detalle para corregir.
-3. **Entrenar**: qué toca hoy y qué se trabaja, la semana de lunes a domingo, las rutinas sin día y el historial.
+3. **Entrenar**: qué toca hoy y qué se trabaja, la semana de lunes a domingo, las demás rutinas (plegadas) y el historial.
 4. **Agenda** y **Progreso**.
 
 ### El plato del día

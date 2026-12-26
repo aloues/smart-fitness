@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useSession } from './useSession'
+import { db } from '../data/db'
 import { setAiConsent } from '../data/ai'
 import { hasConsent, recordConsent, useConsentLog, VERSIONS } from '../data/consent'
 import { ConsentBoxes, LegalLink } from './legal/Legal'
@@ -236,7 +237,8 @@ export function DeleteAccount({ uid, email, google }: { uid: string; email: stri
 export function NewAccount() {
   const session = useSession()
   const sync = useSyncState()
-  if (!session || sync.status !== 'al-dia') return null
+  const empty = useLiveQuery(async () => !(await Promise.all([db.mealItems.count(), db.sessions.count(), db.routines.count()])).some(Boolean))
+  if (!session || !empty || sync.status !== 'al-dia') return null
   return (
     <div className="notice pila">
       <p>

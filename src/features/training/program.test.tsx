@@ -44,8 +44,8 @@ it('añadir las rutinas, ponerlas en la agenda y empezar Pechito con sus pesos',
 
   // La semana dice qué toca cada día y qué se trabaja.
   const week = within(await screen.findByRole('region', { name: 'Tu semana de entreno' }))
-  expect(week.getAllByRole('listitem').map((l) => (/Descanso|Hoy descansas/.test(l.textContent!) ? null : l.querySelector('b:not(.num)')!.textContent))).toEqual([0, 1, 2, 3, 4, 5, 6].map((d) => (d < weekday(localDate()) ? null : (PROGRAM.find((p) => p.weekday === d)?.name ?? null))))
-  await db.routines.where('name').equals('Pechito').first().then((r) => (window.location.hash = `#/entrenar/rutina/${r!.id}`))
+  expect(week.getAllByRole('listitem').map((l) => (/Descanso|Hoy descansas|Sin entreno/.test(l.textContent!) ? null : l.querySelector('b:not(.num)')!.textContent))).toEqual([0, 1, 2, 3, 4, 5, 6].map((d) => (d < weekday(localDate()) ? null : (PROGRAM.find((p) => p.weekday === d)?.name ?? null))))
+  await u.click(screen.getByText('Hacer otra rutina'))
   await u.click(await screen.findByRole('button', { name: 'Iniciar Pechito' }))
   expect(await screen.findByLabelText('Peso serie 1 (kg)')).toHaveValue('45')
   const s = (await db.sessions.toArray())[0]

@@ -7,9 +7,9 @@ import { weekday } from './schedule'
 export type Days = (string | null)[]
 type Ids = { has: (id: string) => boolean }
 
-/** Entrenos que se repiten cada semana y siguen vigentes, por hora. */
+/** Entrenos que se repiten cada semana y siguen vigentes, por hora. Los que empiezan más adelante no son esta semana: no se muestran ni se tocan. */
 const weekly = (events: CalendarEvent[], from: string) =>
-  events.filter((e) => e.type === 'gym' && e.routineId && e.weekdays.length && (!e.until || e.until >= from)).sort((a, b) => a.start.localeCompare(b.start))
+  events.filter((e) => e.type === 'gym' && e.routineId && e.weekdays.length && (!e.until || e.until >= from) && e.startDate <= shiftDate(from, 7)).sort((a, b) => a.start.localeCompare(b.start))
 
 /** La semana que ya está en la agenda y su hora más usada; null si ninguna rutina tiene día. */
 export function weekOf(events: CalendarEvent[], routines: Ids, today: string): { days: Days; start: string } | null {
@@ -43,7 +43,10 @@ export function replan(events: CalendarEvent[], want: Days, o: { from: string; s
     const cur = on.find((e) => o.routines.has(e.routineId!))
     if (cur && cur.routineId === id && (!o.start || cur.start === o.start)) return
     for (const e of on) if (e === cur || !o.routines.has(e.routineId!)) drop.set(e, [...(drop.get(e) ?? []), d])
-    if (id) add.push(o.make(d))
+    if (!id || on.some((e) => e !== cur && e.routineId === id)) return // ese día ya la tenía como segunda
+    // Solo cambia la hora: lo que se saltó o se pasó a otro día sigue igual.
+    const kept = cur?.routineId === id ? Object.fromEntries(Object.entries(cur.overrides).filter(([date]) => date >= o.from && weekday(date) === d)) : {}
+    add.push({ ...o.make(d), overrides: kept })
   })
   const put: CalendarEvent[] = []
   const remove: string[] = []

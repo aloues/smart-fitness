@@ -39,7 +39,7 @@ export function Week({ today, busy, week, routines, byId }: { today: string; /**
                 <b className="num">{Number(date.slice(8))}</b>
               </span>
               <div>
-                {!mine.length && <p className="muted">{date === today ? 'Hoy descansas' : 'Descanso'}</p>}
+                {!mine.length && <p className="muted">{date === today ? 'Hoy descansas' : date < today ? 'Sin entreno' : 'Descanso'}</p>}
                 {mine.map((r) => {
                   const routine = routines.find((x) => x.id === r.routineId)
                   const text = (

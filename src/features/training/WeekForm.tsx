@@ -20,7 +20,7 @@ export function WeekForm({ week, routines, byId, onSaved }: { week: { days: Days
         setBusy(true)
         try {
           const undo = await saveWeek(days, start, start !== week.start)
-          toast(n ? 'Semana guardada, también en Hoy y en tu agenda' : 'Semana sin entrenos', undo)
+          toast(n ? 'Semana guardada' : 'Semana sin entrenos', undo)
           onSaved?.()
         } finally {
           setBusy(false)

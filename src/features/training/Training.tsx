@@ -57,8 +57,7 @@ export function Training() {
   const planned = data.days.find((r) => r.date === today && !r.done)
   const oldest = [...data.routines].sort((a, b) => (last(a.id)?.startedAt ?? '').localeCompare(last(b.id)?.startedAt ?? '') || a.updatedAt.localeCompare(b.updatedAt))
   const next = planned ? data.routines.find((r) => r.id === planned.routineId) : data.week.set ? undefined : oldest[0]
-  const inWeek = data.week.set ? data.week.days : []
-  const others = data.routines.filter((r) => !inWeek.includes(r.id) && (active || r.id !== next?.id))
+  const others = oldest.filter((r) => active || r.id !== next?.id)
   const after = data.after
   const trained = done.some((s) => s.localDate === today)
   // Solo los músculos principales de la rutina: los de apoyo casi siempre están algo cansados.
@@ -202,8 +201,8 @@ export function Training() {
       )}
 
       {others.length > 0 && (
-        <section className="card" aria-label="Otras rutinas">
-          <h2>{data.week.set ? 'Rutinas sin día' : 'Tus otras rutinas'}</h2>
+        <details className="card dia" open={!data.week.set && !active}>
+          <summary>{data.week.set ? 'Hacer otra rutina' : 'Tus otras rutinas'}</summary>
           <ul className="list">
             {others.map((r) => (
               <li key={r.id} className="fila-rutina">
@@ -226,7 +225,7 @@ export function Training() {
             ))}
           </ul>
           {active && <p className="muted small">Termina la sesión en curso para iniciar otra.</p>}
-        </section>
+        </details>
       )}
 
       <div className="grid2">

@@ -35,6 +35,19 @@ it('sin cambios no toca nada, y otra hora se aplica a todos los días', () => {
   expect(weekOf([], routines, TODAY)).toBeNull()
 })
 
+it('dos rutinas el mismo día: pasar a la segunda no la duplica; una serie futura no se toca', () => {
+  const events = [ev('A', [0], { start: '07:00' }), ev('B', [0], { routineId: 'b' }), ev('enero', [0], { routineId: 'b', start: '06:00', startDate: '2027-01-11' })]
+  expect(weekOf(events, routines, TODAY)!.days[0]).toBe('a')
+  const after = apply(events, week('b'))
+  expect(after.filter((e) => occursOn(e, '2026-12-28')).map((e) => e.id)).toEqual(['B'])
+  expect(after.find((e) => e.id === 'enero')).toEqual(events[2])
+})
+
+it('al cambiar la hora, lo que se saltó o se movió sigue saltado', () => {
+  const { add } = replan([ev('uno', [2], { overrides: { '2026-12-16': { status: 'omitido' }, '2026-12-30': { status: 'omitido' } } })], week(null, null, 'a'), { from: TODAY, start: '07:00', routines, make: make(week(null, null, 'a')) })
+  expect(add.map((e) => e.overrides)).toEqual([{ '2026-12-30': { status: 'omitido' } }])
+})
+
 it('propone las del programa en su día y reparte las propias', () => {
   const r = (id: string, program?: string) => ({ id, program, name: id, items: [], updatedAt: id }) as Routine
   expect(proposeWeek([r('x', 'p'), r('y')], () => 4)).toEqual(week(null, null, null, null, 'x'))

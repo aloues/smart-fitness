@@ -83,8 +83,9 @@ export async function freeDay(today: string) {
 export const moveEvent = (id: string, date: string, to: string) =>
   db.transaction('rw', db.events, async () => {
     const ev = await db.events.get(id)
-    if (!ev) return () => undefined
-    const o = ev.overrides[date]
+    const o = ev?.overrides[date]
+    // Un doble toque no lo pasa dos veces.
+    if (!ev || o?.status === 'omitido' || !occursOn(ev, date)) return () => undefined
     const once = { ...ev, start: o?.start ?? ev.start, end: o?.end ?? ev.end, startDate: to, weekdays: [], until: null, overrides: {} }
     if (!ev.weekdays.length) {
       await db.events.put(once)

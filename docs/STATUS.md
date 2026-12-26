@@ -23,6 +23,7 @@ El detalle por requisito está en la [matriz](REQUIREMENTS_TRACEABILITY.md): 134
 - **Sin tiempo o sin ganas**: versión corta (4 ejercicios, 2 series), pasarlo al primer día libre o saltarlo. Lo pendiente de la semana ofrece lo mismo.
 - **Aviso nuevo**: media hora después de la hora de fin, si el entreno sigue sin anotar. Se apaga en Ajustes.
 - **Pantalla negra al cerrar «Agregar comida»**: abierta desde un aviso y tras cambiar de modo, la X retrocedía fuera de la app. Reproducido en WebKit 3 de 3 y corregido en todos los «volver» (`goBack`).
+- **Codex, 1 ronda:** 8 hallazgos, 6 corregidos. Se aceptan 2: «Deshacer» puede pisar lo que otro teléfono cambie en esos 8 segundos.
 - **Cuenta equivocada**: si se entra con una cuenta sin datos, la app dice con qué correo y ofrece entrar con otro.
 
 ### Publicado el 2026-12-25 (PR #13): Entrenar en orden y conectado

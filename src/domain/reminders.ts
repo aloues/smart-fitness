@@ -2,6 +2,7 @@
 import type { Occurrence } from '../data/agenda'
 import type { MealType, Session } from '../data/db'
 import { lastActivity } from './training'
+import { shiftDate } from '../lib/dates'
 import { toHHMM, toMin, weekday } from './schedule'
 
 export interface Reminder {
@@ -54,7 +55,7 @@ export function planReminders(o: { now: number; days: ReminderDay[]; lead: numbe
     // Un entreno que quedó sin anotar: una sola pregunta, y no si ya hay uno abierto (ese tiene su aviso).
     if (o.gym && i < 2 && !(o.active && !o.active.endedAt && o.active.localDate === date))
       for (const { ev, end, status } of occurrences)
-        if (ev.type === 'gym' && !ev.allDay && status === 'planificado') ask(date, toHHMM(Math.min(1439, toMin(end) + AFTER)), { title: `¿Hiciste ${ev.title}?`.slice(0, 120), body: 'Anótalo, haz la versión corta o pásalo a otro día.', url: '#/entrenar' })
+        if (ev.type === 'gym' && !ev.allDay && status === 'planificado') ask(toMin(end) + AFTER < 1440 ? date : shiftDate(date, 1), toHHMM((toMin(end) + AFTER) % 1440), { title: `¿Hiciste ${ev.title}?`.slice(0, 120), body: 'Anótalo, haz la versión corta o pásalo a otro día.', url: '#/entrenar' })
     // Solo hoy y mañana: a quien dejó de abrir la app no se le insiste.
     if (o.meals && i < 2) for (const [meal, time, title] of ASK) if (!eaten.includes(meal)) ask(date, time, { title, body: 'Tócame para anotarla en un momento.', url: `#/nutricion/agregar?comida=${meal}&fecha=${date}` })
     if (o.waterGoal && i < 2) for (const [time, part] of DRINK) if (water < o.waterGoal * part) ask(date, time, { title: '¿Un vaso de agua?', body: 'Vas por debajo de tu meta de hoy. Tócame para anotarlo.', url: '#/' })

@@ -113,7 +113,7 @@ test('rutinas listas y favoritas: se añaden y se registran con un toque', async
   await page.getByRole('button', { name: 'Guardar mi semana' }).click()
   await expect(page.getByRole('region', { name: 'Tu semana de entreno' }).getByRole('listitem')).toHaveCount(7)
   await noHorizontalScroll(page)
-  await page.getByRole('link', { name: /Pechito/ }).first().click()
+  await page.getByText('Hacer otra rutina').click() // si hoy no es su día, está aquí
   await page.getByRole('button', { name: 'Iniciar Pechito' }).click()
   await expect(page.getByLabel('Peso serie 1 (kg)')).toHaveValue('45')
 
