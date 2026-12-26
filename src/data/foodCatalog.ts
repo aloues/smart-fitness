@@ -1,5 +1,6 @@
 import type { PlanFood, Slot } from '../domain/plan'
-import type { MealType } from './db'
+import { plainText } from '../domain/aiMeal'
+import type { Food, MealType } from './db'
 
 /**
  * Valores por 100 g, peso en crudo salvo que diga otra cosa. Fuente: USDA FoodData Central (SR Legacy),
@@ -57,6 +58,48 @@ const UNITS: Record<string, { g: number; part: number; one: string; many: string
   'cat-aceite': { g: 4.5, part: 1, one: 'cucharadita', many: 'cucharaditas' },
   'cat-mani': { g: 16, part: 0.5, one: 'cucharada', many: 'cucharadas' },
 }
+/** Comida ya cocida, como se sirve, con una porción normal en gramos. Mismas referencias (USDA, redondeadas) que usa la función analyze-meal. */
+const COOKED = ([
+  ['arroz', 'Arroz blanco (cocido)', 130, 2.7, 28.2, 0.3, 160],
+  ['pollo', 'Pechuga de pollo (cocida)', 165, 31, 0, 3.6, 120],
+  ['pollo-asado', 'Pollo asado con piel', 239, 27.3, 0, 13.6, 150],
+  ['res', 'Carne de res (cocida)', 215, 27, 0, 11, 120],
+  ['pescado', 'Pescado a la plancha', 110, 23, 0, 1.5, 120],
+  ['pescado-frito', 'Pescado frito rebozado', 230, 15, 17, 12, 120],
+  ['huevo', 'Huevo sancochado', 155, 12.6, 1.1, 10.6, 50],
+  ['huevo-frito', 'Huevo frito', 196, 13.6, 0.8, 14.8, 50],
+  ['papa', 'Papa sancochada', 87, 1.9, 20.1, 0.1, 150],
+  ['papas-fritas', 'Papas fritas', 312, 3.4, 41, 15, 120],
+  ['camote', 'Camote (cocido)', 76, 1.4, 17.7, 0.1, 150],
+  ['yuca', 'Yuca (cocida)', 160, 1.4, 38, 0.3, 150],
+  ['choclo', 'Choclo (cocido)', 96, 3.4, 21, 1.5, 100],
+  ['lentejas', 'Lentejas (cocidas)', 116, 9, 20, 0.4, 120],
+  ['frejoles', 'Frejoles (cocidos)', 132, 8.9, 23.7, 0.5, 120],
+  ['fideos', 'Fideos (cocidos)', 158, 5.8, 30.9, 0.9, 150],
+  ['quinua', 'Quinua (cocida)', 120, 4.4, 21.3, 1.9, 150],
+  ['pan', 'Pan francés', 272, 10.8, 52, 2.4, 35],
+  ['queso', 'Queso fresco', 299, 18, 3, 24, 30],
+] as const).map(([id, name, kcal, protein_g, carbs_g, fat_g, servingG]) => ({ id: `ref-${id}`, name, kcal, protein_g, carbs_g, fat_g, servingG }))
+
+/** Alimentos básicos que se pueden buscar sin crearlos. */
+export const BASICS: Food[] = [...COOKED, ...CATALOG.map((x) => ({ ...x, servingG: UNITS[x.id]?.g }))].map((x) => ({ ...x, source: 'referencia', createdAt: '' }))
+/** Los propios y, detrás, los básicos que la persona no tenga ya: si corrigió uno o tiene otro con ese nombre, manda el suyo. */
+export function withBasics(own: Food[]): Food[] {
+  const mine = new Set(own.flatMap((x) => [x.id, plainText(x.name)]))
+  return [...own, ...BASICS.filter((x) => !mine.has(x.id) && !mine.has(plainText(x.name)))]
+}
+
+/** El catálogo del plan con los valores que la persona corrigió, para prever lo mismo que se registra. shortcut: si borró un dato, el plan usa el de referencia. */
+export function planCatalog(own: Food[]): typeof CATALOG_BY_ID {
+  const mine = new Map(own.map((f) => [f.id, f]))
+  return Object.fromEntries(
+    CATALOG.map((x) => {
+      const f = mine.get(x.id)
+      return [x.id, f ? { ...x, kcal: f.kcal ?? x.kcal, protein_g: f.protein_g ?? x.protein_g, carbs_g: f.carbs_g ?? x.carbs_g, fat_g: f.fat_g ?? x.fat_g } : x]
+    }),
+  )
+}
+
 const FRACTION: Record<string, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' }
 /** «2 rebanadas», «½ unidad», «250 ml» o los gramos si no hay una medida casera clara. */
 export function serving(id: string, grams: number) {

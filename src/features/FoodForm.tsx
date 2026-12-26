@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Camera } from 'lucide-react'
+import { Camera, Trash2 } from 'lucide-react'
 import { fmt } from '../components/Plate'
 import { readLabel } from '../data/ai'
 import { hasConsent, useConsentLog } from '../data/consent'
@@ -26,10 +26,10 @@ const str = (n: number | null | undefined) => (n == null ? '' : String(Number(n.
 /** Tope posible en 100 g: grasa pura son 900 kcal y la sal pura, unos 39 g de sodio. */
 const max = (k: Key) => (k === 'kcal' ? 950 : k === 'sodium_mg' ? 40_000 : 100)
 
-type Props = { name?: string; food?: Food; draft?: { product: Product; fromOff: boolean }; onSaved: (f: Food) => void; onCancel: () => void }
+type Props = { name?: string; food?: Food; draft?: { product: Product; fromOff: boolean }; onSaved: (f: Food) => void; onCancel: () => void; onDelete?: () => void }
 
 /** Un alimento con los valores de su etiqueta: nuevo, traído por código de barras o uno propio que se corrige. */
-export function FoodForm({ name: initialName = '', food, draft, onSaved, onCancel }: Props) {
+export function FoodForm({ name: initialName = '', food, draft, onSaved, onCancel, onDelete }: Props) {
   const from = food ?? draft?.product
   const [name, setName] = useState(from?.name || initialName)
   const [brand, setBrand] = useState(from?.brand ?? '')
@@ -165,6 +165,11 @@ export function FoodForm({ name: initialName = '', food, draft, onSaved, onCance
           {food ? 'Guardar cambios' : 'Guardar alimento'}
         </button>
       </div>
+      {onDelete && (
+        <button type="button" className="btn ghost danger" onClick={onDelete}>
+          <Trash2 size={18} aria-hidden /> Borrar alimento
+        </button>
+      )}
     </form>
   )
 }

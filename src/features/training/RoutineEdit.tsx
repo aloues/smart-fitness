@@ -102,8 +102,11 @@ export function RoutineEdit() {
   return (
     <>
       <Back unsaved={JSON.stringify([name, plain()]) !== saved} />
-      <header className="page-head">
+      <header className="page-head junto fija">
         <h1>{isNew ? 'Nueva rutina' : 'Editar rutina'}</h1>
+        <button className="btn primary" onClick={save} disabled={!valid} aria-label="Guardar rutina">
+          Guardar
+        </button>
       </header>
       <section className="card">
         <label className="field">
@@ -169,21 +172,16 @@ export function RoutineEdit() {
           <Plus size={18} aria-hidden /> Añadir ejercicio
         </button>
         {items.length === 0 && <p className="muted small">Añade al menos un ejercicio.</p>}
-        <div className="actions">
-          {!isNew && (
-            <>
-              <button className="btn ghost danger" onClick={remove}>
-                Eliminar rutina
-              </button>
-              <button className="btn" onClick={() => void duplicate()} disabled={!valid}>
-                Duplicar
-              </button>
-            </>
-          )}
-          <button className="btn primary" onClick={save} disabled={!valid}>
-            Guardar rutina
-          </button>
-        </div>
+        {!isNew && (
+          <div className="actions">
+            <button className="btn ghost danger" onClick={remove}>
+              Eliminar rutina
+            </button>
+            <button className="btn" onClick={() => void duplicate()} disabled={!valid}>
+              Duplicar
+            </button>
+          </div>
+        )}
       </section>
     </>
   )

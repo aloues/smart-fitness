@@ -8,7 +8,7 @@ import { setPrefs } from '../data/training'
 import { Shift } from './Today'
 import { toast } from '../components/Toast'
 import { MacroLine } from '../components/Plate'
-import { AISLES, amount, CATALOG, CATALOG_BY_ID, serving, TEMPLATES, weightOf } from '../data/foodCatalog'
+import { AISLES, amount, CATALOG, planCatalog, serving, TEMPLATES, weightOf } from '../data/foodCatalog'
 import { mealByHour } from '../domain/day'
 import { planMeal, shopping, totals, type PlanItem } from '../domain/plan'
 import { weekStart } from '../domain/progress'
@@ -38,12 +38,13 @@ export function Plan() {
       picks: new Map((await planPicks.where('id').between(`plan:${monday}`, `plan:${shiftDate(monday, 7)}`).toArray()).map((p) => [p.id as string, p.v])),
       bought: new Map((await boughtItems.where('id').startsWith(`compra:${monday}:`).toArray()).map((b) => [b.id.slice(`compra:${monday}:`.length), b.grams])),
       logged: (await db.mealItems.where('localDate').equals(today).toArray()).filter((i) => i.plan),
+      catalog: planCatalog(await db.foods.toArray()),
       avoid: (await prefs.get('prefs'))?.avoid ?? [],
     }),
     [today, monday],
   )
   if (!data) return <p className="muted" data-carga>Cargando…</p>
-  const { goals, objective, avoid, picks, bought, logged } = data
+  const { goals, objective, avoid, picks, bought, logged, catalog } = data
   const goal = goals.get(today)
   if (!goal?.protein_g || !goal.carbs_g || !goal.fat_g || !goal.kcal)
     return (
@@ -63,7 +64,7 @@ export function Plan() {
     const g = goals.get(date) ?? goal
     return { protein_g: g.protein_g!, carbs_g: g.carbs_g!, fat_g: g.fat_g! }
   }
-  const mealsOf = (date: string) => MEAL_TYPES.map((m) => ({ ...m, plan: planMeal(m.id, date, targetOf(date), TEMPLATES, CATALOG_BY_ID, picks.get(`plan:${date}:${m.id}`), avoid) }))
+  const mealsOf = (date: string) => MEAL_TYPES.map((m) => ({ ...m, plan: planMeal(m.id, date, targetOf(date), TEMPLATES, catalog, picks.get(`plan:${date}:${m.id}`), avoid) }))
   const another = (date: string, meal: MealType, v: number) => void planPicks.put({ id: `plan:${date}:${meal}`, v: (v + 1) % TEMPLATES[meal].length })
   // Los días que ya pasaron no se planifican ni se compran.
   const dates = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i)).filter((d) => d >= today)

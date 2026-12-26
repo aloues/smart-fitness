@@ -82,7 +82,7 @@ test('un día completo: desayuno, plan, entreno con descansos, olvidos y la mañ
 
   // ---- 13:10: almuerzo buscando un alimento propio, con una corrección
   await at('2027-01-04T13:10', '/nutricion/agregar?modo=buscar&comida=almuerzo')
-  await page.getByPlaceholder('Buscar en mis alimentos').fill('a')
+  await page.getByPlaceholder('Buscar un alimento').fill('a')
   await button(/^Poner .* en el plato$/).first().click()
   await page.locator('.panel-cab').click()
   await page.getByLabel(/^Gramos de /).fill('200')

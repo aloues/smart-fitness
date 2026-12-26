@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { HashRouter, Link, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { Today } from './features/Today'
 import { Nutrition } from './features/Nutrition'
+import { MyFoods } from './features/MyFoods'
 import { AddFood } from './features/AddFood'
 import { Settings } from './features/Settings'
 import { Training } from './features/training/Training'
@@ -37,7 +38,7 @@ const AUTH_SKIP = 'sf-auth'
 // Pantallas de una sola tarea: ocupan todo, sin pestañas.
 const FOCUS = ['/nutricion/agregar', '/entrenar/sesion', '/entrenar/programa', '/entrenar/medida']
 // Preguntas y formularios: traen su propia salida.
-const OWN_BACK = /^\/(bienvenida|nutricion\/agregar$|entrenar\/sesion$|agenda\/evento\/|entrenar\/rutina\/(nueva$|.+\/editar$))/
+const OWN_BACK = /^\/(bienvenida|nutricion\/(agregar|alimentos)$|entrenar\/sesion$|agenda\/evento\/|entrenar\/rutina\/(nueva$|.+\/editar$))/
 
 export default function App() {
   // Registro inicial solo si no hay perfil ni metas (los usuarios previos no lo ven) y no se omitió.
@@ -141,6 +142,7 @@ function Screens() {
           <Route path="/" element={<Today />} />
           <Route path="/nutricion" element={<Nutrition />} />
           <Route path="/nutricion/agregar" element={<AddFood />} />
+          <Route path="/nutricion/alimentos" element={<MyFoods />} />
           <Route path="/entrenar" element={<Training />} />
           <Route path="/entrenar/sesion" element={<SessionScreen />} />
           <Route path="/entrenar/resumen/:id" element={<Summary />} />

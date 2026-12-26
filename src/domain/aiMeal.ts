@@ -63,7 +63,8 @@ export function sanitizeLabel(raw: unknown): LabelRead | null {
   return { name: text(l.name), brand: text(l.brand), base, servingG: num(l.serving_g, 2000) || null, values }
 }
 
-const norm = (s: string) =>
+/** Sin tildes ni mayúsculas, para comparar y buscar. */
+export const plainText = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
@@ -73,6 +74,6 @@ const norm = (s: string) =>
 
 /** Si el usuario ya tiene un alimento con ese mismo nombre, sus valores mandan sobre la estimación de la IA. */
 export function matchOwnFood<F extends Macros & { name: string }>(item: AiItem, foods: F[]): F | undefined {
-  const n = norm(item.name)
-  return foods.find((f) => norm(f.name) === n)
+  const n = plainText(item.name)
+  return foods.find((f) => plainText(f.name) === n)
 }

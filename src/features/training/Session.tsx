@@ -226,8 +226,8 @@ function ItemView({ session: s, cur, item, onGo, onSwap, onAdd, onFinish, onCanc
   const check = useRef<HTMLButtonElement>(null)
 
   const prevWork = prev?.filter((w) => !isWarm(w)) ?? []
-  // En una semana suave no se propone subir.
-  const tip = prevWork.length && !s.easy ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg, assist: item.assist }) : null
+  // En una semana suave no se propone subir. Con una serie ya hecha, el peso de hoy lo decidió la persona.
+  const tip = prevWork.length && !s.easy && !item.workSets.some((w) => w.completedAt && !isWarm(w)) ? suggestNext(prevWork, { repMax: item.repMax, targetRir: item.targetRir, incrementKg: item.incrementKg, assist: item.assist }) : null
   const target = item.workSets.findIndex((w) => !w.completedAt)
   const set = item.workSets[target] as WorkSet | undefined
   const kg = (set ?? item.workSets.at(-1))?.weightKg

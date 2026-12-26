@@ -64,10 +64,10 @@ it('al añadir comida sale primero lo que se repite en esa comida; al buscar, un
   render(<App />)
   const usual = await screen.findByRole('region', { name: 'Lo que sueles comer' })
   expect(within(usual).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Poner Yuca, 150 g, en el plato'])
-  expect(screen.getAllByRole('button', { name: /^Poner Yuca/ })).toHaveLength(1)
-  await u.type(screen.getByPlaceholderText('Buscar en mis alimentos'), 'a')
+  expect(screen.getAllByRole('button', { name: /^Poner Yuca,/ })).toHaveLength(1)
+  await u.type(screen.getByPlaceholderText('Buscar un alimento'), 'A')
   expect(screen.queryByRole('region', { name: 'Lo que sueles comer' })).toBeNull()
-  expect(screen.getAllByRole('button', { name: /^Poner .* en el plato$/ })).toHaveLength(2)
+  expect(screen.getAllByRole('button', { name: /^Poner (Avena|Yuca), / })).toHaveLength(2)
 })
 
 it('una comida ya registrada se guarda como favorita y al ponerla en el plato trae lo mismo', async () => {

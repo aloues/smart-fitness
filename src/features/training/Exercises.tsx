@@ -73,6 +73,7 @@ function Trend({ rows, assist }: { rows: Row[]; assist?: boolean }) {
 /** Historial de un ejercicio: por sesión, series hechas, tonelaje y mejor e1RM estimado. */
 export function ExerciseHistory() {
   const { id } = useParams()
+  const [count, setCount] = useState(5)
   const data = useLiveQuery(async () => {
     const [ex, sessions] = await Promise.all([db.exercises.get(id!), finishedSessions()])
     const rows = sessions.flatMap((s) => {
@@ -162,7 +163,7 @@ export function ExerciseHistory() {
           <section className="card">
             <h2>Sesiones</h2>
             <ul className="list holgada">
-              {rows.map((r) => (
+              {rows.slice(0, count).map((r) => (
                 <li key={r.id}>
                   <Link className="ses-fila" to={`/entrenar/resumen/${r.id}`}>
                     <b className="cap">{longDate(r.date)}</b>
@@ -180,6 +181,11 @@ export function ExerciseHistory() {
                 </li>
               ))}
             </ul>
+            {rows.length > count && (
+              <button className="btn" onClick={() => setCount(count + 20)}>
+                Ver más sesiones
+              </button>
+            )}
             <p className="muted small">Los kilos movidos no cuentan el calentamiento. El máximo es una estimación (fórmula de Epley), no un récord real.</p>
           </section>
         </>

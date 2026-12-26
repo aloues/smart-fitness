@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ChevronLeft, ChevronRight, ClipboardList, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ClipboardList, Plus, Salad } from 'lucide-react'
 import { DayPlate } from '../components/DayPlate'
 import { fmt, MacroLine, Plate, shown } from '../components/Plate'
 import { SaveFavorite } from '../components/Favorite'
@@ -105,6 +105,9 @@ export function Nutrition() {
 
       <Link to="/plan" className="btn block">
         <ClipboardList size={20} aria-hidden /> Ver un plan con tus metas
+      </Link>
+      <Link to="/nutricion/alimentos" className="btn block">
+        <Salad size={20} aria-hidden /> Tus alimentos y recetas
       </Link>
       {editing && <EditItem key={editing.id} item={editing} onClose={() => setEditing(null)} />}
     </>
